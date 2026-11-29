@@ -20,6 +20,8 @@
       dlTenhou: 'Tenhou/6 JSON',
       dlMjai: 'MJAI (.mjson)',
       dlRaw: '원본 JSON',
+      quickTitle: '원클릭 복사 후 이동',
+      quickMeta: (sel, total, seat, name) => `${sel}/${total}국 · 대상 플레이어 #${seat} (${name})`,
       playersHint: '플레이어 카드를 클릭하면 시점(POV) 및 Mortal · Gokujan 대상 플레이어 번호(0~3)를 변경할 수 있습니다.',
       roundsTitle: '국 선택',
       selAll: '전체',
@@ -80,6 +82,8 @@
       dlTenhou: 'Tenhou/6 JSON',
       dlMjai: 'MJAI (.mjson)',
       dlRaw: '生データ JSON',
+      quickTitle: 'ワンクリックでコピーして開く',
+      quickMeta: (sel, total, seat, name) => `${sel}/${total}局 · 対象プレイヤー #${seat} (${name})`,
       playersHint: 'プレイヤーカードをクリックすると視点(POV)とMortal・Gokujanの対象プレイヤー番号(0〜3)を切り替えられます。',
       roundsTitle: '局を選択',
       selAll: 'すべて',
@@ -140,6 +144,8 @@
       dlTenhou: 'Tenhou/6 JSON',
       dlMjai: 'MJAI (.mjson)',
       dlRaw: 'Raw JSON',
+      quickTitle: 'One-Click Copy & Open',
+      quickMeta: (sel, total, seat, name) => `${sel}/${total} rounds · Target Player #${seat} (${name})`,
       playersHint: 'Click any player card to set your POV and Mortal / Gokujan target player index (0–3).',
       roundsTitle: 'Select Rounds',
       selAll: 'All',
@@ -213,6 +219,11 @@
     recFile: $('rec-file'),
     statusBox: $('status-box'),
     resultSection: $('result-section'),
+    quickMeta: $('quick-meta'),
+    quickNagaBtn: $('quick-naga-btn'),
+    quickMortalBtn: $('quick-mortal-btn'),
+    quickGokujanBtn: $('quick-gokujan-btn'),
+    quickFeedback: $('quick-feedback'),
     ruleBadge: $('rule-badge'),
     gameTitle: $('game-title'),
     gameMeta: $('game-meta'),
@@ -309,6 +320,7 @@
     renderOutput();
     el.resultSection.classList.remove('hidden');
     el.copyFeedback.textContent = '';
+    el.quickFeedback.textContent = '';
     showStatus(t('loadedMsg')(state.rounds.length, converted.tenhou.ref), false);
   }
 
@@ -495,6 +507,13 @@
     el.copyOpenBtn.disabled = count === 0;
     el.copyOpenGokujanBtn.disabled = count === 0;
     el.dlExportBtn.disabled = count === 0;
+    el.quickNagaBtn.disabled = count === 0;
+    el.quickMortalBtn.disabled = count === 0;
+    el.quickGokujanBtn.disabled = count === 0;
+
+    if (state.tenhou) {
+      el.quickMeta.textContent = t('quickMeta')(count, total, activeTargetSeat(), activeTargetName());
+    }
 
     if (state.mode === 'mortal' && state.tenhou) {
       renderMortalSeatPicker();
@@ -548,6 +567,18 @@
         await navigator.clipboard.writeText(text);
         return true;
       }
+    } catch {}
+    try {
+      const ta = document.createElement('textarea');
+      ta.value = text;
+      ta.setAttribute('readonly', '');
+      ta.style.position = 'fixed';
+      ta.style.top = '-9999px';
+      document.body.appendChild(ta);
+      ta.select();
+      const ok = document.execCommand('copy');
+      ta.remove();
+      if (ok) return true;
     } catch {}
     if (fallbackTextarea) {
       try {
@@ -605,6 +636,43 @@
     if (andOpen) {
       openExternalUrl(targetUrl);
     }
+  }
+
+  async function handleQuickCopyOpen(kind) {
+    if (!state.tenhou || state.selected.size === 0) {
+      el.quickFeedback.textContent = t('emptySelection');
+      return;
+    }
+
+    let text = '';
+    let targetUrl = NAGA_URL;
+    let feedback = '';
+    const seat = activeTargetSeat();
+    const name = activeTargetName();
+
+    if (kind === 'naga') {
+      text = state.rounds
+        .filter(r => state.selected.has(r.index))
+        .map(r => (state.anonymous ? r.anonymousUrl : r.url))
+        .join('\n');
+      targetUrl = NAGA_URL;
+      feedback = t('copiedNagaOpen')(state.selected.size);
+    } else {
+      text = HoloPaipu.formatMortalTenhouJson(state.tenhou, state.selected, state.anonymous, false);
+      if (kind === 'gokujan') {
+        targetUrl = GOKUJAN_URL;
+        feedback = t('copiedGokujanOpen')(seat, name);
+      } else {
+        targetUrl = MORTAL_URL;
+        feedback = t('copiedMortalOpen')(seat, name);
+      }
+    }
+
+    const ok = await copyTextToClipboard(text, el.outputUrls);
+    const msg = ok ? feedback : t('copyFallback');
+    el.quickFeedback.textContent = msg;
+    el.copyFeedback.textContent = msg;
+    openExternalUrl(targetUrl);
   }
 
   function downloadFile(filename, content, mime) {
@@ -704,6 +772,9 @@
     });
   });
 
+  el.quickNagaBtn.addEventListener('click', () => handleQuickCopyOpen('naga'));
+  el.quickMortalBtn.addEventListener('click', () => handleQuickCopyOpen('mortal'));
+  el.quickGokujanBtn.addEventListener('click', () => handleQuickCopyOpen('gokujan'));
   el.copyOpenBtn.addEventListener('click', () => handleCopy(true, 'default'));
   el.copyOpenGokujanBtn.addEventListener('click', () => handleCopy(true, 'gokujan'));
   el.copyBtn.addEventListener('click', () => handleCopy(false));
