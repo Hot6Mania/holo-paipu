@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <meta name="color-scheme" content="light" />
-  <title>HOLO PAIPU · 홀로마작 패보 → NAGA · Mortal · Gokujan 변환기</title>
+  <title>HOLO PAIPU · 홀로마작 패보 → NAGA · Mortal · Gokujan · Miai 변환기</title>
   <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
   <link rel="stylesheet" href="/styles.css" />
 </head>
@@ -19,7 +19,7 @@
         </span>
         <div>
           <h1 class="brand-title">HOLO PAIPU</h1>
-          <p class="brand-sub" data-i18n="subtitle">홀로라이브 마작(ホロじゃん) 패보 → NAGA · Mortal · Gokujan (tenhou.net/6) 변환기</p>
+          <p class="brand-sub" data-i18n="subtitle">홀로라이브 마작(ホロじゃん) 패보 → NAGA · Mortal · Gokujan · Miai 변환기</p>
         </div>
       </div>
       <div class="lang-switch" role="group" aria-label="Language">
@@ -70,6 +70,7 @@
             <button id="quick-naga-btn" type="button" class="btn btn-primary" data-i18n="quickOpenNaga">전체국 복사 후 NAGA 열기</button>
             <button id="quick-mortal-btn" type="button" class="btn btn-accent" data-i18n="quickOpenMortal">전체국 복사 후 Mortal 열기</button>
             <button id="quick-gokujan-btn" type="button" class="btn btn-teal" data-i18n="quickOpenGokujan">전체국 복사 후 Gokujan 열기</button>
+            <button id="quick-miai-btn" type="button" class="btn btn-violet" data-i18n="quickOpenMiai">전체국 복사 후 Miai 열기</button>
           </div>
           <p id="quick-feedback" class="copy-feedback" role="status" aria-live="polite"></p>
         </section>
@@ -137,7 +138,7 @@
               class="mode-tab"
               data-mode="mortal"
               data-i18n="tabMortal"
-            >Mortal · Gokujan (tenhou.net/6 JSON)</button>
+            >Mortal · Gokujan · Miai (tenhou.net/6)</button>
           </div>
 
           <div id="mortal-panel" class="mortal-panel hidden">
@@ -148,7 +149,7 @@
                   class="submode-btn active"
                   data-mortal-fmt="tenhou"
                   data-i18n="mortalFmtTenhou"
-                >tenhou.net/6 JSON (Mortal · Gokujan)</button>
+                >tenhou.net/6 JSON (Mortal · Gokujan · Miai)</button>
                 <button
                   type="button"
                   class="submode-btn"
@@ -165,7 +166,7 @@
               <div id="mortal-seat-bar" class="seat-picker"></div>
             </div>
             <div id="mortal-partial-warn" class="warn-banner hidden" data-i18n="mortalPartialWarn">
-              Mortal · Gokujan은 전체 국을 넣어야 오라스 순위 조건까지 정확히 분석합니다.
+              Mortal · Gokujan · Miai는 전체 국을 넣어야 오라스 순위 조건까지 정확히 분석합니다.
             </div>
             <p id="mortal-guide" class="mortal-guide"></p>
             <div class="cli-row">
@@ -179,6 +180,7 @@
             <div class="export-actions">
               <button id="copy-open-btn" type="button" class="btn btn-primary" data-i18n="copyOpenNaga">복사 후 NAGA 열기</button>
               <button id="copy-open-gokujan-btn" type="button" class="btn btn-teal hidden" data-i18n="copyOpenGokujan">복사 후 Gokujan 열기</button>
+              <button id="copy-open-miai-btn" type="button" class="btn btn-violet hidden" data-i18n="copyOpenMiai">복사 후 Miai 열기</button>
               <button id="copy-btn" type="button" class="btn btn-accent" data-i18n="copyBtnNaga">URL 복사</button>
               <button id="dl-export-btn" type="button" class="btn btn-ghost" data-i18n="dlTxt">TXT 저장</button>
             </div>

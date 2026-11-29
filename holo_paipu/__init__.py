@@ -4,6 +4,7 @@ from .fetcher import DEFAULT_REPLAY_BASE_URL, FetchError, decode_replay_bytes, f
 from .id_parser import InvalidPaipuIdError, PaipuReference, parse_paipu_input
 from .mortal import (
     GOKUJAN_REVIEW_URL,
+    MIAI_REVIEW_URL,
     MORTAL_REVIEW_URL,
     TENHOU6_EDITOR_PREFIX,
     build_mortal_tenhou_doc,
@@ -24,6 +25,7 @@ __all__ = [
     "FetchError",
     "GOKUJAN_REVIEW_URL",
     "InvalidPaipuIdError",
+    "MIAI_REVIEW_URL",
     "MORTAL_REVIEW_URL",
     "NagaRound",
     "PaipuReference",

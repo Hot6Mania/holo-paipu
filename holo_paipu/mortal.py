@@ -19,6 +19,7 @@ from .naga import normalize_tenhou_name
 TENHOU6_EDITOR_PREFIX = "https://tenhou.net/6/#json="
 MORTAL_REVIEW_URL = "https://mjai.ekyu.moe/"
 GOKUJAN_REVIEW_URL = "https://gokujan.com/"
+MIAI_REVIEW_URL = "https://riichi.miai.moe/"
 _ANONYMOUS_NAMES = ["Aさん", "Bさん", "Cさん", "Dさん"]
 _WINDS_MJAI = ("E", "S", "W", "N")
 _HONOR_MJAI = {
