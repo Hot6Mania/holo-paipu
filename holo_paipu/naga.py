@@ -9,7 +9,7 @@ from typing import Any
 from urllib.parse import quote
 
 TENHOU_EDITOR_PREFIX = "https://tenhou.net/5/#json="
-NAGA_ORDER_FORM_URL = "https://naga.dmv.nico/naga_report/order_form/"
+NAGA_ORDER_FORM_URL = "https://naga.dmv.nico/naga_report/order_form/?show_tab=1"
 NAGA_MAX_BATCH_ROUNDS = 30
 
 _WINDS_KO = ("동", "남", "서", "북")

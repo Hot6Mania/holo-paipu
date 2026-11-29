@@ -1,7 +1,7 @@
 (() => {
   'use strict';
 
-  const NAGA_URL = 'https://naga.dmv.nico/naga_report/order_form/';
+  const NAGA_URL = 'https://naga.dmv.nico/naga_report/order_form/?show_tab=1';
   const MORTAL_URL = 'https://mjai.ekyu.moe/';
   const GOKUJAN_URL = 'https://gokujan.com/';
   const MJAI_REVIEWER_REPO = 'https://github.com/Equim-chan/mjai-reviewer';
@@ -20,8 +20,11 @@
       dlTenhou: 'Tenhou/6 JSON',
       dlMjai: 'MJAI (.mjson)',
       dlRaw: '원본 JSON',
-      quickTitle: '원클릭 복사 후 이동',
-      quickMeta: (sel, total, seat, name) => `${sel}/${total}국 · 대상 플레이어 #${seat} (${name})`,
+      quickTitle: '원클릭 전체국 복사 후 이동',
+      quickMeta: (total, seat, name) => `전체 ${total}국 · 대상 플레이어 #${seat} (${name})`,
+      quickOpenNaga: '전체국 복사 후 NAGA 열기',
+      quickOpenMortal: '전체국 복사 후 Mortal 열기',
+      quickOpenGokujan: '전체국 복사 후 Gokujan 열기',
       playersHint: '플레이어 카드를 클릭하면 시점(POV) 및 Mortal · Gokujan 대상 플레이어 번호(0~3)를 변경할 수 있습니다.',
       roundsTitle: '국 선택',
       selAll: '전체',
@@ -82,8 +85,11 @@
       dlTenhou: 'Tenhou/6 JSON',
       dlMjai: 'MJAI (.mjson)',
       dlRaw: '生データ JSON',
-      quickTitle: 'ワンクリックでコピーして開く',
-      quickMeta: (sel, total, seat, name) => `${sel}/${total}局 · 対象プレイヤー #${seat} (${name})`,
+      quickTitle: 'ワンクリックで全局コピーして開く',
+      quickMeta: (total, seat, name) => `全${total}局 · 対象プレイヤー #${seat} (${name})`,
+      quickOpenNaga: '全局コピーしてNAGAを開く',
+      quickOpenMortal: '全局コピーしてMortalを開く',
+      quickOpenGokujan: '全局コピーしてGokujanを開く',
       playersHint: 'プレイヤーカードをクリックすると視点(POV)とMortal・Gokujanの対象プレイヤー番号(0〜3)を切り替えられます。',
       roundsTitle: '局を選択',
       selAll: 'すべて',
@@ -144,8 +150,11 @@
       dlTenhou: 'Tenhou/6 JSON',
       dlMjai: 'MJAI (.mjson)',
       dlRaw: 'Raw JSON',
-      quickTitle: 'One-Click Copy & Open',
-      quickMeta: (sel, total, seat, name) => `${sel}/${total} rounds · Target Player #${seat} (${name})`,
+      quickTitle: 'One-Click Copy Full Game & Open',
+      quickMeta: (total, seat, name) => `All ${total} rounds · Target Player #${seat} (${name})`,
+      quickOpenNaga: 'Copy All & Open NAGA',
+      quickOpenMortal: 'Copy All & Open Mortal',
+      quickOpenGokujan: 'Copy All & Open Gokujan',
       playersHint: 'Click any player card to set your POV and Mortal / Gokujan target player index (0–3).',
       roundsTitle: 'Select Rounds',
       selAll: 'All',
@@ -507,12 +516,12 @@
     el.copyOpenBtn.disabled = count === 0;
     el.copyOpenGokujanBtn.disabled = count === 0;
     el.dlExportBtn.disabled = count === 0;
-    el.quickNagaBtn.disabled = count === 0;
-    el.quickMortalBtn.disabled = count === 0;
-    el.quickGokujanBtn.disabled = count === 0;
+    el.quickNagaBtn.disabled = total === 0;
+    el.quickMortalBtn.disabled = total === 0;
+    el.quickGokujanBtn.disabled = total === 0;
 
     if (state.tenhou) {
-      el.quickMeta.textContent = t('quickMeta')(count, total, activeTargetSeat(), activeTargetName());
+      el.quickMeta.textContent = t('quickMeta')(total, activeTargetSeat(), activeTargetName());
     }
 
     if (state.mode === 'mortal' && state.tenhou) {
@@ -639,7 +648,7 @@
   }
 
   async function handleQuickCopyOpen(kind) {
-    if (!state.tenhou || state.selected.size === 0) {
+    if (!state.tenhou || state.rounds.length === 0) {
       el.quickFeedback.textContent = t('emptySelection');
       return;
     }
@@ -651,14 +660,15 @@
     const name = activeTargetName();
 
     if (kind === 'naga') {
+      // Always copy ALL rounds (one tenhou.net/5/#json=... URL per line)
       text = state.rounds
-        .filter(r => state.selected.has(r.index))
         .map(r => (state.anonymous ? r.anonymousUrl : r.url))
         .join('\n');
       targetUrl = NAGA_URL;
-      feedback = t('copiedNagaOpen')(state.selected.size);
+      feedback = t('copiedNagaOpen')(state.rounds.length);
     } else {
-      text = HoloPaipu.formatMortalTenhouJson(state.tenhou, state.selected, state.anonymous, false);
+      // Always copy full game tenhou.net/6 JSON for Mortal / Gokujan
+      text = HoloPaipu.formatMortalTenhouJson(state.tenhou, null, state.anonymous, false);
       if (kind === 'gokujan') {
         targetUrl = GOKUJAN_URL;
         feedback = t('copiedGokujanOpen')(seat, name);
