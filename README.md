@@ -1,6 +1,6 @@
 # holo-paipu
 
-**홀로라이브 마작 -홀로쟝- (`ホロライブ麻雀 -ホロじゃん-`, HoloMahjong)**의 패보 ID(`UUID@seat`) 또는 `.rec` 파일을 받아 **Tenhou/6 JSON**과 **NAGA 커스텀 분석용 국별 URL (`https://tenhou.net/5/#json=...`)**로 변환하는 경량 CLI + 24시간 무료 웹 앱입니다.
+**홀로라이브 마작 -홀로쟝- (`ホロライブ麻雀 -ホロじゃん-`, HoloMahjong)**의 패보 ID(`UUID@seat`) 또는 `.rec` 파일을 받아 **Tenhou/6 JSON (Mortal · Gokujan)**, **MJAI JSONL (`.mjson`)**, 그리고 **NAGA 커스텀 분석용 국별 URL (`https://tenhou.net/5/#json=...`)**로 변환하는 경량 CLI + 24시간 무료 웹 앱입니다.
 
 ---
 
@@ -31,7 +31,13 @@ python3 -m holo_paipu 3f3e6b17-d8d9-4f14-b6d9-75e44a9eb55e@1 --format summary
 # 익명화 + 특정 국(1국, 6~9국)만 NAGA URL 저장
 python3 -m holo_paipu 3f3e6b17-d8d9-4f14-b6d9-75e44a9eb55e@1 --anonymous --rounds 1,6-9 -o naga.txt
 
-# Tenhou/6 JSON 저장
+# Tenhou/6 JSON 저장 (Mortal / Gokujan 공용)
+python3 -m holo_paipu 3f3e6b17-d8d9-4f14-b6d9-75e44a9eb55e@1 --format mortal -o game.mortal.json
+
+# MJAI JSONL (.mjson) 저장 (mjai-reviewer / 로컬 Mortal용)
+python3 -m holo_paipu 3f3e6b17-d8d9-4f14-b6d9-75e44a9eb55e@1 --format mjai -o game.mjson
+
+# 전체 Tenhou/6 JSON 저장 (메타데이터 포함)
 python3 -m holo_paipu 3f3e6b17-d8d9-4f14-b6d9-75e44a9eb55e@1 --format tenhou --pretty -o game.tenhou.json
 
 # 로컬 .rec 파일 변환

@@ -1,10 +1,16 @@
 (() => {
   'use strict';
 
+  const NAGA_URL = 'https://naga.dmv.nico/naga_report/order_form/';
+  const MORTAL_URL = 'https://mjai.ekyu.moe/';
+  const GOKUJAN_URL = 'https://gokujan.com/';
+  const MJAI_REVIEWER_REPO = 'https://github.com/Equim-chan/mjai-reviewer';
+
   const I18N = {
     ko: {
-      subtitle: '홀로라이브 마작(ホロじゃん) 패보 → Tenhou/6 · NAGA 변환기',
+      subtitle: '홀로라이브 마작(ホロじゃん) 패보 → NAGA · Mortal · Gokujan (tenhou.net/6) 변환기',
       inputLabel: '패보 ID 붙여넣기',
+      inputPlaceholder: '예시: 3f3e6b17-d8d9-4f14-b6d9-75e44a9eb55e@1',
       fetchBtn: '불러오기',
       loading: '패보를 불러오는 중...',
       inputHint: '게임 내 [패보] → [ID 복사]로 복사한 문자열(UUID 또는 UUID@좌석)을 그대로 붙여넣으세요. 로그인 없이 바로 변환됩니다.',
@@ -12,7 +18,9 @@
       dropTitle: '로컬 .rec 파일 열기 / 드래그 앤 드롭',
       dropSub: '브라우저 안에서 직접 디코딩되며 서버로 업로드되지 않습니다.',
       dlTenhou: 'Tenhou/6 JSON',
+      dlMjai: 'MJAI (.mjson)',
       dlRaw: '원본 JSON',
+      playersHint: '플레이어 카드를 클릭하면 시점(POV) 및 Mortal · Gokujan 대상 플레이어 번호(0~3)를 변경할 수 있습니다.',
       roundsTitle: '국 선택',
       selAll: '전체',
       selEast: '동장',
@@ -20,24 +28,49 @@
       selNone: '해제',
       anonLabel: '익명화 (A~Dさん)',
       batchWarning: 'NAGA 커스텀 분석은 한 번에 최대 30국까지 제출할 수 있습니다. 30국 이하로 나누어 제출해 주세요.',
-      exportTitle: 'NAGA 제출용 URL',
-      copyBtn: 'NAGA URL 복사',
-      openNaga: 'NAGA 열기',
+      tabNaga: 'NAGA (국별 URL)',
+      tabMortal: 'Mortal · Gokujan (tenhou.net/6 JSON)',
+      mortalFmtTenhou: 'tenhou.net/6 JSON (Mortal · Gokujan)',
+      mortalFmtMjai: 'MJAI JSONL (.mjson)',
+      mortalPartialWarn: 'Mortal · Gokujan은 전체 국을 넣어야 오라스 순위 조건까지 정확히 분석합니다. (국 선택에서 "전체" 추천)',
+      copyCli: 'CLI 복사',
+      exportTitleNaga: 'NAGA 제출용 URL',
+      exportTitleMortalJson: 'Mortal · Gokujan 제출용 tenhou.net/6 JSON',
+      exportTitleMortalMjai: 'MJAI JSONL 이벤트 로그 (.mjson)',
+      copyOpenNaga: '복사 후 NAGA 열기',
+      copyOpenMortal: '복사 후 Mortal 열기',
+      copyOpenGokujan: '복사 후 Gokujan 열기',
+      copyOpenRepo: '복사 후 mjai-reviewer 열기',
+      copyBtnNaga: 'URL 복사',
+      copyBtnJson: 'JSON 복사',
+      copyBtnMjai: 'MJAI 복사',
       dlTxt: 'TXT 저장',
+      dlMortalJson: 'JSON 저장',
+      dlMjson: '.mjson 저장',
       footerNote: '비공식 팬 도구 · 모든 디코딩과 변환은 브라우저에서 수행되며 계정 정보나 쿠키를 수집하지 않습니다.',
       seatLabel: ['동가', '남가', '서가', '북가'],
       povTag: '시점',
       honba: n => `${n}본장`,
       riichi: n => `공탁 ${n}`,
-      copied: n => `${n}개 국의 NAGA URL을 복사했습니다. NAGA 분석 페이지에 그대로 붙여넣으세요.`,
+      copiedNaga: n => `${n}개 국의 NAGA URL을 복사했습니다. NAGA 분석 페이지에 그대로 붙여넣으세요.`,
+      copiedNagaOpen: n => `${n}개 국의 NAGA URL을 복사하고 NAGA 페이지를 열었습니다. 바로 붙여넣으세요!`,
+      copiedMortal: (seat, name) => `tenhou.net/6 JSON을 복사했습니다. Mortal(mjai.ekyu.moe) 또는 Gokujan(gokujan.com)에 붙여넣고 대상 플레이어 ${seat} (${name})를 선택하세요.`,
+      copiedMortalOpen: (seat, name) => `tenhou.net/6 JSON을 복사하고 Mortal(mjai.ekyu.moe)을 열었습니다! Custom(tenhou.net/6)에 붙여넣고 Target Player = ${seat} (${name}) 선택!`,
+      copiedGokujanOpen: (seat, name) => `tenhou.net/6 JSON을 복사하고 Gokujan(gokujan.com)을 열었습니다! 붙여넣고 대상 플레이어 = ${seat} (${name}) 선택!`,
+      copiedMjai: lines => `MJAI JSONL (${lines}줄)을 복사했습니다.`,
+      copiedMjaiOpen: lines => `MJAI JSONL (${lines}줄)을 복사하고 mjai-reviewer 페이지를 열었습니다.`,
+      copiedCli: 'mjai-reviewer CLI 명령어를 복사했습니다.',
+      mortalGuideTenhou: (seat, name) => `tenhou.net/6 JSON은 Mortal(mjai.ekyu.moe)과 Gokujan(gokujan.com) 모두 지원합니다. 복사 후 붙여넣고 대상 플레이어 "${seat}" (${name})를 선택하세요.`,
+      mortalGuideMjai: (lines) => `Equim-chan/mjai-reviewer (convlog) 규격 MJAI JSONL (${lines}개 이벤트)입니다. 로컬 Mortal / MJAI 호환 분석 도구에 바로 사용할 수 있습니다.`,
       copyFallback: '자동 복사가 제한된 브라우저입니다. 아래 입력칸을 길게 눌러 전체 선택·복사해 주세요.',
       emptySelection: '선택된 국이 없습니다.',
       loadedMsg: (n, id) => `패보 ${id} (${n}국) 변환 완료`,
       rankSuffix: r => `${r}위`,
     },
     ja: {
-      subtitle: 'ホロライブ麻雀(ホロじゃん) 牌譜 → Tenhou/6・NAGA 変換ツール',
+      subtitle: 'ホロライブ麻雀(ホロじゃん) 牌譜 → NAGA・Mortal・極雀(Gokujan) 変換ツール',
       inputLabel: '牌譜IDを貼り付け',
+      inputPlaceholder: '例: 3f3e6b17-d8d9-4f14-b6d9-75e44a9eb55e@1',
       fetchBtn: '読み込む',
       loading: '牌譜を取得中...',
       inputHint: 'ゲーム内「牌譜」→「IDコピー」の文字列(UUID または UUID@席番号)をそのまま貼り付けてください。ログイン不要です。',
@@ -45,7 +78,9 @@
       dropTitle: 'ローカル .rec ファイルを開く / ドロップ',
       dropSub: 'ブラウザ内で直接デコードされ、サーバーには送信されません。',
       dlTenhou: 'Tenhou/6 JSON',
+      dlMjai: 'MJAI (.mjson)',
       dlRaw: '生データ JSON',
+      playersHint: 'プレイヤーカードをクリックすると視点(POV)とMortal・Gokujanの対象プレイヤー番号(0〜3)を切り替えられます。',
       roundsTitle: '局を選択',
       selAll: 'すべて',
       selEast: '東場',
@@ -53,24 +88,49 @@
       selNone: '解除',
       anonLabel: '匿名化 (A〜Dさん)',
       batchWarning: 'NAGAカスタム解析は一度に最大30局までです。30局以下に分けて提出してください。',
-      exportTitle: 'NAGA 提出用 URL',
-      copyBtn: 'NAGA URL コピー',
-      openNaga: 'NAGA を開く',
+      tabNaga: 'NAGA (局別URL)',
+      tabMortal: 'Mortal・Gokujan (tenhou.net/6 JSON)',
+      mortalFmtTenhou: 'tenhou.net/6 JSON (Mortal・Gokujan)',
+      mortalFmtMjai: 'MJAI JSONL (.mjson)',
+      mortalPartialWarn: 'Mortal・Gokujanは全局を含めるとオーラスの順位条件まで正確に解析できます。',
+      copyCli: 'CLIコピー',
+      exportTitleNaga: 'NAGA 提出用 URL',
+      exportTitleMortalJson: 'Mortal・Gokujan 提出用 tenhou.net/6 JSON',
+      exportTitleMortalMjai: 'MJAI JSONL イベントログ (.mjson)',
+      copyOpenNaga: 'コピーしてNAGAを開く',
+      copyOpenMortal: 'コピーしてMortalを開く',
+      copyOpenGokujan: 'コピーしてGokujanを開く',
+      copyOpenRepo: 'コピーしてmjai-reviewerを開く',
+      copyBtnNaga: 'URL コピー',
+      copyBtnJson: 'JSON コピー',
+      copyBtnMjai: 'MJAI コピー',
       dlTxt: 'TXT 保存',
+      dlMortalJson: 'JSON 保存',
+      dlMjson: '.mjson 保存',
       footerNote: '非公式ファンツール・デコードと変換はブラウザ内で完結し、アカウント情報は収集しません。',
       seatLabel: ['東家', '南家', '西家', '北家'],
       povTag: '視点',
       honba: n => `${n}本場`,
       riichi: n => `供託 ${n}`,
-      copied: n => `${n}局分のNAGA URLをコピーしました。NAGAの解析フォームに貼り付けてください。`,
+      copiedNaga: n => `${n}局分のNAGA URLをコピーしました。NAGAの解析フォームに貼り付けてください。`,
+      copiedNagaOpen: n => `${n}局分のNAGA URLをコピーしてNAGAを開きました。そのまま貼り付けてください！`,
+      copiedMortal: (seat, name) => `tenhou.net/6 JSONをコピーしました。Mortal (mjai.ekyu.moe) や 極雀/Gokujan (gokujan.com) に貼り付け、対象プレイヤー「${seat}」(${name})を選択してください。`,
+      copiedMortalOpen: (seat, name) => `tenhou.net/6 JSONをコピーしてMortal (mjai.ekyu.moe) を開きました！Customに貼り付け、対象プレイヤー = ${seat} (${name})を選択！`,
+      copiedGokujanOpen: (seat, name) => `tenhou.net/6 JSONをコピーしてGokujan (gokujan.com) を開きました！貼り付けて対象プレイヤー = ${seat} (${name})を選択！`,
+      copiedMjai: lines => `MJAI JSONL (${lines}行)をコピーしました。`,
+      copiedMjaiOpen: lines => `MJAI JSONL (${lines}行)をコピーしてmjai-reviewerを開きました。`,
+      copiedCli: 'mjai-reviewer CLIコマンドをコピーしました。',
+      mortalGuideTenhou: (seat, name) => `tenhou.net/6 JSON形式は Mortal (mjai.ekyu.moe) と 極雀/Gokujan (gokujan.com) の両方に対応しています。貼り付け後、対象プレイヤー「${seat}」(${name})を選択してください。`,
+      mortalGuideMjai: (lines) => `Equim-chan/mjai-reviewer (convlog) 互換のMJAI JSONL (${lines}イベント)です。ローカルのMortalやMJAI対応ツールにそのまま渡せます。`,
       copyFallback: '自動コピーが制限されています。下の欄を全選択してコピーしてください。',
       emptySelection: '局が選択されていません。',
       loadedMsg: (n, id) => `牌譜 ${id} (${n}局) の変換が完了しました`,
       rankSuffix: r => `${r}位`,
     },
     en: {
-      subtitle: 'HoloMahjong (Holo-Jan) Replay → Tenhou/6 & NAGA Converter',
+      subtitle: 'HoloMahjong (Holo-Jan) Replay → NAGA · Mortal · Gokujan (tenhou.net/6) Converter',
       inputLabel: 'Paste Replay ID',
+      inputPlaceholder: 'Example: 3f3e6b17-d8d9-4f14-b6d9-75e44a9eb55e@1',
       fetchBtn: 'Load',
       loading: 'Fetching replay...',
       inputHint: 'Paste the copied Replay ID (UUID or UUID@seat) from in-game Paipu. No login required.',
@@ -78,7 +138,9 @@
       dropTitle: 'Open or Drop local .rec file',
       dropSub: 'Decoded locally in your browser; nothing is uploaded.',
       dlTenhou: 'Tenhou/6 JSON',
+      dlMjai: 'MJAI (.mjson)',
       dlRaw: 'Raw JSON',
+      playersHint: 'Click any player card to set your POV and Mortal / Gokujan target player index (0–3).',
       roundsTitle: 'Select Rounds',
       selAll: 'All',
       selEast: 'East',
@@ -86,16 +148,40 @@
       selNone: 'None',
       anonLabel: 'Anonymize (A–D)',
       batchWarning: 'NAGA custom analysis accepts up to 30 rounds per submission. Please split larger batches.',
-      exportTitle: 'NAGA Submission URLs',
-      copyBtn: 'Copy NAGA URLs',
-      openNaga: 'Open NAGA',
+      tabNaga: 'NAGA (Per-round URLs)',
+      tabMortal: 'Mortal · Gokujan (tenhou.net/6 JSON)',
+      mortalFmtTenhou: 'tenhou.net/6 JSON (Mortal · Gokujan)',
+      mortalFmtMjai: 'MJAI JSONL (.mjson)',
+      mortalPartialWarn: 'For accurate placement/All-Last evaluation, submit the full game to Mortal or Gokujan.',
+      copyCli: 'Copy CLI',
+      exportTitleNaga: 'NAGA Submission URLs',
+      exportTitleMortalJson: 'Mortal · Gokujan tenhou.net/6 JSON',
+      exportTitleMortalMjai: 'MJAI JSONL Event Stream (.mjson)',
+      copyOpenNaga: 'Copy & Open NAGA',
+      copyOpenMortal: 'Copy & Open Mortal',
+      copyOpenGokujan: 'Copy & Open Gokujan',
+      copyOpenRepo: 'Copy & Open mjai-reviewer',
+      copyBtnNaga: 'Copy URLs',
+      copyBtnJson: 'Copy JSON',
+      copyBtnMjai: 'Copy MJAI',
       dlTxt: 'Save TXT',
+      dlMortalJson: 'Save JSON',
+      dlMjson: 'Save .mjson',
       footerNote: 'Unofficial fan tool. Decoding runs in-browser with no account data or cookies stored.',
       seatLabel: ['East', 'South', 'West', 'North'],
       povTag: 'POV',
       honba: n => `${n} honba`,
       riichi: n => `${n} sticks`,
-      copied: n => `Copied ${n} NAGA round URL(s). Paste directly into NAGA custom analysis.`,
+      copiedNaga: n => `Copied ${n} NAGA round URL(s). Paste directly into NAGA custom analysis.`,
+      copiedNagaOpen: n => `Copied ${n} NAGA URL(s) and opened NAGA. Paste directly into the form!`,
+      copiedMortal: (seat, name) => `Copied tenhou.net/6 JSON. Paste into Mortal (mjai.ekyu.moe) or Gokujan (gokujan.com) and select Target Player ${seat} (${name}).`,
+      copiedMortalOpen: (seat, name) => `Copied tenhou.net/6 JSON and opened Mortal (mjai.ekyu.moe)! Paste under Custom and pick Target Player ${seat} (${name}).`,
+      copiedGokujanOpen: (seat, name) => `Copied tenhou.net/6 JSON and opened Gokujan (gokujan.com)! Paste and pick Target Player ${seat} (${name}).`,
+      copiedMjai: lines => `Copied MJAI JSONL (${lines} lines).`,
+      copiedMjaiOpen: lines => `Copied MJAI JSONL (${lines} lines) and opened mjai-reviewer.`,
+      copiedCli: 'Copied mjai-reviewer CLI command.',
+      mortalGuideTenhou: (seat, name) => `tenhou.net/6 JSON works on both Mortal (mjai.ekyu.moe) and Gokujan (gokujan.com). Paste the JSON and choose Target Player "${seat}" (${name}).`,
+      mortalGuideMjai: (lines) => `Standard MJAI JSONL (${lines} events, compatible with Equim-chan/mjai-reviewer & local Mortal engines).`,
       copyFallback: 'Auto-copy unavailable here. Select all in the box below and copy manually.',
       emptySelection: 'No rounds selected.',
       loadedMsg: (n, id) => `Converted replay ${id} (${n} rounds)`,
@@ -105,6 +191,8 @@
 
   const state = {
     lang: 'ko',
+    mode: 'naga',       // 'naga' | 'mortal'
+    mortalFmt: 'tenhou', // 'tenhou' | 'mjai'
     rawRecord: null,
     tenhou: null,
     players: [],
@@ -133,12 +221,22 @@
     batchWarning: $('batch-warning'),
     roundsList: $('rounds-list'),
     anonToggle: $('anon-toggle'),
+    mortalPanel: $('mortal-panel'),
+    mortalSeatBar: $('mortal-seat-bar'),
+    mortalPartialWarn: $('mortal-partial-warn'),
+    mortalGuide: $('mortal-guide'),
+    mortalCliCmd: $('mortal-cli-cmd'),
+    copyCliBtn: $('copy-cli-btn'),
+    exportTitle: $('export-title'),
     outputUrls: $('output-urls'),
+    copyOpenBtn: $('copy-open-btn'),
+    copyOpenGokujanBtn: $('copy-open-gokujan-btn'),
     copyBtn: $('copy-btn'),
+    dlExportBtn: $('dl-export-btn'),
     copyFeedback: $('copy-feedback'),
     dlTenhouBtn: $('dl-tenhou-btn'),
+    dlMjaiBtn: $('dl-mjai-btn'),
     dlRawBtn: $('dl-raw-btn'),
-    dlTxtBtn: $('dl-txt-btn'),
     selAll: $('sel-all'),
     selEast: $('sel-east'),
     selSouth: $('sel-south'),
@@ -149,12 +247,30 @@
     return I18N[state.lang][key];
   }
 
+  function activeTargetSeat() {
+    return state.lookSeat !== null ? state.lookSeat : 0;
+  }
+
+  function activeTargetName() {
+    const seat = activeTargetSeat();
+    if (state.anonymous) {
+      return ['Aさん', 'Bさん', 'Cさん', 'Dさん'][seat] || `Player ${seat}`;
+    }
+    return state.players[seat]?.name || `Player ${seat}`;
+  }
+
   function applyI18n() {
     document.documentElement.lang = state.lang;
     document.querySelectorAll('[data-i18n]').forEach(node => {
       const k = node.getAttribute('data-i18n');
       if (typeof I18N[state.lang][k] === 'string') {
         node.textContent = I18N[state.lang][k];
+      }
+    });
+    document.querySelectorAll('[data-i18n-placeholder]').forEach(node => {
+      const k = node.getAttribute('data-i18n-placeholder');
+      if (typeof I18N[state.lang][k] === 'string') {
+        node.setAttribute('placeholder', I18N[state.lang][k]);
       }
     });
     document.querySelectorAll('.lang-btn').forEach(btn => {
@@ -165,6 +281,8 @@
       renderSummary();
       renderRounds();
       renderOutput();
+    } else {
+      updateExportChrome();
     }
   }
 
@@ -172,10 +290,6 @@
     el.statusBox.textContent = msg;
     el.statusBox.classList.toggle('error', isError);
     el.statusBox.classList.remove('hidden');
-  }
-
-  function hideStatus() {
-    el.statusBox.classList.add('hidden');
   }
 
   function loadRecBytes(bytes, paipuId, lookSeat = null) {
@@ -186,7 +300,7 @@
     state.players = converted.players;
     state.finalScores = converted.finalScores;
     state.finalRanks = converted.finalRanks;
-    state.lookSeat = lookSeat !== null ? (lookSeat - converted.qijia + 4) % 4 : null;
+    state.lookSeat = lookSeat !== null ? (lookSeat - converted.qijia + 4) % 4 : 0;
     state.rounds = HoloPaipu.buildNagaRounds(converted.tenhou, state.lang);
     state.selected = new Set(state.rounds.map(r => r.index));
 
@@ -196,6 +310,13 @@
     el.resultSection.classList.remove('hidden');
     el.copyFeedback.textContent = '';
     showStatus(t('loadedMsg')(state.rounds.length, converted.tenhou.ref), false);
+  }
+
+  function setTargetSeat(seatIdx) {
+    state.lookSeat = seatIdx;
+    renderSummary();
+    renderRounds();
+    renderOutput();
   }
 
   function renderSummary() {
@@ -209,13 +330,16 @@
     state.players.forEach((p, idx) => {
       const card = document.createElement('div');
       card.className = 'player-card' + (state.lookSeat === idx ? ' pov' : '');
+      card.setAttribute('role', 'button');
+      card.setAttribute('tabindex', '0');
+
       const rankText = state.finalRanks ? t('rankSuffix')(state.finalRanks[idx]) : '';
       const povBadge = state.lookSeat === idx ? ` · ${t('povTag')}` : '';
       const scoreText = state.finalScores ? `${state.finalScores[idx].toLocaleString()} pt` : '';
 
       const top = document.createElement('div');
       top.className = 'player-top';
-      top.textContent = `${seats[idx]}${povBadge} ${rankText}`.trim();
+      top.textContent = `#${idx} ${seats[idx]}${povBadge} ${rankText}`.trim();
 
       const nameEl = document.createElement('div');
       nameEl.className = 'player-name';
@@ -227,6 +351,13 @@
       scoreEl.textContent = scoreText;
 
       card.append(top, nameEl, scoreEl);
+      card.addEventListener('click', () => setTargetSeat(idx));
+      card.addEventListener('keydown', ev => {
+        if (ev.key === 'Enter' || ev.key === ' ') {
+          ev.preventDefault();
+          setTargetSeat(idx);
+        }
+      });
       el.playersGrid.appendChild(card);
     });
   }
@@ -288,19 +419,97 @@
     });
   }
 
-  function selectedUrlsText() {
-    return state.rounds
-      .filter(r => state.selected.has(r.index))
-      .map(r => (state.anonymous ? r.anonymousUrl : r.url))
-      .join('\n');
+  function renderMortalSeatPicker() {
+    el.mortalSeatBar.innerHTML = '';
+    const seats = t('seatLabel');
+    const cur = activeTargetSeat();
+    state.players.forEach((p, idx) => {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'seat-chip' + (cur === idx ? ' active' : '');
+      const displayName = state.anonymous ? ['Aさん', 'Bさん', 'Cさん', 'Dさん'][idx] : p.name;
+      btn.textContent = `${idx}: ${seats[idx]} · ${displayName}`;
+      btn.addEventListener('click', () => setTargetSeat(idx));
+      el.mortalSeatBar.appendChild(btn);
+    });
+  }
+
+  function currentExportText() {
+    if (!state.tenhou || state.selected.size === 0) return '';
+    if (state.mode === 'naga') {
+      return state.rounds
+        .filter(r => state.selected.has(r.index))
+        .map(r => (state.anonymous ? r.anonymousUrl : r.url))
+        .join('\n');
+    }
+    if (state.mortalFmt === 'mjai') {
+      return HoloPaipu.formatMjaiJsonl(state.tenhou, state.selected);
+    }
+    return HoloPaipu.formatMortalTenhouJson(state.tenhou, state.selected, state.anonymous, false);
+  }
+
+  function updateExportChrome() {
+    document.querySelectorAll('.mode-tab').forEach(tab => {
+      const active = tab.dataset.mode === state.mode;
+      tab.classList.toggle('active', active);
+      tab.setAttribute('aria-selected', active ? 'true' : 'false');
+    });
+    document.querySelectorAll('.submode-btn').forEach(btn => {
+      btn.classList.toggle('active', btn.dataset.mortalFmt === state.mortalFmt);
+    });
+
+    const isMortal = state.mode === 'mortal';
+    const isTenhouMortal = isMortal && state.mortalFmt === 'tenhou';
+    el.mortalPanel.classList.toggle('hidden', !isMortal);
+    el.copyOpenGokujanBtn.classList.toggle('hidden', !isTenhouMortal);
+    el.copyOpenGokujanBtn.textContent = t('copyOpenGokujan');
+
+    if (!isMortal) {
+      el.exportTitle.textContent = t('exportTitleNaga');
+      el.copyOpenBtn.textContent = t('copyOpenNaga');
+      el.copyBtn.textContent = t('copyBtnNaga');
+      el.dlExportBtn.textContent = t('dlTxt');
+    } else if (state.mortalFmt === 'tenhou') {
+      el.exportTitle.textContent = t('exportTitleMortalJson');
+      el.copyOpenBtn.textContent = t('copyOpenMortal');
+      el.copyBtn.textContent = t('copyBtnJson');
+      el.dlExportBtn.textContent = t('dlMortalJson');
+    } else {
+      el.exportTitle.textContent = t('exportTitleMortalMjai');
+      el.copyOpenBtn.textContent = t('copyOpenRepo');
+      el.copyBtn.textContent = t('copyBtnMjai');
+      el.dlExportBtn.textContent = t('dlMjson');
+    }
   }
 
   function renderOutput() {
+    updateExportChrome();
     const count = state.selected.size;
-    el.selectedCount.textContent = `${count} / ${state.rounds.length}`;
-    el.batchWarning.classList.toggle('hidden', count <= 30);
-    el.outputUrls.value = selectedUrlsText();
+    const total = state.rounds.length;
+    el.selectedCount.textContent = `${count} / ${total}`;
+    el.batchWarning.classList.toggle('hidden', state.mode !== 'naga' || count <= 30);
+
+    const text = currentExportText();
+    el.outputUrls.value = text;
     el.copyBtn.disabled = count === 0;
+    el.copyOpenBtn.disabled = count === 0;
+    el.copyOpenGokujanBtn.disabled = count === 0;
+    el.dlExportBtn.disabled = count === 0;
+
+    if (state.mode === 'mortal' && state.tenhou) {
+      renderMortalSeatPicker();
+      el.mortalPartialWarn.classList.toggle('hidden', count === 0 || count === total);
+      const seat = activeTargetSeat();
+      const name = activeTargetName();
+      if (state.mortalFmt === 'tenhou') {
+        el.mortalGuide.textContent = t('mortalGuideTenhou')(seat, name);
+        el.mortalCliCmd.textContent = `mjai-reviewer -e mortal -i ${state.tenhou.ref}.mortal.json -a ${seat}`;
+      } else {
+        const lineCount = text ? text.split('\n').length : 0;
+        el.mortalGuide.textContent = t('mortalGuideMjai')(lineCount);
+        el.mortalCliCmd.textContent = `python3 -m holo_paipu ${state.tenhou.ref} --format mjai -o ${state.tenhou.ref}.mjson`;
+      }
+    }
   }
 
   async function fetchById(inputText) {
@@ -333,27 +542,68 @@
     }
   }
 
-  async function copyUrls() {
-    const text = selectedUrlsText();
+  async function copyTextToClipboard(text, fallbackTextarea = null) {
+    try {
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        await navigator.clipboard.writeText(text);
+        return true;
+      }
+    } catch {}
+    if (fallbackTextarea) {
+      try {
+        fallbackTextarea.focus();
+        fallbackTextarea.select();
+        return document.execCommand('copy');
+      } catch {}
+    }
+    return false;
+  }
+
+  function openExternalUrl(url) {
+    const win = window.open(url, '_blank', 'noopener,noreferrer');
+    if (!win) {
+      const a = document.createElement('a');
+      a.href = url;
+      a.target = '_blank';
+      a.rel = 'noopener noreferrer';
+      a.click();
+    }
+  }
+
+  async function handleCopy(andOpen = false, destination = null) {
+    const text = currentExportText();
     if (!text) {
       el.copyFeedback.textContent = t('emptySelection');
       return;
     }
-    const count = state.selected.size;
-    try {
-      if (navigator.clipboard && navigator.clipboard.writeText) {
-        await navigator.clipboard.writeText(text);
-        el.copyFeedback.textContent = t('copied')(count);
-        return;
+
+    const ok = await copyTextToClipboard(text, el.outputUrls);
+    let targetUrl = NAGA_URL;
+    let feedback = '';
+
+    if (state.mode === 'naga') {
+      const count = state.selected.size;
+      targetUrl = NAGA_URL;
+      feedback = andOpen ? t('copiedNagaOpen')(count) : t('copiedNaga')(count);
+    } else if (state.mortalFmt === 'tenhou') {
+      const seat = activeTargetSeat();
+      const name = activeTargetName();
+      if (destination === 'gokujan') {
+        targetUrl = GOKUJAN_URL;
+        feedback = t('copiedGokujanOpen')(seat, name);
+      } else {
+        targetUrl = MORTAL_URL;
+        feedback = andOpen ? t('copiedMortalOpen')(seat, name) : t('copiedMortal')(seat, name);
       }
-    } catch {}
-    try {
-      el.outputUrls.focus();
-      el.outputUrls.select();
-      const ok = document.execCommand('copy');
-      el.copyFeedback.textContent = ok ? t('copied')(count) : t('copyFallback');
-    } catch {
-      el.copyFeedback.textContent = t('copyFallback');
+    } else {
+      const lines = text.split('\n').length;
+      targetUrl = MJAI_REVIEWER_REPO;
+      feedback = andOpen ? t('copiedMjaiOpen')(lines) : t('copiedMjai')(lines);
+    }
+
+    el.copyFeedback.textContent = ok ? feedback : t('copyFallback');
+    if (andOpen) {
+      openExternalUrl(targetUrl);
     }
   }
 
@@ -438,7 +688,44 @@
     renderOutput();
   });
 
-  el.copyBtn.addEventListener('click', copyUrls);
+  document.querySelectorAll('.mode-tab').forEach(tab => {
+    tab.addEventListener('click', () => {
+      state.mode = tab.dataset.mode;
+      el.copyFeedback.textContent = '';
+      renderOutput();
+    });
+  });
+
+  document.querySelectorAll('.submode-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      state.mortalFmt = btn.dataset.mortalFmt;
+      el.copyFeedback.textContent = '';
+      renderOutput();
+    });
+  });
+
+  el.copyOpenBtn.addEventListener('click', () => handleCopy(true, 'default'));
+  el.copyOpenGokujanBtn.addEventListener('click', () => handleCopy(true, 'gokujan'));
+  el.copyBtn.addEventListener('click', () => handleCopy(false));
+
+  el.copyCliBtn.addEventListener('click', async () => {
+    const cmd = el.mortalCliCmd.textContent || '';
+    if (!cmd) return;
+    const ok = await copyTextToClipboard(cmd);
+    el.copyFeedback.textContent = ok ? t('copiedCli') : t('copyFallback');
+  });
+
+  el.dlExportBtn.addEventListener('click', () => {
+    const text = currentExportText();
+    if (!text || !state.tenhou) return;
+    if (state.mode === 'naga') {
+      downloadFile(`${state.tenhou.ref}.naga.txt`, text + '\n', 'text/plain;charset=utf-8');
+    } else if (state.mortalFmt === 'tenhou') {
+      downloadFile(`${state.tenhou.ref}.mortal.json`, text + '\n', 'application/json;charset=utf-8');
+    } else {
+      downloadFile(`${state.tenhou.ref}.mjson`, text + '\n', 'application/x-ndjson;charset=utf-8');
+    }
+  });
 
   el.dlTenhouBtn.addEventListener('click', () => {
     if (!state.tenhou) return;
@@ -449,6 +736,16 @@
     );
   });
 
+  el.dlMjaiBtn.addEventListener('click', () => {
+    if (!state.tenhou) return;
+    const mjaiText = HoloPaipu.formatMjaiJsonl(state.tenhou);
+    downloadFile(
+      `${state.tenhou.ref}.mjson`,
+      mjaiText + '\n',
+      'application/x-ndjson;charset=utf-8'
+    );
+  });
+
   el.dlRawBtn.addEventListener('click', () => {
     if (!state.rawRecord || !state.tenhou) return;
     downloadFile(
@@ -456,12 +753,6 @@
       JSON.stringify(state.rawRecord, null, 2) + '\n',
       'application/json;charset=utf-8'
     );
-  });
-
-  el.dlTxtBtn.addEventListener('click', () => {
-    const text = selectedUrlsText();
-    if (!text || !state.tenhou) return;
-    downloadFile(`${state.tenhou.ref}.naga.txt`, text + '\n', 'text/plain;charset=utf-8');
   });
 
   document.querySelectorAll('.lang-btn').forEach(btn => {

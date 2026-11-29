@@ -15,12 +15,17 @@ from holo_paipu import (
     ConversionError,
     DecodeError,
     InvalidPaipuIdError,
+    build_mortal_tenhou_doc,
     build_naga_rounds,
     convert_replay_to_tenhou,
+    convert_tenhou_to_mjai,
     decode_replay_bytes,
+    format_mjai_jsonl,
+    format_mortal_tenhou_json,
     format_naga_urls,
     loads_msgpack_lz4,
     parse_paipu_input,
+    tenhou_tile_to_mjai,
 )
 from holo_paipu.tenhou import encode_fulou_to_tenhou, encode_gang_to_tenhou, parse_shoupai, tile_str_to_tenhou
 import server as web_server
@@ -246,6 +251,107 @@ class TestConverterAndNaga(unittest.TestCase):
         self.assertEqual(r[11], ["m19191919", 31])
         self.assertEqual(r[12], [0, 60])
         self.assertEqual(r[16], ["九種九牌"])
+
+    def test_mortal_tenhou_and_mjai_conversion(self) -> None:
+        self.assertEqual(tenhou_tile_to_mjai(11), "1m")
+        self.assertEqual(tenhou_tile_to_mjai(51), "5mr")
+        self.assertEqual(tenhou_tile_to_mjai(52), "5pr")
+        self.assertEqual(tenhou_tile_to_mjai(53), "5sr")
+        self.assertEqual(tenhou_tile_to_mjai(41), "E")
+        self.assertEqual(tenhou_tile_to_mjai(47), "C")
+
+        tenhou = convert_replay_to_tenhou(_make_minimal_record(qijia=2))
+        mortal_doc = build_mortal_tenhou_doc(tenhou, anonymous=True)
+        self.assertEqual(mortal_doc["name"], ["Aさん", "Bさん", "Cさん", "Dさん"])
+        self.assertEqual(mortal_doc["rule"]["disp"], "四南喰赤")
+        self.assertEqual(mortal_doc["rule"]["aka"], 1)
+        self.assertEqual(len(mortal_doc["log"]), 1)
+
+        mortal_str = format_mortal_tenhou_json(tenhou)
+        parsed = json.loads(mortal_str)
+        self.assertEqual(parsed["name"], ["Player2", "Player3", "Player0", "Player1"])
+
+        mjai_events = convert_tenhou_to_mjai(tenhou)
+        types = [e["type"] for e in mjai_events]
+        self.assertEqual(
+            types,
+            [
+                "start_game",
+                "start_kyoku",
+                "tsumo",
+                "reach",
+                "dahai",
+                "reach_accepted",
+                "tsumo",
+                "dahai",
+                "hora",
+                "end_kyoku",
+                "end_game",
+            ],
+        )
+        self.assertEqual(mjai_events[1]["bakaze"], "E")
+        self.assertEqual(mjai_events[1]["kyoku"], 1)
+        self.assertEqual(mjai_events[1]["dora_marker"], "1m")
+        self.assertEqual(mjai_events[4], {"type": "dahai", "actor": 0, "pai": "S", "tsumogiri": False})
+        self.assertEqual(mjai_events[7], {"type": "dahai", "actor": 1, "pai": "S", "tsumogiri": True})
+        self.assertEqual(mjai_events[8]["actor"], 0)
+        self.assertEqual(mjai_events[8]["target"], 1)
+        self.assertEqual(mjai_events[8]["ura_markers"], ["9p"])
+
+        jsonl = format_mjai_jsonl(tenhou)
+        self.assertEqual(len(jsonl.splitlines()), len(mjai_events))
+
+    def test_mjai_daiminkan_and_ryukyoku(self) -> None:
+        events = [
+            [
+                2,
+                {
+                    "zhuangfeng": 0,
+                    "jushu": 1,
+                    "changbang": 0,
+                    "lizhibang": [0, 0, 0, 0, 0],
+                    "defen": ["25000", "25000", "25000", "25000"],
+                    "baopai": "p5",
+                    "shoupai": [
+                        "m123p456s789z1122",
+                        "m112233p445566s7",
+                        "m456p789s123z3344",
+                        "m789p123s456z5566",
+                    ],
+                },
+            ],
+            [3, {"l": 0, "p": "m9"}],
+            [6, {"l": 0, "p": "m9_", "lizhiflag": 0}],
+            [7, {"l": 1, "m": "m9999-"}],
+            [4, {"l": 1, "p": "s1"}],
+            [6, {"l": 1, "p": "s1_", "lizhiflag": 0}],
+            [10, {"baopai": "s9"}],
+            [17, {"pingjutype": 3, "shoupai": ["", "", "", ""], "fenpei": ["0", "0", "0", "0"]}],
+        ]
+        tenhou = convert_replay_to_tenhou(_make_minimal_record(round_events=events))
+        mjai = convert_tenhou_to_mjai(tenhou)
+        types = [e["type"] for e in mjai]
+        self.assertEqual(
+            types,
+            [
+                "start_game",
+                "start_kyoku",
+                "tsumo",
+                "dahai",
+                "daiminkan",
+                "tsumo",
+                "dahai",
+                "dora",
+                "ryukyoku",
+                "end_kyoku",
+                "end_game",
+            ],
+        )
+        self.assertEqual(
+            mjai[4],
+            {"type": "daiminkan", "actor": 2, "target": 1, "pai": "9m", "consumed": ["9m", "9m", "9m"]},
+        )
+        self.assertEqual(mjai[7], {"type": "dora", "dora_marker": "9s"})
 
     def test_local_http_server_endpoints(self) -> None:
         srv = web_server.ThreadingHTTPServer(("127.0.0.1", 0), web_server.HoloPaipuHandler)

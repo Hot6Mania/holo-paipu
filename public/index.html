@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <meta name="color-scheme" content="light" />
-  <title>HOLO PAIPU · 홀로마작 패보 → NAGA 변환기</title>
+  <title>HOLO PAIPU · 홀로마작 패보 → NAGA · Mortal · Gokujan 변환기</title>
   <link rel="stylesheet" href="/styles.css" />
 </head>
 <body>
@@ -14,7 +14,7 @@
         <span class="brand-mark" aria-hidden="true">雀</span>
         <div>
           <h1 class="brand-title">HOLO PAIPU</h1>
-          <p class="brand-sub" data-i18n="subtitle">홀로라이브 마작(ホロじゃん) 패보 → Tenhou/6 · NAGA 변환기</p>
+          <p class="brand-sub" data-i18n="subtitle">홀로라이브 마작(ホロじゃん) 패보 → NAGA · Mortal · Gokujan (tenhou.net/6) 변환기</p>
         </div>
       </div>
       <div class="lang-switch" role="group" aria-label="Language">
@@ -34,7 +34,8 @@
               type="text"
               autocomplete="off"
               spellcheck="false"
-              placeholder="3f3e6b17-d8d9-4f14-b6d9-75e44a9eb55e@1"
+              placeholder="예시: 3f3e6b17-d8d9-4f14-b6d9-75e44a9eb55e@1"
+              data-i18n-placeholder="inputPlaceholder"
             />
             <button id="fetch-btn" type="submit" class="btn btn-primary" data-i18n="fetchBtn">불러오기</button>
           </div>
@@ -64,10 +65,14 @@
             </div>
             <div class="download-group">
               <button id="dl-tenhou-btn" type="button" class="btn btn-ghost" data-i18n="dlTenhou">Tenhou/6 JSON</button>
+              <button id="dl-mjai-btn" type="button" class="btn btn-ghost" data-i18n="dlMjai">MJAI (.mjson)</button>
               <button id="dl-raw-btn" type="button" class="btn btn-ghost" data-i18n="dlRaw">원본 JSON</button>
             </div>
           </div>
           <div id="players-grid" class="players-grid"></div>
+          <p class="hint players-hint" data-i18n="playersHint">
+            플레이어 카드를 클릭하면 시점(POV) 및 Mortal 대상 플레이어 번호(0~3)를 변경할 수 있습니다.
+          </p>
         </section>
 
         <section class="card rounds-card">
@@ -96,19 +101,62 @@
         </section>
 
         <section class="card export-card">
+          <div class="mode-tabs" role="tablist" aria-label="Review Engine">
+            <button
+              id="tab-naga"
+              type="button"
+              role="tab"
+              aria-selected="true"
+              class="mode-tab active"
+              data-mode="naga"
+              data-i18n="tabNaga"
+            >NAGA (국별 URL)</button>
+            <button
+              id="tab-mortal"
+              type="button"
+              role="tab"
+              aria-selected="false"
+              class="mode-tab"
+              data-mode="mortal"
+              data-i18n="tabMortal"
+            >Mortal · Gokujan (tenhou.net/6 JSON)</button>
+          </div>
+
+          <div id="mortal-panel" class="mortal-panel hidden">
+            <div class="mortal-bar">
+              <div class="submode-group" role="group" aria-label="Mortal format">
+                <button
+                  type="button"
+                  class="submode-btn active"
+                  data-mortal-fmt="tenhou"
+                  data-i18n="mortalFmtTenhou"
+                >tenhou.net/6 JSON (Mortal · Gokujan)</button>
+                <button
+                  type="button"
+                  class="submode-btn"
+                  data-mortal-fmt="mjai"
+                  data-i18n="mortalFmtMjai"
+                >MJAI JSONL (.mjson)</button>
+              </div>
+              <div id="mortal-seat-bar" class="seat-picker"></div>
+            </div>
+            <div id="mortal-partial-warn" class="warn-banner hidden" data-i18n="mortalPartialWarn">
+              Mortal · Gokujan은 전체 국을 넣어야 오라스 순위 조건까지 정확히 분석합니다.
+            </div>
+            <p id="mortal-guide" class="mortal-guide"></p>
+            <div class="cli-row">
+              <code id="mortal-cli-cmd" class="cli-code"></code>
+              <button id="copy-cli-btn" type="button" class="chip" data-i18n="copyCli">CLI 복사</button>
+            </div>
+          </div>
+
           <div class="export-head">
-            <h2 class="section-title" data-i18n="exportTitle">NAGA 제출용 URL</h2>
+            <h2 id="export-title" class="section-title" data-i18n="exportTitleNaga">NAGA 제출용 URL</h2>
             <div class="export-actions">
-              <button id="copy-btn" type="button" class="btn btn-primary" data-i18n="copyBtn">NAGA URL 복사</button>
-              <a
-                id="naga-link"
-                class="btn btn-accent"
-                href="https://naga.dmv.nico/naga_report/order_form/"
-                target="_blank"
-                rel="noopener noreferrer"
-                data-i18n="openNaga"
-              >NAGA 열기</a>
-              <button id="dl-txt-btn" type="button" class="btn btn-ghost" data-i18n="dlTxt">TXT 저장</button>
+              <button id="copy-open-btn" type="button" class="btn btn-primary" data-i18n="copyOpenNaga">복사 후 NAGA 열기</button>
+              <button id="copy-open-gokujan-btn" type="button" class="btn btn-teal hidden" data-i18n="copyOpenGokujan">복사 후 Gokujan 열기</button>
+              <button id="copy-btn" type="button" class="btn btn-accent" data-i18n="copyBtnNaga">URL 복사</button>
+              <button id="dl-export-btn" type="button" class="btn btn-ghost" data-i18n="dlTxt">TXT 저장</button>
             </div>
           </div>
           <p id="copy-feedback" class="copy-feedback" role="status" aria-live="polite"></p>
@@ -118,7 +166,7 @@
             rows="6"
             readonly
             spellcheck="false"
-            aria-label="NAGA URLs"
+            aria-label="Converted Output"
           ></textarea>
         </section>
       </section>

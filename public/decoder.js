@@ -6,12 +6,16 @@
 
   const UUID_RE = /([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12})(?:@([0-3]))?/;
   const TENHOU_EDITOR = 'https://tenhou.net/5/#json=';
+  const MORTAL_REVIEW_URL = 'https://mjai.ekyu.moe/';
   const MAX_DECOMPRESSED = 32 * 1024 * 1024;
   const MAX_DEPTH = 64;
   const SUIT_BASE = { m: 10, p: 20, s: 30, z: 40 };
   const RED_FIVE = { m: 51, p: 52, s: 53 };
   const WINDS_KO = ['동', '남', '서', '북'];
   const WINDS_JA = ['東', '南', '西', '北'];
+  const WINDS_MJAI = ['E', 'S', 'W', 'N'];
+  const HONOR_MJAI = { 41: 'E', 42: 'S', 43: 'W', 44: 'N', 45: 'P', 46: 'F', 47: 'C' };
+  const RED_MJAI = { 51: '5mr', 52: '5pr', 53: '5sr' };
   const ANON_NAMES = ['Aさん', 'Bさん', 'Cさん', 'Dさん'];
   const MANGUAN_LABEL = { 1: '満貫', 2: '跳満', 3: '倍満', 4: '三倍満', 5: '役満' };
   const PINGJU_LABEL = {
@@ -664,6 +668,324 @@
     });
   }
 
+  function tenhouTileToMjai(tile) {
+    const t = Number(tile);
+    if (t in RED_MJAI) return RED_MJAI[t];
+    if (t in HONOR_MJAI) return HONOR_MJAI[t];
+    if (t >= 11 && t <= 19) return `${t - 10}m`;
+    if (t >= 21 && t <= 29) return `${t - 20}p`;
+    if (t >= 31 && t <= 39) return `${t - 30}s`;
+    throw new Error(`Unsupported Tenhou tile code for MJAI: ${tile}`);
+  }
+
+  function extractTwoDigitTiles(text) {
+    const matches = String(text).match(/\d{2}/g);
+    return matches ? matches.map(Number) : [];
+  }
+
+  function parseTenhouDrawCall(raw, actor) {
+    if (typeof raw !== 'string') return null;
+
+    if (raw.includes('c')) {
+      const idx = raw.indexOf('c');
+      const called = Number(raw.slice(idx + 1, idx + 3));
+      const rest = extractTwoDigitTiles(raw.slice(0, idx) + raw.slice(idx + 3));
+      return {
+        type: 'chi',
+        actor,
+        target: (actor + 3) % 4,
+        pai: tenhouTileToMjai(called),
+        consumed: rest.map(tenhouTileToMjai),
+      };
+    }
+
+    if (raw.includes('p')) {
+      const idx = raw.indexOf('p');
+      const called = Number(raw.slice(idx + 1, idx + 3));
+      const rest = extractTwoDigitTiles(raw.slice(0, idx) + raw.slice(idx + 3));
+      const target = idx === 0 ? (actor + 3) % 4 : idx === 2 ? (actor + 2) % 4 : (actor + 1) % 4;
+      return {
+        type: 'pon',
+        actor,
+        target,
+        pai: tenhouTileToMjai(called),
+        consumed: rest.map(tenhouTileToMjai),
+      };
+    }
+
+    if (raw.includes('m')) {
+      const idx = raw.indexOf('m');
+      const called = Number(raw.slice(idx + 1, idx + 3));
+      const rest = extractTwoDigitTiles(raw.slice(0, idx) + raw.slice(idx + 3));
+      const target = idx === 0 ? (actor + 3) % 4 : idx === 2 ? (actor + 2) % 4 : (actor + 1) % 4;
+      return {
+        type: 'daiminkan',
+        actor,
+        target,
+        pai: tenhouTileToMjai(called),
+        consumed: rest.map(tenhouTileToMjai),
+      };
+    }
+
+    return null;
+  }
+
+  function parseTenhouSelfKan(raw, actor) {
+    if (typeof raw !== 'string') return null;
+
+    if (raw.includes('a')) {
+      const tiles = extractTwoDigitTiles(raw.replace('a', ''));
+      return {
+        type: 'ankan',
+        actor,
+        consumed: tiles.map(tenhouTileToMjai),
+      };
+    }
+
+    if (raw.includes('k')) {
+      const idx = raw.indexOf('k');
+      const added = Number(raw.slice(idx + 1, idx + 3));
+      const rest = extractTwoDigitTiles(raw.slice(0, idx) + raw.slice(idx + 3));
+      return {
+        type: 'kakan',
+        actor,
+        pai: tenhouTileToMjai(added),
+        consumed: rest.map(tenhouTileToMjai),
+      };
+    }
+
+    return null;
+  }
+
+  function buildMortalTenhouDoc(tenhou, selectedIndices = null, anonymous = false) {
+    const names = anonymous || !Array.isArray(tenhou.name) || tenhou.name.length !== 4
+      ? [...ANON_NAMES]
+      : tenhou.name.map(normalizeName);
+    const srcRule = tenhou.rule && typeof tenhou.rule === 'object' ? tenhou.rule : {};
+    const disp = String(srcRule.disp || '四南喰赤');
+    const akaDefault = srcRule.aka !== undefined ? Number(srcRule.aka) : 1;
+    const aka51 = srcRule.aka51 !== undefined ? Number(srcRule.aka51) : akaDefault;
+    const aka52 = srcRule.aka52 !== undefined ? Number(srcRule.aka52) : akaDefault;
+    const aka53 = srcRule.aka53 !== undefined ? Number(srcRule.aka53) : akaDefault;
+    const hasAka = (aka51 + aka52 + aka53) > 0 ? 1 : 0;
+
+    const title = Array.isArray(tenhou.title) && tenhou.title.length >= 2
+      ? [String(tenhou.title[0]), String(tenhou.title[1])]
+      : ['ホロじゃん 四人南喰赤', ''];
+
+    const logs = (tenhou.log || []).filter((_, idx) => !selectedIndices || selectedIndices.has(idx));
+
+    return {
+      title,
+      name: names,
+      rule: { disp, aka: hasAka, aka51, aka52, aka53 },
+      log: logs,
+    };
+  }
+
+  function formatMortalTenhouJson(tenhou, selectedIndices = null, anonymous = false, pretty = false) {
+    const doc = buildMortalTenhouDoc(tenhou, selectedIndices, anonymous);
+    return JSON.stringify(doc, null, pretty ? 2 : 0);
+  }
+
+  function convertTenhouToMjai(tenhou, selectedIndices = null) {
+    const events = [{ type: 'start_game' }];
+    const logs = tenhou.log || [];
+
+    for (let idx = 0; idx < logs.length; idx++) {
+      if (selectedIndices && !selectedIndices.has(idx)) continue;
+      const r = logs[idx];
+      const roundNo = Number(r[0][0]);
+      const honba = Number(r[0][1] || 0);
+      const kyotaku = Number(r[0][2] || 0);
+      const scores = (r[1] || [25000, 25000, 25000, 25000]).map(Number);
+      const doraList = (r[2] || []).map(Number);
+      const uradoraList = (r[3] || []).map(Number);
+
+      const hands = [0, 1, 2, 3].map(p => (r[4 + p * 3] || []).map(tenhouTileToMjai));
+      const draws = [0, 1, 2, 3].map(p => r[5 + p * 3] || []);
+      const discards = [0, 1, 2, 3].map(p => r[6 + p * 3] || []);
+      const outcome = Array.isArray(r[16]) ? r[16] : ['不明'];
+
+      const bakaze = WINDS_MJAI[Math.floor(roundNo / 4) % 4];
+      const kyoku = (roundNo % 4) + 1;
+      const oya = roundNo % 4;
+      const firstDora = doraList.length ? tenhouTileToMjai(doraList[0]) : '1m';
+
+      events.push({
+        type: 'start_kyoku',
+        bakaze,
+        dora_marker: firstDora,
+        kyoku,
+        honba,
+        kyotaku,
+        oya,
+        scores,
+        tehais: hands,
+      });
+
+      const drawIdx = [0, 0, 0, 0];
+      const discIdx = [0, 0, 0, 0];
+      let doraIdx = 1;
+      let pendingDora = 0;
+      let pendingReach = null;
+      let actor = oya;
+      let lastDraw = null;
+
+      for (let step = 0; step < 512; step++) {
+        if (drawIdx[actor] >= draws[actor].length) break;
+
+        const drawItem = draws[actor][drawIdx[actor]++];
+        if (typeof drawItem === 'number') {
+          lastDraw = tenhouTileToMjai(drawItem);
+          events.push({ type: 'tsumo', actor, pai: lastDraw });
+        } else {
+          const callEvt = parseTenhouDrawCall(String(drawItem), actor);
+          if (!callEvt) break;
+          events.push(callEvt);
+          if (callEvt.type === 'daiminkan') {
+            if (discIdx[actor] < discards[actor].length && discards[actor][discIdx[actor]] === 0) {
+              discIdx[actor] += 1;
+            }
+            pendingDora += 1;
+            continue;
+          }
+        }
+
+        if (discIdx[actor] >= discards[actor].length) break;
+
+        const discItem = discards[actor][discIdx[actor]++];
+        if (typeof discItem === 'string' && (discItem.includes('a') || discItem.includes('k'))) {
+          const kanEvt = parseTenhouSelfKan(discItem, actor);
+          if (!kanEvt) break;
+          events.push(kanEvt);
+          if (kanEvt.type === 'ankan') {
+            while (pendingDora > 0 && doraIdx < doraList.length) {
+              events.push({ type: 'dora', dora_marker: tenhouTileToMjai(doraList[doraIdx++]) });
+              pendingDora -= 1;
+            }
+            if (doraIdx < doraList.length) {
+              events.push({ type: 'dora', dora_marker: tenhouTileToMjai(doraList[doraIdx++]) });
+            }
+          } else {
+            pendingDora += 1;
+          }
+          continue;
+        }
+
+        const isRiichi = typeof discItem === 'string' && discItem.startsWith('r');
+        const rawNum = isRiichi ? Number(discItem.slice(1)) : Number(discItem);
+        const tsumogiri = rawNum === 60;
+        const pai = tsumogiri && lastDraw !== null ? lastDraw : tenhouTileToMjai(rawNum);
+
+        if (isRiichi) {
+          events.push({ type: 'reach', actor });
+          pendingReach = actor;
+        }
+
+        events.push({ type: 'dahai', actor, pai, tsumogiri });
+
+        while (pendingDora > 0 && doraIdx < doraList.length) {
+          events.push({ type: 'dora', dora_marker: tenhouTileToMjai(doraList[doraIdx++]) });
+          pendingDora -= 1;
+        }
+
+        let caller = null;
+        let chiCaller = null;
+        for (const offset of [1, 2, 3]) {
+          const other = (actor + offset) % 4;
+          if (drawIdx[other] >= draws[other].length) continue;
+          const nxt = draws[other][drawIdx[other]];
+          if (typeof nxt !== 'string') continue;
+          const parsedCall = parseTenhouDrawCall(nxt, other);
+          if (parsedCall && parsedCall.target === actor && parsedCall.pai === pai) {
+            if (parsedCall.type === 'pon' || parsedCall.type === 'daiminkan') {
+              caller = other;
+              break;
+            }
+            if (parsedCall.type === 'chi' && chiCaller === null) {
+              chiCaller = other;
+            }
+          }
+        }
+        if (caller === null) caller = chiCaller;
+
+        if (caller !== null) {
+          if (pendingReach !== null) {
+            events.push({ type: 'reach_accepted', actor: pendingReach });
+            pendingReach = null;
+          }
+          actor = caller;
+          continue;
+        }
+
+        const nextActor = (actor + 1) % 4;
+        if (drawIdx[nextActor] < draws[nextActor].length) {
+          if (pendingReach !== null) {
+            events.push({ type: 'reach_accepted', actor: pendingReach });
+            pendingReach = null;
+          }
+          actor = nextActor;
+        } else {
+          if (pendingReach !== null) {
+            let ronnedOnRiichi = false;
+            if (outcome[0] === '和了') {
+              for (let i = 1; i + 1 < outcome.length; i += 2) {
+                const detail = outcome[i + 1];
+                if (
+                  Array.isArray(detail) &&
+                  detail.length >= 2 &&
+                  Number(detail[1]) === pendingReach &&
+                  Number(detail[0]) !== pendingReach
+                ) {
+                  ronnedOnRiichi = true;
+                  break;
+                }
+              }
+            }
+            if (!ronnedOnRiichi) {
+              events.push({ type: 'reach_accepted', actor: pendingReach });
+            }
+            pendingReach = null;
+          }
+          break;
+        }
+      }
+
+      if (outcome[0] === '和了') {
+        const uraMjai = uradoraList.map(tenhouTileToMjai);
+        for (let i = 1; i + 1 < outcome.length; i += 2) {
+          const deltas = Array.isArray(outcome[i]) ? outcome[i].map(Number) : [0, 0, 0, 0];
+          const detail = Array.isArray(outcome[i + 1]) ? outcome[i + 1] : [];
+          if (detail.length >= 2) {
+            const horaEvt = {
+              type: 'hora',
+              actor: Number(detail[0]),
+              target: Number(detail[1]),
+              deltas,
+            };
+            if (uraMjai.length) horaEvt.ura_markers = uraMjai;
+            events.push(horaEvt);
+          }
+        }
+      } else {
+        const deltas = Array.isArray(outcome[1]) && outcome[1].length === 4
+          ? outcome[1].map(Number)
+          : [0, 0, 0, 0];
+        events.push({ type: 'ryukyoku', deltas });
+      }
+
+      events.push({ type: 'end_kyoku' });
+    }
+
+    events.push({ type: 'end_game' });
+    return events;
+  }
+
+  function formatMjaiJsonl(tenhou, selectedIndices = null) {
+    return convertTenhouToMjai(tenhou, selectedIndices).map(evt => JSON.stringify(evt)).join('\n');
+  }
+
   const api = Object.freeze({
     parsePaipuInput,
     lz4DecompressBlock,
@@ -671,7 +993,13 @@
     convertReplayToTenhou,
     buildNagaUrl,
     buildNagaRounds,
+    tenhouTileToMjai,
+    buildMortalTenhouDoc,
+    formatMortalTenhouJson,
+    convertTenhouToMjai,
+    formatMjaiJsonl,
     TENHOU_EDITOR,
+    MORTAL_REVIEW_URL,
   });
 
   if (typeof module !== 'undefined' && module.exports) {
