@@ -6,7 +6,9 @@
 
   const UUID_RE = /([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12})(?:@([0-3]))?/;
   const TENHOU_EDITOR = 'https://tenhou.net/5/#json=';
+  const TENHOU6_EDITOR = 'https://tenhou.net/6/#json=';
   const MORTAL_REVIEW_URL = 'https://mjai.ekyu.moe/';
+  const GOKUJAN_REVIEW_URL = 'https://gokujan.com/';
   const MAX_DECOMPRESSED = 32 * 1024 * 1024;
   const MAX_DEPTH = 64;
   const SUIT_BASE = { m: 10, p: 20, s: 30, z: 40 };
@@ -788,6 +790,12 @@
     return JSON.stringify(doc, null, pretty ? 2 : 0);
   }
 
+  function buildMortalTenhouUrl(tenhou, targetSeat = 0, selectedIndices = null, anonymous = false, ts = 0) {
+    const seat = ((Number(targetSeat) || 0) % 4 + 4) % 4;
+    const compact = formatMortalTenhouJson(tenhou, selectedIndices, anonymous, false);
+    return `${TENHOU6_EDITOR}${encodeURIComponent(compact)}&tw=${seat}&ts=${Number(ts) || 0}`;
+  }
+
   function convertTenhouToMjai(tenhou, selectedIndices = null) {
     const events = [{ type: 'start_game' }];
     const logs = tenhou.log || [];
@@ -996,10 +1004,13 @@
     tenhouTileToMjai,
     buildMortalTenhouDoc,
     formatMortalTenhouJson,
+    buildMortalTenhouUrl,
     convertTenhouToMjai,
     formatMjaiJsonl,
     TENHOU_EDITOR,
+    TENHOU6_EDITOR,
     MORTAL_REVIEW_URL,
+    GOKUJAN_REVIEW_URL,
   });
 
   if (typeof module !== 'undefined' && module.exports) {

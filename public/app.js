@@ -21,7 +21,7 @@
       dlMjai: 'MJAI (.mjson)',
       dlRaw: '원본 JSON',
       quickTitle: '원클릭 전체국 복사 후 이동',
-      quickMeta: (total, seat, name) => `전체 ${total}국 · 대상 플레이어 #${seat} (${name})`,
+      quickMeta: (total, seat, wind, name) => `전체 ${total}국 · 본인 자리: ${wind} (#${seat} · ${name})`,
       quickOpenNaga: '전체국 복사 후 NAGA 열기',
       quickOpenMortal: '전체국 복사 후 Mortal 열기',
       quickOpenGokujan: '전체국 복사 후 Gokujan 열기',
@@ -34,12 +34,14 @@
       anonLabel: '익명화 (A~Dさん)',
       batchWarning: 'NAGA 커스텀 분석은 한 번에 최대 30국까지 제출할 수 있습니다. 30국 이하로 나누어 제출해 주세요.',
       tabNaga: 'NAGA (국별 URL)',
-      tabMortal: 'Mortal · Gokujan (tenhou.net/6 JSON)',
-      mortalFmtTenhou: 'tenhou.net/6 JSON (Mortal · Gokujan)',
+      tabMortal: 'Mortal · Gokujan (tenhou.net/6)',
+      mortalFmtUrl: 'tenhou.net/6 URL (&tw=좌석)',
+      mortalFmtTenhou: 'tenhou.net/6 JSON',
       mortalFmtMjai: 'MJAI JSONL (.mjson)',
       mortalPartialWarn: 'Mortal · Gokujan은 전체 국을 넣어야 오라스 순위 조건까지 정확히 분석합니다. (국 선택에서 "전체" 추천)',
       copyCli: 'CLI 복사',
       exportTitleNaga: 'NAGA 제출용 URL',
+      exportTitleMortalUrl: 'Mortal · Gokujan 제출용 tenhou.net/6 URL (&tw 포함)',
       exportTitleMortalJson: 'Mortal · Gokujan 제출용 tenhou.net/6 JSON',
       exportTitleMortalMjai: 'MJAI JSONL 이벤트 로그 (.mjson)',
       copyOpenNaga: '복사 후 NAGA 열기',
@@ -47,6 +49,7 @@
       copyOpenGokujan: '복사 후 Gokujan 열기',
       copyOpenRepo: '복사 후 mjai-reviewer 열기',
       copyBtnNaga: 'URL 복사',
+      copyBtnUrl: 'URL 복사',
       copyBtnJson: 'JSON 복사',
       copyBtnMjai: 'MJAI 복사',
       dlTxt: 'TXT 저장',
@@ -59,13 +62,15 @@
       riichi: n => `공탁 ${n}`,
       copiedNaga: n => `${n}개 국의 NAGA URL을 복사했습니다. NAGA 분석 페이지에 그대로 붙여넣으세요.`,
       copiedNagaOpen: n => `${n}개 국의 NAGA URL을 복사하고 NAGA 페이지를 열었습니다. 바로 붙여넣으세요!`,
-      copiedMortal: (seat, name) => `tenhou.net/6 JSON을 복사했습니다. Mortal(mjai.ekyu.moe) 또는 Gokujan(gokujan.com)에 붙여넣고 대상 플레이어 ${seat} (${name})를 선택하세요.`,
-      copiedMortalOpen: (seat, name) => `tenhou.net/6 JSON을 복사하고 Mortal(mjai.ekyu.moe)을 열었습니다! Custom(tenhou.net/6)에 붙여넣고 Target Player = ${seat} (${name}) 선택!`,
-      copiedGokujanOpen: (seat, name) => `tenhou.net/6 JSON을 복사하고 Gokujan(gokujan.com)을 열었습니다! 붙여넣고 대상 플레이어 = ${seat} (${name}) 선택!`,
+      copiedMortalUrl: (seat, wind, name) => `tenhou.net/6 URL(&tw=${seat} · ${wind} ${name})을 복사했습니다. Mortal이나 Gokujan에 그대로 붙여넣으세요.`,
+      copiedMortal: (seat, wind, name) => `tenhou.net/6 JSON을 복사했습니다. Mortal(mjai.ekyu.moe) 또는 Gokujan(gokujan.com)에 붙여넣고 ${wind} (#${seat} · ${name})를 선택하세요.`,
+      copiedMortalOpen: (seat, wind, name) => `tenhou.net/6 링크(&tw=${seat} · ${wind} ${name})를 복사하고 Mortal(mjai.ekyu.moe)을 열었습니다! (순수 JSON이 필요하면 아래 "tenhou.net/6 JSON" 탭 사용)`,
+      copiedGokujanOpen: (seat, wind, name) => `tenhou.net/6 링크(&tw=${seat} · ${wind} ${name})를 복사하고 Gokujan(gokujan.com)을 열었습니다! 바로 붙여넣으세요.`,
       copiedMjai: lines => `MJAI JSONL (${lines}줄)을 복사했습니다.`,
       copiedMjaiOpen: lines => `MJAI JSONL (${lines}줄)을 복사하고 mjai-reviewer 페이지를 열었습니다.`,
       copiedCli: 'mjai-reviewer CLI 명령어를 복사했습니다.',
-      mortalGuideTenhou: (seat, name) => `tenhou.net/6 JSON은 Mortal(mjai.ekyu.moe)과 Gokujan(gokujan.com) 모두 지원합니다. 복사 후 붙여넣고 대상 플레이어 "${seat}" (${name})를 선택하세요.`,
+      mortalGuideUrl: (seat, wind, name) => `현재 본인 자리(&tw=${seat} · ${wind} ${name})와 &ts=0이 포함된 tenhou.net/6 링크입니다. 링크 입력이 안 되는 화면에서는 옆의 "tenhou.net/6 JSON"을 선택하세요.`,
+      mortalGuideTenhou: (seat, wind, name) => `순수 tenhou.net/6 JSON입니다. Mortal Custom 또는 Gokujan에 붙여넣고 대상 플레이어 "${seat}" (${wind} · ${name})를 선택하세요.`,
       mortalGuideMjai: (lines) => `Equim-chan/mjai-reviewer (convlog) 규격 MJAI JSONL (${lines}개 이벤트)입니다. 로컬 Mortal / MJAI 호환 분석 도구에 바로 사용할 수 있습니다.`,
       copyFallback: '자동 복사가 제한된 브라우저입니다. 아래 입력칸을 길게 눌러 전체 선택·복사해 주세요.',
       emptySelection: '선택된 국이 없습니다.',
@@ -86,7 +91,7 @@
       dlMjai: 'MJAI (.mjson)',
       dlRaw: '生データ JSON',
       quickTitle: 'ワンクリックで全局コピーして開く',
-      quickMeta: (total, seat, name) => `全${total}局 · 対象プレイヤー #${seat} (${name})`,
+      quickMeta: (total, seat, wind, name) => `全${total}局 · 対象: ${wind} (#${seat} · ${name})`,
       quickOpenNaga: '全局コピーしてNAGAを開く',
       quickOpenMortal: '全局コピーしてMortalを開く',
       quickOpenGokujan: '全局コピーしてGokujanを開く',
@@ -99,12 +104,14 @@
       anonLabel: '匿名化 (A〜Dさん)',
       batchWarning: 'NAGAカスタム解析は一度に最大30局までです。30局以下に分けて提出してください。',
       tabNaga: 'NAGA (局別URL)',
-      tabMortal: 'Mortal・Gokujan (tenhou.net/6 JSON)',
-      mortalFmtTenhou: 'tenhou.net/6 JSON (Mortal・Gokujan)',
+      tabMortal: 'Mortal・Gokujan (tenhou.net/6)',
+      mortalFmtUrl: 'tenhou.net/6 URL (&tw=席)',
+      mortalFmtTenhou: 'tenhou.net/6 JSON',
       mortalFmtMjai: 'MJAI JSONL (.mjson)',
       mortalPartialWarn: 'Mortal・Gokujanは全局を含めるとオーラスの順位条件まで正確に解析できます。',
       copyCli: 'CLIコピー',
       exportTitleNaga: 'NAGA 提出用 URL',
+      exportTitleMortalUrl: 'Mortal・Gokujan 提出用 tenhou.net/6 URL (&tw付き)',
       exportTitleMortalJson: 'Mortal・Gokujan 提出用 tenhou.net/6 JSON',
       exportTitleMortalMjai: 'MJAI JSONL イベントログ (.mjson)',
       copyOpenNaga: 'コピーしてNAGAを開く',
@@ -112,6 +119,7 @@
       copyOpenGokujan: 'コピーしてGokujanを開く',
       copyOpenRepo: 'コピーしてmjai-reviewerを開く',
       copyBtnNaga: 'URL コピー',
+      copyBtnUrl: 'URL コピー',
       copyBtnJson: 'JSON コピー',
       copyBtnMjai: 'MJAI コピー',
       dlTxt: 'TXT 保存',
@@ -124,13 +132,15 @@
       riichi: n => `供託 ${n}`,
       copiedNaga: n => `${n}局分のNAGA URLをコピーしました。NAGAの解析フォームに貼り付けてください。`,
       copiedNagaOpen: n => `${n}局分のNAGA URLをコピーしてNAGAを開きました。そのまま貼り付けてください！`,
-      copiedMortal: (seat, name) => `tenhou.net/6 JSONをコピーしました。Mortal (mjai.ekyu.moe) や 極雀/Gokujan (gokujan.com) に貼り付け、対象プレイヤー「${seat}」(${name})を選択してください。`,
-      copiedMortalOpen: (seat, name) => `tenhou.net/6 JSONをコピーしてMortal (mjai.ekyu.moe) を開きました！Customに貼り付け、対象プレイヤー = ${seat} (${name})を選択！`,
-      copiedGokujanOpen: (seat, name) => `tenhou.net/6 JSONをコピーしてGokujan (gokujan.com) を開きました！貼り付けて対象プレイヤー = ${seat} (${name})を選択！`,
+      copiedMortalUrl: (seat, wind, name) => `tenhou.net/6 URL(&tw=${seat} · ${wind} ${name})をコピーしました。`,
+      copiedMortal: (seat, wind, name) => `tenhou.net/6 JSONをコピーしました。MortalまたはGokujanに貼り付け、${wind} (#${seat} · ${name})を選択してください。`,
+      copiedMortalOpen: (seat, wind, name) => `tenhou.net/6 URL(&tw=${seat} · ${wind} ${name})をコピーしてMortalを開きました！`,
+      copiedGokujanOpen: (seat, wind, name) => `tenhou.net/6 URL(&tw=${seat} · ${wind} ${name})をコピーしてGokujanを開きました！`,
       copiedMjai: lines => `MJAI JSONL (${lines}行)をコピーしました。`,
       copiedMjaiOpen: lines => `MJAI JSONL (${lines}行)をコピーしてmjai-reviewerを開きました。`,
       copiedCli: 'mjai-reviewer CLIコマンドをコピーしました。',
-      mortalGuideTenhou: (seat, name) => `tenhou.net/6 JSON形式は Mortal (mjai.ekyu.moe) と 極雀/Gokujan (gokujan.com) の両方に対応しています。貼り付け後、対象プレイヤー「${seat}」(${name})を選択してください。`,
+      mortalGuideUrl: (seat, wind, name) => `視点(&tw=${seat} · ${wind} ${name})と&ts=0付きの tenhou.net/6 URLです。生JSONが必要な場合は隣の「tenhou.net/6 JSON」を選んでください。`,
+      mortalGuideTenhou: (seat, wind, name) => `生 tenhou.net/6 JSONです。Mortal CustomやGokujanに貼り付けて対象プレイヤー「${seat}」(${wind} · ${name})を選択してください。`,
       mortalGuideMjai: (lines) => `Equim-chan/mjai-reviewer (convlog) 互換のMJAI JSONL (${lines}イベント)です。ローカルのMortalやMJAI対応ツールにそのまま渡せます。`,
       copyFallback: '自動コピーが制限されています。下の欄を全選択してコピーしてください。',
       emptySelection: '局が選択されていません。',
@@ -151,7 +161,7 @@
       dlMjai: 'MJAI (.mjson)',
       dlRaw: 'Raw JSON',
       quickTitle: 'One-Click Copy Full Game & Open',
-      quickMeta: (total, seat, name) => `All ${total} rounds · Target Player #${seat} (${name})`,
+      quickMeta: (total, seat, wind, name) => `All ${total} rounds · POV: ${wind} (#${seat} · ${name})`,
       quickOpenNaga: 'Copy All & Open NAGA',
       quickOpenMortal: 'Copy All & Open Mortal',
       quickOpenGokujan: 'Copy All & Open Gokujan',
@@ -164,12 +174,14 @@
       anonLabel: 'Anonymize (A–D)',
       batchWarning: 'NAGA custom analysis accepts up to 30 rounds per submission. Please split larger batches.',
       tabNaga: 'NAGA (Per-round URLs)',
-      tabMortal: 'Mortal · Gokujan (tenhou.net/6 JSON)',
-      mortalFmtTenhou: 'tenhou.net/6 JSON (Mortal · Gokujan)',
+      tabMortal: 'Mortal · Gokujan (tenhou.net/6)',
+      mortalFmtUrl: 'tenhou.net/6 URL (&tw=seat)',
+      mortalFmtTenhou: 'tenhou.net/6 JSON',
       mortalFmtMjai: 'MJAI JSONL (.mjson)',
       mortalPartialWarn: 'For accurate placement/All-Last evaluation, submit the full game to Mortal or Gokujan.',
       copyCli: 'Copy CLI',
       exportTitleNaga: 'NAGA Submission URLs',
+      exportTitleMortalUrl: 'Mortal · Gokujan tenhou.net/6 URL (with &tw)',
       exportTitleMortalJson: 'Mortal · Gokujan tenhou.net/6 JSON',
       exportTitleMortalMjai: 'MJAI JSONL Event Stream (.mjson)',
       copyOpenNaga: 'Copy & Open NAGA',
@@ -177,6 +189,7 @@
       copyOpenGokujan: 'Copy & Open Gokujan',
       copyOpenRepo: 'Copy & Open mjai-reviewer',
       copyBtnNaga: 'Copy URLs',
+      copyBtnUrl: 'Copy URL',
       copyBtnJson: 'Copy JSON',
       copyBtnMjai: 'Copy MJAI',
       dlTxt: 'Save TXT',
@@ -189,13 +202,15 @@
       riichi: n => `${n} sticks`,
       copiedNaga: n => `Copied ${n} NAGA round URL(s). Paste directly into NAGA custom analysis.`,
       copiedNagaOpen: n => `Copied ${n} NAGA URL(s) and opened NAGA. Paste directly into the form!`,
-      copiedMortal: (seat, name) => `Copied tenhou.net/6 JSON. Paste into Mortal (mjai.ekyu.moe) or Gokujan (gokujan.com) and select Target Player ${seat} (${name}).`,
-      copiedMortalOpen: (seat, name) => `Copied tenhou.net/6 JSON and opened Mortal (mjai.ekyu.moe)! Paste under Custom and pick Target Player ${seat} (${name}).`,
-      copiedGokujanOpen: (seat, name) => `Copied tenhou.net/6 JSON and opened Gokujan (gokujan.com)! Paste and pick Target Player ${seat} (${name}).`,
+      copiedMortalUrl: (seat, wind, name) => `Copied tenhou.net/6 URL (&tw=${seat} · ${wind} ${name}).`,
+      copiedMortal: (seat, wind, name) => `Copied tenhou.net/6 JSON. Paste into Mortal or Gokujan and select ${wind} (#${seat} · ${name}).`,
+      copiedMortalOpen: (seat, wind, name) => `Copied tenhou.net/6 URL (&tw=${seat} · ${wind} ${name}) and opened Mortal! (Use "tenhou.net/6 JSON" below if raw JSON is needed)`,
+      copiedGokujanOpen: (seat, wind, name) => `Copied tenhou.net/6 URL (&tw=${seat} · ${wind} ${name}) and opened Gokujan!`,
       copiedMjai: lines => `Copied MJAI JSONL (${lines} lines).`,
       copiedMjaiOpen: lines => `Copied MJAI JSONL (${lines} lines) and opened mjai-reviewer.`,
       copiedCli: 'Copied mjai-reviewer CLI command.',
-      mortalGuideTenhou: (seat, name) => `tenhou.net/6 JSON works on both Mortal (mjai.ekyu.moe) and Gokujan (gokujan.com). Paste the JSON and choose Target Player "${seat}" (${name}).`,
+      mortalGuideUrl: (seat, wind, name) => `tenhou.net/6 URL with your POV (&tw=${seat} · ${wind} ${name}) & &ts=0. Switch to "tenhou.net/6 JSON" if a form requires raw JSON.`,
+      mortalGuideTenhou: (seat, wind, name) => `Raw tenhou.net/6 JSON. Paste into Mortal Custom or Gokujan and choose Target Player "${seat}" (${wind} · ${name}).`,
       mortalGuideMjai: (lines) => `Standard MJAI JSONL (${lines} events, compatible with Equim-chan/mjai-reviewer & local Mortal engines).`,
       copyFallback: 'Auto-copy unavailable here. Select all in the box below and copy manually.',
       emptySelection: 'No rounds selected.',
@@ -206,8 +221,8 @@
 
   const state = {
     lang: 'ko',
-    mode: 'naga',       // 'naga' | 'mortal'
-    mortalFmt: 'tenhou', // 'tenhou' | 'mjai'
+    mode: 'naga',     // 'naga' | 'mortal'
+    mortalFmt: 'url', // 'url' | 'tenhou' | 'mjai'
     rawRecord: null,
     tenhou: null,
     players: [],
@@ -277,6 +292,11 @@
       return ['Aさん', 'Bさん', 'Cさん', 'Dさん'][seat] || `Player ${seat}`;
     }
     return state.players[seat]?.name || `Player ${seat}`;
+  }
+
+  function activeTargetWind() {
+    const seats = t('seatLabel');
+    return seats[activeTargetSeat()] || '';
   }
 
   function applyI18n() {
@@ -466,6 +486,9 @@
     if (state.mortalFmt === 'mjai') {
       return HoloPaipu.formatMjaiJsonl(state.tenhou, state.selected);
     }
+    if (state.mortalFmt === 'url') {
+      return HoloPaipu.buildMortalTenhouUrl(state.tenhou, activeTargetSeat(), state.selected, state.anonymous, 0);
+    }
     return HoloPaipu.formatMortalTenhouJson(state.tenhou, state.selected, state.anonymous, false);
   }
 
@@ -480,15 +503,20 @@
     });
 
     const isMortal = state.mode === 'mortal';
-    const isTenhouMortal = isMortal && state.mortalFmt === 'tenhou';
+    const showGokujan = isMortal && (state.mortalFmt === 'url' || state.mortalFmt === 'tenhou');
     el.mortalPanel.classList.toggle('hidden', !isMortal);
-    el.copyOpenGokujanBtn.classList.toggle('hidden', !isTenhouMortal);
+    el.copyOpenGokujanBtn.classList.toggle('hidden', !showGokujan);
     el.copyOpenGokujanBtn.textContent = t('copyOpenGokujan');
 
     if (!isMortal) {
       el.exportTitle.textContent = t('exportTitleNaga');
       el.copyOpenBtn.textContent = t('copyOpenNaga');
       el.copyBtn.textContent = t('copyBtnNaga');
+      el.dlExportBtn.textContent = t('dlTxt');
+    } else if (state.mortalFmt === 'url') {
+      el.exportTitle.textContent = t('exportTitleMortalUrl');
+      el.copyOpenBtn.textContent = t('copyOpenMortal');
+      el.copyBtn.textContent = t('copyBtnUrl');
       el.dlExportBtn.textContent = t('dlTxt');
     } else if (state.mortalFmt === 'tenhou') {
       el.exportTitle.textContent = t('exportTitleMortalJson');
@@ -521,16 +549,20 @@
     el.quickGokujanBtn.disabled = total === 0;
 
     if (state.tenhou) {
-      el.quickMeta.textContent = t('quickMeta')(total, activeTargetSeat(), activeTargetName());
+      el.quickMeta.textContent = t('quickMeta')(total, activeTargetSeat(), activeTargetWind(), activeTargetName());
     }
 
     if (state.mode === 'mortal' && state.tenhou) {
       renderMortalSeatPicker();
       el.mortalPartialWarn.classList.toggle('hidden', count === 0 || count === total);
       const seat = activeTargetSeat();
+      const wind = activeTargetWind();
       const name = activeTargetName();
-      if (state.mortalFmt === 'tenhou') {
-        el.mortalGuide.textContent = t('mortalGuideTenhou')(seat, name);
+      if (state.mortalFmt === 'url') {
+        el.mortalGuide.textContent = t('mortalGuideUrl')(seat, wind, name);
+        el.mortalCliCmd.textContent = `mjai-reviewer -e mortal -i ${state.tenhou.ref}.mortal.json -a ${seat}`;
+      } else if (state.mortalFmt === 'tenhou') {
+        el.mortalGuide.textContent = t('mortalGuideTenhou')(seat, wind, name);
         el.mortalCliCmd.textContent = `mjai-reviewer -e mortal -i ${state.tenhou.ref}.mortal.json -a ${seat}`;
       } else {
         const lineCount = text ? text.split('\n').length : 0;
@@ -625,15 +657,22 @@
       const count = state.selected.size;
       targetUrl = NAGA_URL;
       feedback = andOpen ? t('copiedNagaOpen')(count) : t('copiedNaga')(count);
-    } else if (state.mortalFmt === 'tenhou') {
+    } else if (state.mortalFmt === 'url' || state.mortalFmt === 'tenhou') {
       const seat = activeTargetSeat();
+      const wind = activeTargetWind();
       const name = activeTargetName();
       if (destination === 'gokujan') {
         targetUrl = GOKUJAN_URL;
-        feedback = t('copiedGokujanOpen')(seat, name);
+        feedback = t('copiedGokujanOpen')(seat, wind, name);
       } else {
         targetUrl = MORTAL_URL;
-        feedback = andOpen ? t('copiedMortalOpen')(seat, name) : t('copiedMortal')(seat, name);
+        if (andOpen) {
+          feedback = t('copiedMortalOpen')(seat, wind, name);
+        } else {
+          feedback = state.mortalFmt === 'url'
+            ? t('copiedMortalUrl')(seat, wind, name)
+            : t('copiedMortal')(seat, wind, name);
+        }
       }
     } else {
       const lines = text.split('\n').length;
@@ -657,6 +696,7 @@
     let targetUrl = NAGA_URL;
     let feedback = '';
     const seat = activeTargetSeat();
+    const wind = activeTargetWind();
     const name = activeTargetName();
 
     if (kind === 'naga') {
@@ -667,14 +707,14 @@
       targetUrl = NAGA_URL;
       feedback = t('copiedNagaOpen')(state.rounds.length);
     } else {
-      // Always copy full game tenhou.net/6 JSON for Mortal / Gokujan
-      text = HoloPaipu.formatMortalTenhouJson(state.tenhou, null, state.anonymous, false);
+      // Full-game tenhou.net/6/#json=...&tw=<seat>&ts=0 URL (embeds POV seat!)
+      text = HoloPaipu.buildMortalTenhouUrl(state.tenhou, seat, null, state.anonymous, 0);
       if (kind === 'gokujan') {
         targetUrl = GOKUJAN_URL;
-        feedback = t('copiedGokujanOpen')(seat, name);
+        feedback = t('copiedGokujanOpen')(seat, wind, name);
       } else {
         targetUrl = MORTAL_URL;
-        feedback = t('copiedMortalOpen')(seat, name);
+        feedback = t('copiedMortalOpen')(seat, wind, name);
       }
     }
 
@@ -801,6 +841,8 @@
     if (!text || !state.tenhou) return;
     if (state.mode === 'naga') {
       downloadFile(`${state.tenhou.ref}.naga.txt`, text + '\n', 'text/plain;charset=utf-8');
+    } else if (state.mortalFmt === 'url') {
+      downloadFile(`${state.tenhou.ref}.tenhou6.url.txt`, text + '\n', 'text/plain;charset=utf-8');
     } else if (state.mortalFmt === 'tenhou') {
       downloadFile(`${state.tenhou.ref}.mortal.json`, text + '\n', 'application/json;charset=utf-8');
     } else {

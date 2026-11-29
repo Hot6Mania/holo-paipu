@@ -12,9 +12,13 @@ import json
 import re
 from typing import Any
 
+from urllib.parse import quote
+
 from .naga import normalize_tenhou_name
 
+TENHOU6_EDITOR_PREFIX = "https://tenhou.net/6/#json="
 MORTAL_REVIEW_URL = "https://mjai.ekyu.moe/"
+GOKUJAN_REVIEW_URL = "https://gokujan.com/"
 _ANONYMOUS_NAMES = ["Aさん", "Bさん", "Cさん", "Dさん"]
 _WINDS_MJAI = ("E", "S", "W", "N")
 _HONOR_MJAI = {
@@ -204,6 +208,25 @@ def format_mortal_tenhou_json(
         indent=2 if pretty else None,
         separators=None if pretty else (",", ":"),
     )
+
+
+def build_mortal_tenhou_url(
+    tenhou_payload: dict[str, Any],
+    *,
+    target_seat: int = 0,
+    selected_indices: set[int] | None = None,
+    anonymous: bool = False,
+    ts: int = 0,
+) -> str:
+    """Build a full-game Tenhou/6 `#json=...&tw=<seat>&ts=<ts>` URL for Mortal / Gokujan / Tenhou viewer."""
+    seat = int(target_seat) % 4
+    compact = format_mortal_tenhou_json(
+        tenhou_payload,
+        selected_indices=selected_indices,
+        anonymous=anonymous,
+        pretty=False,
+    )
+    return f"{TENHOU6_EDITOR_PREFIX}{quote(compact, safe='')}&tw={seat}&ts={int(ts)}"
 
 
 def convert_tenhou_to_mjai(

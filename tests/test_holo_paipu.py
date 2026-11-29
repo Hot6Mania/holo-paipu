@@ -16,6 +16,7 @@ from holo_paipu import (
     DecodeError,
     InvalidPaipuIdError,
     build_mortal_tenhou_doc,
+    build_mortal_tenhou_url,
     build_naga_rounds,
     convert_replay_to_tenhou,
     convert_tenhou_to_mjai,
@@ -270,6 +271,10 @@ class TestConverterAndNaga(unittest.TestCase):
         mortal_str = format_mortal_tenhou_json(tenhou)
         parsed = json.loads(mortal_str)
         self.assertEqual(parsed["name"], ["Player2", "Player3", "Player0", "Player1"])
+
+        mortal_url = build_mortal_tenhou_url(tenhou, target_seat=2, ts=0)
+        self.assertTrue(mortal_url.startswith("https://tenhou.net/6/#json=%7B"))
+        self.assertTrue(mortal_url.endswith("&tw=2&ts=0"))
 
         mjai_events = convert_tenhou_to_mjai(tenhou)
         types = [e["type"] for e in mjai_events]

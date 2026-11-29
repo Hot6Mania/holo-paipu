@@ -9,7 +9,7 @@ import sys
 from typing import Sequence
 
 from .fetcher import DEFAULT_REPLAY_BASE_URL, decode_replay_bytes, fetch_replay_bytes
-from .mortal import format_mjai_jsonl, format_mortal_tenhou_json
+from .mortal import build_mortal_tenhou_url, format_mjai_jsonl, format_mortal_tenhou_json
 from .naga import build_naga_rounds, format_naga_urls
 from .tenhou import convert_replay_to_tenhou
 
@@ -46,9 +46,9 @@ def build_parser() -> argparse.ArgumentParser:
     )
     parser.add_argument(
         "--format",
-        choices=("naga", "mortal", "mjai", "tenhou", "raw", "summary"),
+        choices=("naga", "mortal", "mortal-url", "mjai", "tenhou", "raw", "summary"),
         default="naga",
-        help="출력 형식 (기본: naga = NAGA URL, mortal = mjai.ekyu.moe/mjai-reviewer용 Tenhou/6 JSON, mjai = MJAI JSONL)",
+        help="출력 형식 (기본: naga = NAGA URL, mortal-url = tenhou.net/6/#json=...&tw=좌석&ts=0, mortal = Tenhou/6 JSON, mjai = MJAI JSONL)",
     )
     parser.add_argument(
         "--anonymous",
@@ -132,6 +132,13 @@ def main(argv: Sequence[str] | None = None) -> int:
                     selected_indices=selected,
                     anonymous=args.anonymous,
                     pretty=args.pretty,
+                )
+            elif args.format == "mortal-url":
+                text = build_mortal_tenhou_url(
+                    tenhou,
+                    target_seat=look_seat if look_seat is not None else 0,
+                    selected_indices=selected,
+                    anonymous=args.anonymous,
                 )
             elif args.format == "mjai":
                 text = format_mjai_jsonl(tenhou, selected_indices=selected)
