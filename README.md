@@ -45,17 +45,17 @@ python3 server.py
 # 브라우저에서 http://localhost:8000 접속
 ```
 
-### 3) 24시간 무료 배포 (Cloudflare Pages 추천)
+### 3) 24시간 무료 배포 (Cloudflare Workers 추천)
 
-1. Cloudflare Dashboard → **Workers & Pages** → **Create** → **Pages** → 이 GitHub 저장소 연결
+1. Cloudflare Dashboard → **Workers & Pages** → **Create** → **Continue with GitHub** → 이 GitHub 저장소 연결
 2. 빌드 설정:
    * **Build command**: 비워둠 (빌드 불필요)
-   * **Build output directory**: `public`
-3. 배포 완료 시 `public/` 정적 UI와 `functions/api/rec.js` 서버리스 프록시가 자동으로 함께 배포됩니다. (슬립 없음, DB/환경변수 불필요)
+   * **Deploy command**: `npx wrangler deploy` (기본값 그대로)
+3. 배포 완료 시 `public/` 정적 UI와 `worker.js`(`/api/rec` 프록시)가 자동으로 함께 배포됩니다. (슬립 없음, DB/환경변수 불필요)
 
 또는 CLI로 직접 배포:
 ```bash
-npx wrangler pages deploy public
+npx wrangler deploy
 ```
 
 ---
