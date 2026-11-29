@@ -1,0 +1,137 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="color-scheme" content="light" />
+  <title>HOLO PAIPU · 홀로마작 패보 → NAGA 변환기</title>
+  <link rel="stylesheet" href="/styles.css" />
+</head>
+<body>
+  <div class="shell">
+    <header class="topbar">
+      <div class="brand">
+        <span class="brand-mark" aria-hidden="true">雀</span>
+        <div>
+          <h1 class="brand-title">HOLO PAIPU</h1>
+          <p class="brand-sub" data-i18n="subtitle">홀로라이브 마작(ホロじゃん) 패보 → Tenhou/6 · NAGA 변환기</p>
+        </div>
+      </div>
+      <div class="lang-switch" role="group" aria-label="Language">
+        <button type="button" class="lang-btn active" data-lang="ko">한국어</button>
+        <button type="button" class="lang-btn" data-lang="ja">日本語</button>
+        <button type="button" class="lang-btn" data-lang="en">EN</button>
+      </div>
+    </header>
+
+    <main>
+      <section class="card input-card">
+        <form id="fetch-form" class="fetch-form" novalidate>
+          <label for="paipu-input" class="field-label" data-i18n="inputLabel">패보 ID 붙여넣기</label>
+          <div class="input-row">
+            <input
+              id="paipu-input"
+              type="text"
+              autocomplete="off"
+              spellcheck="false"
+              placeholder="3f3e6b17-d8d9-4f14-b6d9-75e44a9eb55e@1"
+            />
+            <button id="fetch-btn" type="submit" class="btn btn-primary" data-i18n="fetchBtn">불러오기</button>
+          </div>
+          <p class="hint" data-i18n="inputHint">
+            게임 내 [패보] → [ID 복사]로 복사한 문자열(UUID 또는 UUID@좌석)을 그대로 붙여넣으세요. 로그인 없이 바로 변환됩니다.
+          </p>
+        </form>
+
+        <div class="divider"><span data-i18n="orDivider">또는</span></div>
+
+        <label id="drop-zone" class="drop-zone" for="rec-file">
+          <input id="rec-file" type="file" accept=".rec,application/octet-stream" hidden />
+          <span class="drop-title" data-i18n="dropTitle">로컬 .rec 파일 열기 / 드래그 앤 드롭</span>
+          <span class="drop-sub" data-i18n="dropSub">브라우저 안에서 직접 디코딩되며 서버로 업로드되지 않습니다.</span>
+        </label>
+
+        <div id="status-box" class="status-box hidden" role="status" aria-live="polite"></div>
+      </section>
+
+      <section id="result-section" class="hidden">
+        <section class="card summary-card">
+          <div class="summary-head">
+            <div>
+              <span id="rule-badge" class="badge">四南喰赤</span>
+              <h2 id="game-title" class="summary-title">대국 정보</h2>
+              <p id="game-meta" class="summary-meta"></p>
+            </div>
+            <div class="download-group">
+              <button id="dl-tenhou-btn" type="button" class="btn btn-ghost" data-i18n="dlTenhou">Tenhou/6 JSON</button>
+              <button id="dl-raw-btn" type="button" class="btn btn-ghost" data-i18n="dlRaw">원본 JSON</button>
+            </div>
+          </div>
+          <div id="players-grid" class="players-grid"></div>
+        </section>
+
+        <section class="card rounds-card">
+          <div class="rounds-toolbar">
+            <div class="toolbar-left">
+              <h2 class="section-title" data-i18n="roundsTitle">국 선택</h2>
+              <span id="selected-count" class="count-pill">0 / 0</span>
+            </div>
+            <div class="toolbar-actions">
+              <button type="button" class="chip" id="sel-all" data-i18n="selAll">전체</button>
+              <button type="button" class="chip" id="sel-east" data-i18n="selEast">동장</button>
+              <button type="button" class="chip" id="sel-south" data-i18n="selSouth">남장</button>
+              <button type="button" class="chip" id="sel-none" data-i18n="selNone">해제</button>
+              <label class="toggle">
+                <input id="anon-toggle" type="checkbox" />
+                <span data-i18n="anonLabel">익명화 (A~Dさん)</span>
+              </label>
+            </div>
+          </div>
+
+          <div id="batch-warning" class="warn-banner hidden" data-i18n="batchWarning">
+            NAGA 커스텀 분석은 한 번에 최대 30국까지 제출할 수 있습니다. 30국 이하로 나누어 제출해 주세요.
+          </div>
+
+          <ul id="rounds-list" class="rounds-list"></ul>
+        </section>
+
+        <section class="card export-card">
+          <div class="export-head">
+            <h2 class="section-title" data-i18n="exportTitle">NAGA 제출용 URL</h2>
+            <div class="export-actions">
+              <button id="copy-btn" type="button" class="btn btn-primary" data-i18n="copyBtn">NAGA URL 복사</button>
+              <a
+                id="naga-link"
+                class="btn btn-accent"
+                href="https://naga.dmv.nico/naga_report/order_form/"
+                target="_blank"
+                rel="noopener noreferrer"
+                data-i18n="openNaga"
+              >NAGA 열기</a>
+              <button id="dl-txt-btn" type="button" class="btn btn-ghost" data-i18n="dlTxt">TXT 저장</button>
+            </div>
+          </div>
+          <p id="copy-feedback" class="copy-feedback" role="status" aria-live="polite"></p>
+          <textarea
+            id="output-urls"
+            class="output-box"
+            rows="6"
+            readonly
+            spellcheck="false"
+            aria-label="NAGA URLs"
+          ></textarea>
+        </section>
+      </section>
+    </main>
+
+    <footer class="footer">
+      <p data-i18n="footerNote">
+        비공식 팬 도구 · 모든 디코딩과 변환은 브라우저에서 수행되며 계정 정보나 쿠키를 수집하지 않습니다.
+      </p>
+    </footer>
+  </div>
+
+  <script src="/decoder.js"></script>
+  <script src="/app.js"></script>
+</body>
+</html>

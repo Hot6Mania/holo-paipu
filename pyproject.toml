@@ -1,0 +1,17 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "holo-paipu"
+version = "0.1.0"
+description = "HoloMahjong (ホロライブ麻雀 -ホロじゃん-) replay fetcher and Tenhou/6 / NAGA converter"
+readme = "README.md"
+requires-python = ">=3.10"
+dependencies = []
+
+[project.scripts]
+holo-paipu = "holo_paipu.cli:main"
+
+[tool.setuptools.packages.find]
+include = ["holo_paipu*"]

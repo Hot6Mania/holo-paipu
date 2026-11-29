@@ -1,0 +1,285 @@
+"""Comprehensive unit & integration tests for holo_paipu."""
+
+from __future__ import annotations
+
+import json
+import os
+from pathlib import Path
+import struct
+import threading
+import unittest
+from unittest.mock import patch
+from urllib.request import ProxyHandler, build_opener
+
+from holo_paipu import (
+    ConversionError,
+    DecodeError,
+    InvalidPaipuIdError,
+    build_naga_rounds,
+    convert_replay_to_tenhou,
+    decode_replay_bytes,
+    format_naga_urls,
+    loads_msgpack_lz4,
+    parse_paipu_input,
+)
+from holo_paipu.tenhou import encode_fulou_to_tenhou, encode_gang_to_tenhou, parse_shoupai, tile_str_to_tenhou
+import server as web_server
+
+
+def _make_minimal_record(
+    *,
+    player_count: int = 4,
+    qijia: int = 0,
+    round_events: list[list] | None = None,
+) -> list:
+    players = [
+        [0, [seat, f"UID{seat}", [f"UID{seat}", f"Player{seat}"], False, False]]
+        for seat in range(player_count)
+    ]
+    rule = [None] * 54
+    rule[1] = player_count
+    rule[14] = 2  # Hanchan
+    rule[35] = [1, 1, 1]
+    rule[51] = True
+
+    events: list[list] = []
+    if qijia:
+        events.append([0, {"qijia": qijia, "playercount": player_count}])
+    if round_events is not None:
+        events.extend(round_events)
+    else:
+        events.extend(
+            [
+                [1, {"zhuangfeng": 0, "jushu": 0, "changbang": 0}],
+                [
+                    2,
+                    {
+                        "zhuangfeng": 0,
+                        "jushu": 0,
+                        "changbang": 0,
+                        "lizhibang": [0, 0, 0, 0, 0],
+                        "defen": ["25000", "25000", "25000", "25000"],
+                        "baopai": "m1",
+                        "shoupai": [
+                            "m123p456s789z1122",
+                            "m112233p445566s7",
+                            "m456p789s123z3344",
+                            "m789p123s456z5566",
+                        ],
+                    },
+                ],
+                [3, {"l": 0, "p": "z1"}],
+                [6, {"l": 0, "p": "z2*", "lizhiflag": 1}],
+                [20, {"l": 0, "lizhiType": 1, "lizhibang": [0, 0, 1, 0, 0], "defen": ["24000", "25000", "25000", "25000"]}],
+                [3, {"l": 1, "p": "z2"}],
+                [6, {"l": 1, "p": "z2_", "lizhiflag": 0}],
+                [
+                    9,
+                    {
+                        "hules": [
+                            {
+                                "l": 0,
+                                "fangzhongjia": 1,
+                                "fu": 40,
+                                "fanshu": 2,
+                                "manguantype": 0,
+                                "damanguan": None,
+                                "defen": "3900",
+                                "baopai": ["m1"],
+                                "fubaopai": ["p9"],
+                                "hupai": [
+                                    {"name": "立直", "fanshu": "1", "baojia": None},
+                                    {"name": "三元牌 中", "fanshu": "1", "baojia": None},
+                                ],
+                                "fenpei": ["4900", "-3900", "0", "0"],
+                            }
+                        ]
+                    },
+                ],
+            ]
+        )
+
+    return [
+        ["1.0"],
+        ["11111111-2222-3333-4444-555555555555", "2026-11-29T12:00:00Z", "2026-11-29T12:00:05Z"],
+        [players],
+        [13, rule],
+        [["28900", "21100", "25000", "25000"], ["13.9", "-3.9", "-5.0", "-5.0"], [1, 4, 2, 3]],
+        {"recordbeginindex": 0, "messagelogs": events},
+    ]
+
+
+class TestIdParser(unittest.TestCase):
+    def test_valid_formats(self) -> None:
+        uid = "3f3e6b17-d8d9-4f14-b6d9-75e44a9eb55e"
+        ref1 = parse_paipu_input(f"{uid}@1")
+        self.assertEqual(ref1.paipu_id, uid)
+        self.assertEqual(ref1.look_seat, 1)
+        self.assertEqual(ref1.canonical_id, f"{uid}@1")
+
+        ref2 = parse_paipu_input(uid.upper())
+        self.assertEqual(ref2.paipu_id, uid)
+        self.assertIsNone(ref2.look_seat)
+
+        ref3 = parse_paipu_input(f"ホロじゃん牌譜: https://jp-prd-replay.holo-jong.com/replay/{uid}.rec")
+        self.assertEqual(ref3.paipu_id, uid)
+
+    def test_invalid_formats(self) -> None:
+        for bad in ("", "not-a-uuid", "3f3e6b17-d8d9-4f14-b6d9-75e44a9eb55e@4", "3f3e6b17-d8d9-4f14-b6d9-75e44a9eb55e@9"):
+            with self.assertRaises(InvalidPaipuIdError):
+                parse_paipu_input(bad)
+
+
+class TestTilesAndMelds(unittest.TestCase):
+    def test_tile_conversion(self) -> None:
+        self.assertEqual(tile_str_to_tenhou("m1"), 11)
+        self.assertEqual(tile_str_to_tenhou("m0"), 51)
+        self.assertEqual(tile_str_to_tenhou("p0_"), 52)
+        self.assertEqual(tile_str_to_tenhou("s0*"), 53)
+        self.assertEqual(tile_str_to_tenhou("z7"), 47)
+
+    def test_parse_shoupai_both_styles(self) -> None:
+        self.assertEqual(parse_shoupai("z7s5p3"), [47, 35, 23])
+        self.assertEqual(parse_shoupai("m120z7"), [11, 12, 51, 47])
+
+    def test_fulou_encodings(self) -> None:
+        # Chi
+        self.assertEqual(encode_fulou_to_tenhou("m3-45"), ("c131415", False))
+        self.assertEqual(encode_fulou_to_tenhou("s12-3"), ("c323133", False))
+        self.assertEqual(encode_fulou_to_tenhou("m789-"), ("c191718", False))
+        self.assertEqual(encode_fulou_to_tenhou("p40-6"), ("c522426", False))
+        # Pon
+        self.assertEqual(encode_fulou_to_tenhou("m222-"), ("p121212", False))
+        self.assertEqual(encode_fulou_to_tenhou("z222="), ("42p4242", False))
+        self.assertEqual(encode_fulou_to_tenhou("m333+"), ("1313p13", False))
+        self.assertEqual(encode_fulou_to_tenhou("p550-"), ("p522525", False))
+        # Daiminkan
+        self.assertEqual(encode_fulou_to_tenhou("m2222-"), ("m12121212", True))
+        self.assertEqual(encode_fulou_to_tenhou("p5550="), ("25m522525", True))
+        self.assertEqual(encode_fulou_to_tenhou("z1111+"), ("414141m41", True))
+
+    def test_gang_encodings(self) -> None:
+        # Ankan
+        self.assertEqual(encode_gang_to_tenhou("z1111"), "414141a41")
+        self.assertEqual(encode_gang_to_tenhou("m5550"), "151515a51")
+        # Kakan
+        self.assertEqual(encode_gang_to_tenhou("m222-2"), "k12121212")
+        self.assertEqual(encode_gang_to_tenhou("z222=2"), "42k424242")
+        self.assertEqual(encode_gang_to_tenhou("m555+0"), "1515k5115")
+
+
+class TestMsgPackLz4(unittest.TestCase):
+    def test_lz4_block_roundtrip(self) -> None:
+        # Simple literal-only LZ4 block wrapping msgpack fixarray [1, "ok"]
+        inner = b"\x92\x01\xa2ok"
+        token = bytes([len(inner) << 4])
+        lz4_payload = bytes([len(inner)]) + token + inner
+        ext = b"\xc7" + bytes([len(lz4_payload), 99]) + lz4_payload
+        self.assertEqual(loads_msgpack_lz4(ext), [1, "ok"])
+
+    def test_empty_raises(self) -> None:
+        with self.assertRaises(DecodeError):
+            loads_msgpack_lz4(b"")
+
+
+class TestConverterAndNaga(unittest.TestCase):
+    def test_synthetic_round_conversion(self) -> None:
+        rec = _make_minimal_record()
+        tenhou = convert_replay_to_tenhou(rec)
+        self.assertEqual(tenhou["ver"], 2.3)
+        self.assertEqual(tenhou["ratingc"], "PF4")
+        self.assertEqual(tenhou["name"], ["Player0", "Player1", "Player2", "Player3"])
+        self.assertEqual(len(tenhou["log"]), 1)
+
+        r0 = tenhou["log"][0]
+        self.assertEqual(r0[0], [0, 0, 0])
+        self.assertEqual(r0[1], [25000, 25000, 25000, 25000])
+        self.assertEqual(r0[2], [11])
+        self.assertEqual(r0[3], [29])
+        self.assertEqual(r0[6], ["r42"])
+        self.assertEqual(r0[9], [60])
+        self.assertEqual(r0[16][0], "和了")
+        self.assertEqual(r0[16][1], [4900, -3900, 0, 0])
+        self.assertEqual(r0[16][2][:4], [0, 1, 0, "40符2飜3900点"])
+        self.assertIn("役牌 中(1飜)", r0[16][2])
+
+        rounds = build_naga_rounds(tenhou)
+        self.assertEqual(len(rounds), 1)
+        self.assertTrue(rounds[0].url.startswith("https://tenhou.net/5/#json="))
+        self.assertIn("A%E3%81%95%E3%82%93", rounds[0].anonymous_url)
+        self.assertEqual(format_naga_urls(rounds, anonymous=True), rounds[0].anonymous_url)
+
+    def test_sanma_rejected(self) -> None:
+        rec = _make_minimal_record(player_count=3)
+        with self.assertRaises(ConversionError):
+            convert_replay_to_tenhou(rec)
+
+    def test_abortive_draw_and_daiminkan(self) -> None:
+        events = [
+            [
+                2,
+                {
+                    "zhuangfeng": 0,
+                    "jushu": 1,
+                    "changbang": 0,
+                    "lizhibang": [0, 0, 0, 0, 0],
+                    "defen": ["25000", "25000", "25000", "25000"],
+                    "baopai": "p5",
+                    "shoupai": [
+                        "m123p456s789z1122",
+                        "m112233p445566s7",
+                        "m456p789s123z3344",
+                        "m789p123s456z5566",
+                    ],
+                },
+            ],
+            [3, {"l": 0, "p": "m9"}],
+            [6, {"l": 0, "p": "m9_", "lizhiflag": 0}],
+            [7, {"l": 1, "m": "m9999-"}],  # Daiminkan by menfeng 1 -> seat (1+1)%4 = 2
+            [4, {"l": 1, "p": "s1"}],
+            [6, {"l": 1, "p": "s1_", "lizhiflag": 0}],
+            [17, {"pingjutype": 3, "shoupai": ["", "", "", ""], "fenpei": ["0", "0", "0", "0"]}],
+        ]
+        tenhou = convert_replay_to_tenhou(_make_minimal_record(round_events=events))
+        r = tenhou["log"][0]
+        # Seat 2 (menfeng 1 in East 2) has daiminkan in draws and 0 in discards before rinshan discard
+        self.assertEqual(r[11], ["m19191919", 31])
+        self.assertEqual(r[12], [0, 60])
+        self.assertEqual(r[16], ["九種九牌"])
+
+    def test_local_http_server_endpoints(self) -> None:
+        srv = web_server.ThreadingHTTPServer(("127.0.0.1", 0), web_server.HoloPaipuHandler)
+        port = srv.server_address[1]
+        t = threading.Thread(target=srv.serve_forever, daemon=True)
+        t.start()
+        opener = build_opener(ProxyHandler({}))
+        try:
+            with opener.open(f"http://127.0.0.1:{port}/api/health", timeout=5) as resp:
+                self.assertEqual(resp.status, 200)
+                self.assertTrue(json.loads(resp.read())["ok"])
+
+            with opener.open(f"http://127.0.0.1:{port}/", timeout=5) as resp:
+                self.assertEqual(resp.status, 200)
+                self.assertIn(b"HOLO PAIPU", resp.read())
+
+            sample_env = os.getenv("HOLO_SAMPLE_REC", "")
+            sample = Path(sample_env) if sample_env else None
+            if sample and sample.is_file():
+                sample_bytes = sample.read_bytes()
+                uid = "3f3e6b17-d8d9-4f14-b6d9-75e44a9eb55e"
+                with patch.object(web_server, "_get_rec_bytes", return_value=(uid, 1, sample_bytes)):
+                    with opener.open(f"http://127.0.0.1:{port}/api/rec?id={uid}", timeout=5) as resp:
+                        self.assertEqual(resp.status, 200)
+                        self.assertEqual(resp.read(), sample_bytes)
+                    with opener.open(f"http://127.0.0.1:{port}/api/convert?id={uid}@1", timeout=5) as resp:
+                        self.assertEqual(resp.status, 200)
+                        body = json.loads(resp.read())
+                        self.assertEqual(body["look_seat"], 1)
+                        self.assertEqual(len(body["rounds"]), 13)
+        finally:
+            srv.shutdown()
+            srv.server_close()
+
+
+if __name__ == "__main__":
+    unittest.main()

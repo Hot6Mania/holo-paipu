@@ -1,0 +1,26 @@
+# Reference repositories (local only)
+ref-paipu-select/
+ref-*/
+
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+.eggs/
+build/
+dist/
+.venv/
+venv/
+.pytest_cache/
+
+# Local dumps / samples
+*.rec
+*.log
+scratch/
+
+# OS / Editors
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
