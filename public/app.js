@@ -8,6 +8,7 @@
 
   const I18N = {
     ko: {
+      pageTitle: 'HOLO PAIPU · 홀로마작 패보 → NAGA · Mortal · Gokujan 변환기',
       subtitle: '홀로라이브 마작(ホロじゃん) 패보 → NAGA · Mortal · Gokujan (tenhou.net/6) 변환기',
       inputLabel: '패보 ID 붙여넣기',
       inputPlaceholder: '예시: 3f3e6b17-d8d9-4f14-b6d9-75e44a9eb55e@1',
@@ -79,6 +80,7 @@
       rankSuffix: r => `${r}위`,
     },
     ja: {
+      pageTitle: 'HOLO PAIPU · ホロじゃん牌譜 → NAGA・Mortal・Gokujan 変換ツール',
       subtitle: 'ホロライブ麻雀(ホロじゃん) 牌譜 → NAGA・Mortal・極雀(Gokujan) 変換ツール',
       inputLabel: '牌譜IDを貼り付け',
       inputPlaceholder: '例: 3f3e6b17-d8d9-4f14-b6d9-75e44a9eb55e@1',
@@ -150,6 +152,7 @@
       rankSuffix: r => `${r}位`,
     },
     en: {
+      pageTitle: 'HOLO PAIPU · HoloMahjong Replay → NAGA · Mortal · Gokujan Converter',
       subtitle: 'HoloMahjong (Holo-Jan) Replay → NAGA · Mortal · Gokujan (tenhou.net/6) Converter',
       inputLabel: 'Paste Replay ID',
       inputPlaceholder: 'Example: 3f3e6b17-d8d9-4f14-b6d9-75e44a9eb55e@1',
@@ -222,8 +225,21 @@
     },
   };
 
+  function detectBrowserLang() {
+    const langs = Array.isArray(navigator.languages) && navigator.languages.length
+      ? navigator.languages
+      : [navigator.language || ''];
+    for (const raw of langs) {
+      const code = String(raw || '').toLowerCase();
+      if (code.startsWith('ko')) return 'ko';
+      if (code.startsWith('ja')) return 'ja';
+      if (code.startsWith('en')) return 'en';
+    }
+    return 'en';
+  }
+
   const state = {
-    lang: 'ko',
+    lang: detectBrowserLang(),
     mode: 'naga',        // 'naga' | 'mortal'
     mortalFmt: 'tenhou', // 'tenhou' | 'url' | 'mjai'
     rawRecord: null,
@@ -304,6 +320,9 @@
 
   function applyI18n() {
     document.documentElement.lang = state.lang;
+    if (typeof I18N[state.lang].pageTitle === 'string') {
+      document.title = I18N[state.lang].pageTitle;
+    }
     document.querySelectorAll('[data-i18n]').forEach(node => {
       const k = node.getAttribute('data-i18n');
       if (typeof I18N[state.lang][k] === 'string') {
