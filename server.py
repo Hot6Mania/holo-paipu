@@ -154,7 +154,7 @@ class HoloPaipuHandler(SimpleHTTPRequestHandler):
             )
             return
 
-        if parsed.path in ("/", "/index.html", "/styles.css", "/app.js", "/decoder.js"):
+        if parsed.path in ("/", "/index.html", "/styles.css", "/app.js", "/decoder.js", "/favicon.svg"):
             super().do_GET()
             return
 
