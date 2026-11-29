@@ -793,7 +793,7 @@
   function buildMortalTenhouUrl(tenhou, targetSeat = 0, selectedIndices = null, anonymous = false, ts = 0) {
     const seat = ((Number(targetSeat) || 0) % 4 + 4) % 4;
     const compact = formatMortalTenhouJson(tenhou, selectedIndices, anonymous, false);
-    return `${TENHOU6_EDITOR}${encodeURIComponent(compact)}&tw=${seat}&ts=${Number(ts) || 0}`;
+    return `https://tenhou.net/6/?tw=${seat}#json=${encodeURIComponent(compact)}&tw=${seat}&ts=${Number(ts) || 0}`;
   }
 
   function convertTenhouToMjai(tenhou, selectedIndices = null) {

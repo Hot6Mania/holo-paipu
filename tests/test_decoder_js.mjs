@@ -59,7 +59,7 @@ assert.deepEqual(mortalDoc.name, ['Aさん', 'Bさん', 'Cさん', 'Dさん']);
 assert.equal(mortalDoc.rule.disp, '四南喰赤');
 
 const mortalUrl = HoloPaipu.buildMortalTenhouUrl(synthTenhou, 1, null, false, 0);
-assert.ok(mortalUrl.startsWith('https://tenhou.net/6/#json=%7B'));
+assert.ok(mortalUrl.startsWith('https://tenhou.net/6/?tw=1#json=%7B'));
 assert.ok(mortalUrl.endsWith('&tw=1&ts=0'));
 
 const mjaiEvents = HoloPaipu.convertTenhouToMjai(synthTenhou);

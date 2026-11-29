@@ -218,7 +218,7 @@ def build_mortal_tenhou_url(
     anonymous: bool = False,
     ts: int = 0,
 ) -> str:
-    """Build a full-game Tenhou/6 `#json=...&tw=<seat>&ts=<ts>` URL for Mortal / Gokujan / Tenhou viewer."""
+    """Build a full-game Tenhou/6 `?tw=<seat>#json=...&tw=<seat>&ts=<ts>` viewer URL."""
     seat = int(target_seat) % 4
     compact = format_mortal_tenhou_json(
         tenhou_payload,
@@ -226,7 +226,7 @@ def build_mortal_tenhou_url(
         anonymous=anonymous,
         pretty=False,
     )
-    return f"{TENHOU6_EDITOR_PREFIX}{quote(compact, safe='')}&tw={seat}&ts={int(ts)}"
+    return f"https://tenhou.net/6/?tw={seat}#json={quote(compact, safe='')}&tw={seat}&ts={int(ts)}"
 
 
 def convert_tenhou_to_mjai(

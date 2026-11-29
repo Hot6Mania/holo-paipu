@@ -273,7 +273,7 @@ class TestConverterAndNaga(unittest.TestCase):
         self.assertEqual(parsed["name"], ["Player2", "Player3", "Player0", "Player1"])
 
         mortal_url = build_mortal_tenhou_url(tenhou, target_seat=2, ts=0)
-        self.assertTrue(mortal_url.startswith("https://tenhou.net/6/#json=%7B"))
+        self.assertTrue(mortal_url.startswith("https://tenhou.net/6/?tw=2#json=%7B"))
         self.assertTrue(mortal_url.endswith("&tw=2&ts=0"))
 
         mjai_events = convert_tenhou_to_mjai(tenhou)
