@@ -113,10 +113,23 @@ class HoloPaipuHandler(SimpleHTTPRequestHandler):
             try:
                 _pid, _seat, raw = _get_rec_bytes(raw_id)
             except InvalidPaipuIdError as exc:
-                self._send_json(400, {"error": str(exc)})
+                self._send_json(400, {"code": "INVALID_UUID", "error": str(exc)})
                 return
             except FetchError as exc:
-                self._send_json(exc.status_code or 502, {"error": str(exc)})
+                status = exc.status_code or 502
+                code = (
+                    "REPLAY_NOT_FOUND"
+                    if status == 404
+                    else "PAYLOAD_TOO_LARGE"
+                    if status == 413
+                    else "UPSTREAM_ERROR"
+                    if exc.status_code
+                    else "UPSTREAM_UNREACHABLE"
+                )
+                payload = {"code": code, "error": str(exc)}
+                if exc.status_code:
+                    payload["upstreamStatus"] = exc.status_code
+                self._send_json(status, payload)
                 return
             self.send_response(200)
             self.send_header("Content-Type", "application/octet-stream")

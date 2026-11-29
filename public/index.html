@@ -1,10 +1,10 @@
 <!DOCTYPE html>
-<html lang="ko">
+<html lang="ja">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <meta name="color-scheme" content="light" />
-  <title>HOLO PAIPU · 홀로마작 패보 → NAGA · Mortal · Gokujan · Miai 변환기</title>
+  <title>HOLO PAIPU · ホロじゃん牌譜 → NAGA・Mortal・Gokujan・Miai 変換ツール</title>
   <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
   <link rel="stylesheet" href="/styles.css" />
 </head>
@@ -19,12 +19,12 @@
         </span>
         <div>
           <h1 class="brand-title">HOLO PAIPU</h1>
-          <p class="brand-sub" data-i18n="subtitle">홀로라이브 마작(ホロじゃん) 패보 → NAGA · Mortal · Gokujan · Miai 변환기</p>
+          <p class="brand-sub" data-i18n="subtitle">ホロライブ麻雀(ホロじゃん) 牌譜 → NAGA・Mortal・Gokujan・Miai 変換ツール</p>
         </div>
       </div>
       <div class="lang-switch" role="group" aria-label="Language">
-        <button type="button" class="lang-btn active" data-lang="ko">한국어</button>
-        <button type="button" class="lang-btn" data-lang="ja">日本語</button>
+        <button type="button" class="lang-btn active" data-lang="ja">日本語</button>
+        <button type="button" class="lang-btn" data-lang="ko">한국어</button>
         <button type="button" class="lang-btn" data-lang="en">EN</button>
       </div>
     </header>
@@ -32,29 +32,29 @@
     <main>
       <section class="card input-card">
         <form id="fetch-form" class="fetch-form" novalidate>
-          <label for="paipu-input" class="field-label" data-i18n="inputLabel">패보 ID 붙여넣기</label>
+          <label for="paipu-input" class="field-label" data-i18n="inputLabel">牌譜IDを貼り付け</label>
           <div class="input-row">
             <input
               id="paipu-input"
               type="text"
               autocomplete="off"
               spellcheck="false"
-              placeholder="예시: 3f3e6b17-d8d9-4f14-b6d9-75e44a9eb55e@1"
+              placeholder="例: 3f3e6b17-d8d9-4f14-b6d9-75e44a9eb55e@1"
               data-i18n-placeholder="inputPlaceholder"
             />
-            <button id="fetch-btn" type="submit" class="btn btn-primary" data-i18n="fetchBtn">불러오기</button>
+            <button id="fetch-btn" type="submit" class="btn btn-primary" data-i18n="fetchBtn">読み込む</button>
           </div>
           <p class="hint" data-i18n="inputHint">
-            게임 내 [패보] → [ID 복사]로 복사한 문자열(UUID 또는 UUID@좌석)을 그대로 붙여넣으세요. 로그인 없이 바로 변환됩니다.
+            ゲーム内「牌譜」→「IDコピー」の文字列(UUID または UUID@席番号)をそのまま貼り付けてください。ログイン不要です。
           </p>
         </form>
 
-        <div class="divider"><span data-i18n="orDivider">또는</span></div>
+        <div class="divider"><span data-i18n="orDivider">または</span></div>
 
         <label id="drop-zone" class="drop-zone" for="rec-file">
           <input id="rec-file" type="file" accept=".rec,application/octet-stream" hidden />
-          <span class="drop-title" data-i18n="dropTitle">로컬 .rec 파일 열기 / 드래그 앤 드롭</span>
-          <span class="drop-sub" data-i18n="dropSub">브라우저 안에서 직접 디코딩되며 서버로 업로드되지 않습니다.</span>
+          <span class="drop-title" data-i18n="dropTitle">ローカル .rec ファイルを開く / ドロップ</span>
+          <span class="drop-sub" data-i18n="dropSub">ブラウザ内で直接デコードされ、サーバーには送信されません。</span>
         </label>
 
         <div id="status-box" class="status-box hidden" role="status" aria-live="polite"></div>
@@ -63,14 +63,14 @@
       <section id="result-section" class="hidden">
         <section class="card quick-card">
           <div class="quick-head">
-            <h2 class="section-title" data-i18n="quickTitle">원클릭 전체국 복사 후 이동</h2>
+            <h2 class="section-title" data-i18n="quickTitle">ワンクリックで全局コピーして開く</h2>
             <span id="quick-meta" class="quick-meta"></span>
           </div>
           <div class="quick-actions">
-            <button id="quick-naga-btn" type="button" class="btn btn-primary" data-i18n="quickOpenNaga">전체국 복사 후 NAGA 열기</button>
-            <button id="quick-mortal-btn" type="button" class="btn btn-accent" data-i18n="quickOpenMortal">전체국 복사 후 Mortal 열기</button>
-            <button id="quick-gokujan-btn" type="button" class="btn btn-teal" data-i18n="quickOpenGokujan">전체국 복사 후 Gokujan 열기</button>
-            <button id="quick-miai-btn" type="button" class="btn btn-violet" data-i18n="quickOpenMiai">전체국 복사 후 Miai 열기</button>
+            <button id="quick-naga-btn" type="button" class="btn btn-primary" data-i18n="quickOpenNaga">全局コピーしてNAGAを開く</button>
+            <button id="quick-mortal-btn" type="button" class="btn btn-accent" data-i18n="quickOpenMortal">全局コピーしてMortalを開く</button>
+            <button id="quick-gokujan-btn" type="button" class="btn btn-teal" data-i18n="quickOpenGokujan">全局コピーしてGokujanを開く</button>
+            <button id="quick-miai-btn" type="button" class="btn btn-violet" data-i18n="quickOpenMiai">全局コピーしてMiaiを開く</button>
           </div>
           <p id="quick-feedback" class="copy-feedback" role="status" aria-live="polite"></p>
         </section>
@@ -79,41 +79,41 @@
           <div class="summary-head">
             <div>
               <span id="rule-badge" class="badge">四南喰赤</span>
-              <h2 id="game-title" class="summary-title">대국 정보</h2>
+              <h2 id="game-title" class="summary-title">対局情報</h2>
               <p id="game-meta" class="summary-meta"></p>
             </div>
             <div class="download-group">
               <button id="dl-tenhou-btn" type="button" class="btn btn-ghost" data-i18n="dlTenhou">Tenhou/6 JSON</button>
               <button id="dl-mjai-btn" type="button" class="btn btn-ghost" data-i18n="dlMjai">MJAI (.mjson)</button>
-              <button id="dl-raw-btn" type="button" class="btn btn-ghost" data-i18n="dlRaw">원본 JSON</button>
+              <button id="dl-raw-btn" type="button" class="btn btn-ghost" data-i18n="dlRaw">生データ JSON</button>
             </div>
           </div>
           <div id="players-grid" class="players-grid"></div>
           <p class="hint players-hint" data-i18n="playersHint">
-            플레이어 카드를 클릭하면 시점(POV) 및 Mortal 대상 플레이어 번호(0~3)를 변경할 수 있습니다.
+            プレイヤーカードをクリックすると視点(POV)と対象プレイヤー番号(0〜3)を切り替えられます。
           </p>
         </section>
 
         <section class="card rounds-card">
           <div class="rounds-toolbar">
             <div class="toolbar-left">
-              <h2 class="section-title" data-i18n="roundsTitle">국 선택</h2>
+              <h2 class="section-title" data-i18n="roundsTitle">局を選択</h2>
               <span id="selected-count" class="count-pill">0 / 0</span>
             </div>
             <div class="toolbar-actions">
-              <button type="button" class="chip" id="sel-all" data-i18n="selAll">전체</button>
-              <button type="button" class="chip" id="sel-east" data-i18n="selEast">동장</button>
-              <button type="button" class="chip" id="sel-south" data-i18n="selSouth">남장</button>
-              <button type="button" class="chip" id="sel-none" data-i18n="selNone">해제</button>
+              <button type="button" class="chip" id="sel-all" data-i18n="selAll">すべて</button>
+              <button type="button" class="chip" id="sel-east" data-i18n="selEast">東場</button>
+              <button type="button" class="chip" id="sel-south" data-i18n="selSouth">南場</button>
+              <button type="button" class="chip" id="sel-none" data-i18n="selNone">解除</button>
               <label class="toggle">
                 <input id="anon-toggle" type="checkbox" />
-                <span data-i18n="anonLabel">익명화 (A~Dさん)</span>
+                <span data-i18n="anonLabel">匿名化 (A〜Dさん)</span>
               </label>
             </div>
           </div>
 
           <div id="batch-warning" class="warn-banner hidden" data-i18n="batchWarning">
-            NAGA 커스텀 분석은 한 번에 최대 30국까지 제출할 수 있습니다. 30국 이하로 나누어 제출해 주세요.
+            NAGAカスタム解析は一度に最大30局までです。30局以下に分けて提出してください。
           </div>
 
           <ul id="rounds-list" class="rounds-list"></ul>
@@ -129,7 +129,7 @@
               class="mode-tab active"
               data-mode="naga"
               data-i18n="tabNaga"
-            >NAGA (국별 URL)</button>
+            >NAGA (局別URL)</button>
             <button
               id="tab-mortal"
               type="button"
@@ -138,7 +138,7 @@
               class="mode-tab"
               data-mode="mortal"
               data-i18n="tabMortal"
-            >Mortal · Gokujan · Miai (tenhou.net/6)</button>
+            >Mortal・Gokujan・Miai (tenhou.net/6)</button>
           </div>
 
           <div id="mortal-panel" class="mortal-panel hidden">
@@ -149,13 +149,13 @@
                   class="submode-btn active"
                   data-mortal-fmt="tenhou"
                   data-i18n="mortalFmtTenhou"
-                >tenhou.net/6 JSON (Mortal · Gokujan · Miai)</button>
+                >tenhou.net/6 JSON (Mortal・Gokujan・Miai)</button>
                 <button
                   type="button"
                   class="submode-btn"
                   data-mortal-fmt="url"
                   data-i18n="mortalFmtUrl"
-                >tenhou.net/6 뷰어 URL</button>
+                >tenhou.net/6 ビューアURL</button>
                 <button
                   type="button"
                   class="submode-btn"
@@ -166,23 +166,23 @@
               <div id="mortal-seat-bar" class="seat-picker"></div>
             </div>
             <div id="mortal-partial-warn" class="warn-banner hidden" data-i18n="mortalPartialWarn">
-              Mortal · Gokujan · Miai는 전체 국을 넣어야 오라스 순위 조건까지 정확히 분석합니다.
+              Mortal・Gokujan・Miaiは全局を含めるとオーラスの順位条件まで正確に解析できます。
             </div>
             <p id="mortal-guide" class="mortal-guide"></p>
             <div class="cli-row">
               <code id="mortal-cli-cmd" class="cli-code"></code>
-              <button id="copy-cli-btn" type="button" class="chip" data-i18n="copyCli">CLI 복사</button>
+              <button id="copy-cli-btn" type="button" class="chip" data-i18n="copyCli">CLIコピー</button>
             </div>
           </div>
 
           <div class="export-head">
-            <h2 id="export-title" class="section-title" data-i18n="exportTitleNaga">NAGA 제출용 URL</h2>
+            <h2 id="export-title" class="section-title" data-i18n="exportTitleNaga">NAGA 提出用 URL</h2>
             <div class="export-actions">
-              <button id="copy-open-btn" type="button" class="btn btn-primary" data-i18n="copyOpenNaga">복사 후 NAGA 열기</button>
-              <button id="copy-open-gokujan-btn" type="button" class="btn btn-teal hidden" data-i18n="copyOpenGokujan">복사 후 Gokujan 열기</button>
-              <button id="copy-open-miai-btn" type="button" class="btn btn-violet hidden" data-i18n="copyOpenMiai">복사 후 Miai 열기</button>
-              <button id="copy-btn" type="button" class="btn btn-accent" data-i18n="copyBtnNaga">URL 복사</button>
-              <button id="dl-export-btn" type="button" class="btn btn-ghost" data-i18n="dlTxt">TXT 저장</button>
+              <button id="copy-open-btn" type="button" class="btn btn-primary" data-i18n="copyOpenNaga">コピーしてNAGAを開く</button>
+              <button id="copy-open-gokujan-btn" type="button" class="btn btn-teal hidden" data-i18n="copyOpenGokujan">コピーしてGokujanを開く</button>
+              <button id="copy-open-miai-btn" type="button" class="btn btn-violet hidden" data-i18n="copyOpenMiai">コピーしてMiaiを開く</button>
+              <button id="copy-btn" type="button" class="btn btn-accent" data-i18n="copyBtnNaga">URL コピー</button>
+              <button id="dl-export-btn" type="button" class="btn btn-ghost" data-i18n="dlTxt">TXT 保存</button>
             </div>
           </div>
           <p id="copy-feedback" class="copy-feedback" role="status" aria-live="polite"></p>
@@ -200,7 +200,7 @@
 
     <footer class="footer">
       <p data-i18n="footerNote">
-        비공식 팬 도구 · 모든 디코딩과 변환은 브라우저에서 수행되며 계정 정보나 쿠키를 수집하지 않습니다.
+        非公式ファンツール・デコードと変換はブラウザ内で完結し、アカウント情報は収集しません。
       </p>
     </footer>
   </div>

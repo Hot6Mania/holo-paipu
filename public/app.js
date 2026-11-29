@@ -82,10 +82,31 @@
       emptySelection: '선택된 국이 없습니다.',
       loadedMsg: (n, id) => `패보 ${id} (${n}국) 변환 완료`,
       rankSuffix: r => `${r}위`,
+      gameTitleHanchan: '홀로마작 4인 반장전',
+      gameTitleTonpu: '홀로마작 4인 동풍전',
+      errors: {
+        EMPTY_INPUT: () => '패보 ID를 입력해 주세요.',
+        INVALID_INPUT: () => '유효한 홀로마작 패보 ID를 입력해 주세요.',
+        UUID_NOT_FOUND: () => '홀로마작 패보 ID(예: 3f3e6b17-d8d9-4f14-b6d9-75e44a9eb55e@1)를 찾지 못했습니다.',
+        INVALID_SEAT: () => '시점 좌석 번호(@seat)는 0~3 사이여야 합니다.',
+        INVALID_UUID: () => '유효한 홀로마작 패보 UUID가 아닙니다.',
+        REPLAY_NOT_FOUND: () => '해당 패보 ID를 찾을 수 없습니다. ID가 올바른지 또는 만료되지 않았는지 확인해 주세요.',
+        PAYLOAD_TOO_LARGE: () => '패보 파일 크기가 허용 한도를 초과했습니다.',
+        UPSTREAM_ERROR: p => `패보 서버 오류 (HTTP ${p?.status ?? '?'})`,
+        UPSTREAM_UNREACHABLE: () => '패보 서버에 연결하지 못했습니다.',
+        EMPTY_REPLAY: () => '패보 데이터가 비어 있습니다.',
+        INVALID_RECORD: () => '유효한 홀로마작 패보(.rec) 형식이 아닙니다.',
+        UNSUPPORTED_PLAYER_COUNT: p => `Tenhou/6 및 NAGA 변환은 4인 마작만 지원합니다 (현재 ${p?.count ?? '?'}인 마작).`,
+        INVALID_PLAYER_INFO: p => `4인 마작 플레이어 정보가 부족합니다 (${p?.count ?? '?'}명).`,
+        NO_ROUNDS: () => '패보에서 국 데이터를 찾지 못했습니다.',
+        DECODE_FAILED: () => '.rec 패보 데이터를 디코딩하지 못했습니다. 파일이 손상되었을 수 있습니다.',
+        FETCH_FAILED: () => '패보를 불러오지 못했습니다.',
+        REC_PARSE_FAILED: () => '.rec 파일을 해석하지 못했습니다.',
+      },
     },
     ja: {
       pageTitle: 'HOLO PAIPU · ホロじゃん牌譜 → NAGA・Mortal・Gokujan・Miai 変換ツール',
-      subtitle: 'ホロライブ麻雀(ホロじゃん) 牌譜 → NAGA・Mortal・極雀・Miai 変換ツール',
+      subtitle: 'ホロライブ麻雀(ホロじゃん) 牌譜 → NAGA・Mortal・Gokujan・Miai 変換ツール',
       inputLabel: '牌譜IDを貼り付け',
       inputPlaceholder: '例: 3f3e6b17-d8d9-4f14-b6d9-75e44a9eb55e@1',
       fetchBtn: '読み込む',
@@ -157,6 +178,27 @@
       emptySelection: '局が選択されていません。',
       loadedMsg: (n, id) => `牌譜 ${id} (${n}局) の変換が完了しました`,
       rankSuffix: r => `${r}位`,
+      gameTitleHanchan: 'ホロじゃん 四人南喰赤',
+      gameTitleTonpu: 'ホロじゃん 四人東喰赤',
+      errors: {
+        EMPTY_INPUT: () => '牌譜IDを入力してください。',
+        INVALID_INPUT: () => '有効なホロじゃん牌譜IDを入力してください。',
+        UUID_NOT_FOUND: () => 'ホロじゃん牌譜ID（例: 3f3e6b17-d8d9-4f14-b6d9-75e44a9eb55e@1）が見つかりませんでした。',
+        INVALID_SEAT: () => '視点の席番号（@seat）は 0〜3 の間で指定してください。',
+        INVALID_UUID: () => '有効なホロじゃん牌譜UUIDではありません。',
+        REPLAY_NOT_FOUND: () => '該当の牌譜IDが見つかりませんでした。IDが正しいか、期限切れでないか確認してください。',
+        PAYLOAD_TOO_LARGE: () => '牌譜ファイルサイズが上限を超えています。',
+        UPSTREAM_ERROR: p => `牌譜サーバーエラー (HTTP ${p?.status ?? '?'})`,
+        UPSTREAM_UNREACHABLE: () => '牌譜サーバーに接続できませんでした。',
+        EMPTY_REPLAY: () => '牌譜データが空です。',
+        INVALID_RECORD: () => '有効なホロじゃん牌譜（.rec）形式ではありません。',
+        UNSUPPORTED_PLAYER_COUNT: p => `Tenhou/6・NAGA変換は四人麻雀のみ対応しています（現在 ${p?.count ?? '?'}人麻雀）。`,
+        INVALID_PLAYER_INFO: p => `四人麻雀のプレイヤー情報が不足しています（${p?.count ?? '?'}人）。`,
+        NO_ROUNDS: () => '牌譜から局データが見つかりませんでした。',
+        DECODE_FAILED: () => '.rec 牌譜データをデコードできませんでした。ファイルが破損している可能性があります。',
+        FETCH_FAILED: () => '牌譜を読み込めませんでした。',
+        REC_PARSE_FAILED: () => '.rec ファイルを解析できませんでした。',
+      },
     },
     en: {
       pageTitle: 'HOLO PAIPU · HoloMahjong Replay → NAGA · Mortal · Gokujan · Miai Converter',
@@ -232,24 +274,47 @@
       emptySelection: 'No rounds selected.',
       loadedMsg: (n, id) => `Converted replay ${id} (${n} rounds)`,
       rankSuffix: r => `#${r}`,
+      gameTitleHanchan: 'HoloMahjong 4P Hanchan',
+      gameTitleTonpu: 'HoloMahjong 4P Tonpuusen',
+      errors: {
+        EMPTY_INPUT: () => 'Please enter a Replay ID.',
+        INVALID_INPUT: () => 'Please enter a valid HoloMahjong Replay ID.',
+        UUID_NOT_FOUND: () => 'Could not find a HoloMahjong Replay ID (e.g. 3f3e6b17-d8d9-4f14-b6d9-75e44a9eb55e@1).',
+        INVALID_SEAT: () => 'POV seat number (@seat) must be between 0 and 3.',
+        INVALID_UUID: () => 'Invalid HoloMahjong replay UUID.',
+        REPLAY_NOT_FOUND: () => 'Replay ID not found. Please check that the ID is valid and has not expired.',
+        PAYLOAD_TOO_LARGE: () => 'Replay file exceeds the maximum allowed size.',
+        UPSTREAM_ERROR: p => `Replay server error (HTTP ${p?.status ?? '?'})`,
+        UPSTREAM_UNREACHABLE: () => 'Could not connect to the replay server.',
+        EMPTY_REPLAY: () => 'Replay data is empty.',
+        INVALID_RECORD: () => 'Not a valid HoloMahjong replay (.rec) format.',
+        UNSUPPORTED_PLAYER_COUNT: p => `Only 4-player mahjong is supported for Tenhou/6 & NAGA conversion (got ${p?.count ?? '?'}-player).`,
+        INVALID_PLAYER_INFO: p => `Incomplete 4-player information (found ${p?.count ?? '?'}).`,
+        NO_ROUNDS: () => 'No round data found in the replay.',
+        DECODE_FAILED: () => 'Failed to decode .rec replay data. The file may be corrupted.',
+        FETCH_FAILED: () => 'Failed to load replay.',
+        REC_PARSE_FAILED: () => 'Failed to parse .rec file.',
+      },
     },
   };
 
-  function detectBrowserLang() {
-    const langs = Array.isArray(navigator.languages) && navigator.languages.length
-      ? navigator.languages
-      : [navigator.language || ''];
-    for (const raw of langs) {
-      const code = String(raw || '').toLowerCase();
-      if (code.startsWith('ko')) return 'ko';
-      if (code.startsWith('ja')) return 'ja';
-      if (code.startsWith('en')) return 'en';
-    }
-    return 'en';
+  const LANG_STORAGE_KEY = 'holo_paipu_lang';
+  const DEFAULT_LANG = 'ja';
+
+  function detectInitialLang() {
+    try {
+      const paramLang = new URLSearchParams(window.location.search).get('lang');
+      if (paramLang && paramLang in I18N) return paramLang;
+    } catch {}
+    try {
+      const saved = window.localStorage.getItem(LANG_STORAGE_KEY);
+      if (saved && saved in I18N) return saved;
+    } catch {}
+    return DEFAULT_LANG;
   }
 
   const state = {
-    lang: detectBrowserLang(),
+    lang: detectInitialLang(),
     mode: 'naga',        // 'naga' | 'mortal'
     mortalFmt: 'tenhou', // 'tenhou' | 'url' | 'mjai'
     rawRecord: null,
@@ -261,6 +326,9 @@
     rounds: [],
     selected: new Set(),
     anonymous: false,
+    status: null,        // null | { kind: 'loading' } | { kind: 'loaded', count, ref } | { kind: 'error', code, params, fallback }
+    copyFeedback: null,  // null | { key, args }
+    quickFeedback: null, // null | { key, args }
   };
 
   const $ = id => document.getElementById(id);
@@ -330,6 +398,82 @@
     return seats[activeTargetSeat()] || '';
   }
 
+  function formatErrorMessage(code, params = null, fallbackCode = 'FETCH_FAILED') {
+    const errors = I18N[state.lang].errors || {};
+    if (code && typeof errors[code] === 'function') {
+      return errors[code](params);
+    }
+    if (fallbackCode && typeof errors[fallbackCode] === 'function') {
+      return errors[fallbackCode](params);
+    }
+    return '';
+  }
+
+  function resolveFeedbackText(fb) {
+    if (!fb) return '';
+    const entry = t(fb.key);
+    if (typeof entry === 'string') return entry;
+    if (typeof entry !== 'function') return '';
+    if (fb.seat !== undefined) {
+      const wind = (t('seatLabel') || [])[fb.seat] || '';
+      return entry(fb.seat, wind, fb.name);
+    }
+    if (fb.count !== undefined) return entry(fb.count);
+    if (fb.lines !== undefined) return entry(fb.lines);
+    return entry();
+  }
+
+  function renderStatus() {
+    const st = state.status;
+    if (!st) {
+      el.statusBox.textContent = '';
+      el.statusBox.classList.remove('error');
+      el.statusBox.classList.add('hidden');
+      return;
+    }
+    let msg = '';
+    let isError = false;
+    if (st.kind === 'loading') {
+      msg = t('loading');
+    } else if (st.kind === 'loaded') {
+      msg = t('loadedMsg')(st.count, st.ref);
+    } else if (st.kind === 'error') {
+      isError = true;
+      msg = formatErrorMessage(st.code, st.params, st.fallbackCode);
+    }
+    el.statusBox.textContent = msg;
+    el.statusBox.classList.toggle('error', isError);
+    el.statusBox.classList.remove('hidden');
+  }
+
+  function setStatus(statusObj) {
+    state.status = statusObj;
+    renderStatus();
+  }
+
+  function renderFeedback() {
+    el.copyFeedback.textContent = resolveFeedbackText(state.copyFeedback);
+    el.quickFeedback.textContent = resolveFeedbackText(state.quickFeedback);
+  }
+
+  function setCopyFeedback(fb) {
+    state.copyFeedback = fb;
+    el.copyFeedback.textContent = resolveFeedbackText(fb);
+  }
+
+  function setQuickFeedback(fb) {
+    state.quickFeedback = fb;
+    el.quickFeedback.textContent = resolveFeedbackText(fb);
+  }
+
+  function localizeGameTitle(tenhou) {
+    const rawTitle = tenhou.title?.[0] || '';
+    if (rawTitle === 'ホロじゃん 四人南喰赤') return t('gameTitleHanchan');
+    if (rawTitle === 'ホロじゃん 四人東喰赤') return t('gameTitleTonpu');
+    if (rawTitle) return rawTitle;
+    return tenhou.rule?.disp?.includes('東') ? t('gameTitleTonpu') : t('gameTitleHanchan');
+  }
+
   function applyI18n() {
     document.documentElement.lang = state.lang;
     if (typeof I18N[state.lang].pageTitle === 'string') {
@@ -358,12 +502,8 @@
     } else {
       updateExportChrome();
     }
-  }
-
-  function showStatus(msg, isError = false) {
-    el.statusBox.textContent = msg;
-    el.statusBox.classList.toggle('error', isError);
-    el.statusBox.classList.remove('hidden');
+    renderStatus();
+    renderFeedback();
   }
 
   function loadRecBytes(bytes, paipuId, lookSeat = null) {
@@ -382,9 +522,9 @@
     renderRounds();
     renderOutput();
     el.resultSection.classList.remove('hidden');
-    el.copyFeedback.textContent = '';
-    el.quickFeedback.textContent = '';
-    showStatus(t('loadedMsg')(state.rounds.length, converted.tenhou.ref), false);
+    setCopyFeedback(null);
+    setQuickFeedback(null);
+    setStatus({ kind: 'loaded', count: state.rounds.length, ref: converted.tenhou.ref });
   }
 
   function setTargetSeat(seatIdx) {
@@ -396,7 +536,7 @@
 
   function renderSummary() {
     el.ruleBadge.textContent = state.tenhou.rule?.disp || '四南喰赤';
-    el.gameTitle.textContent = state.tenhou.title?.[0] || 'HoloMahjong';
+    el.gameTitle.textContent = localizeGameTitle(state.tenhou);
     const timeStr = state.tenhou.title?.[1] ? ` · ${state.tenhou.title[1]}` : '';
     el.gameMeta.textContent = `${state.tenhou.ref}${timeStr}`;
 
@@ -457,7 +597,7 @@
 
       const labelWrap = document.createElement('div');
       labelWrap.className = 'round-label';
-      labelWrap.textContent = state.lang === 'ko' ? r.labelKo : r.labelJa;
+      labelWrap.textContent = r.label || (state.lang === 'ko' ? r.labelKo : state.lang === 'en' ? r.labelEn : r.labelJa);
       const extras = [];
       if (r.honba > 0) extras.push(t('honba')(r.honba));
       if (r.riichiSticks > 0) extras.push(t('riichi')(r.riichiSticks));
@@ -610,31 +750,51 @@
     }
   }
 
+  function mapHttpError(status, errJson) {
+    const code = errJson && typeof errJson.code === 'string' ? errJson.code : null;
+    if (code) {
+      return {
+        code,
+        params: { status: errJson.upstreamStatus || status },
+      };
+    }
+    if (status === 400) return { code: 'INVALID_UUID', params: { status } };
+    if (status === 404) return { code: 'REPLAY_NOT_FOUND', params: { status } };
+    if (status === 413) return { code: 'PAYLOAD_TOO_LARGE', params: { status } };
+    return { code: 'UPSTREAM_ERROR', params: { status } };
+  }
+
   async function fetchById(inputText) {
     let parsed;
     try {
       parsed = HoloPaipu.parsePaipuInput(inputText);
     } catch (err) {
-      showStatus(err.message, true);
+      setStatus({ kind: 'error', code: err.code, params: err.params, fallbackCode: 'INVALID_INPUT' });
       return;
     }
 
     el.fetchBtn.disabled = true;
-    showStatus(t('loading'), false);
+    setStatus({ kind: 'loading' });
     try {
       const resp = await fetch(`/api/rec?id=${encodeURIComponent(parsed.paipuId)}`);
       if (!resp.ok) {
-        let msg = `HTTP ${resp.status}`;
+        let errJson = null;
         try {
-          const errJson = await resp.json();
-          if (errJson && errJson.error) msg = errJson.error;
+          errJson = await resp.json();
         } catch {}
-        throw new Error(msg);
+        const mapped = mapHttpError(resp.status, errJson);
+        setStatus({ kind: 'error', code: mapped.code, params: mapped.params, fallbackCode: 'FETCH_FAILED' });
+        return;
       }
       const buf = await resp.arrayBuffer();
       loadRecBytes(new Uint8Array(buf), parsed.paipuId, parsed.lookSeat);
     } catch (err) {
-      showStatus(err.message || '패보를 불러오지 못했습니다.', true);
+      setStatus({
+        kind: 'error',
+        code: err && err.code ? err.code : 'FETCH_FAILED',
+        params: err && err.params ? err.params : null,
+        fallbackCode: 'FETCH_FAILED',
+      });
     } finally {
       el.fetchBtn.disabled = false;
     }
@@ -683,45 +843,43 @@
   async function handleCopy(andOpen = false, destination = null) {
     const text = currentExportText();
     if (!text) {
-      el.copyFeedback.textContent = t('emptySelection');
+      setCopyFeedback({ key: 'emptySelection' });
       return;
     }
 
     const ok = await copyTextToClipboard(text, el.outputUrls);
     let targetUrl = NAGA_URL;
-    let feedback = '';
+    let feedbackObj = null;
 
     if (state.mode === 'naga') {
       const count = state.selected.size;
       targetUrl = NAGA_URL;
-      feedback = andOpen ? t('copiedNagaOpen')(count) : t('copiedNaga')(count);
+      feedbackObj = { key: andOpen ? 'copiedNagaOpen' : 'copiedNaga', count };
     } else if (state.mortalFmt === 'url') {
       const seat = activeTargetSeat();
-      const wind = activeTargetWind();
       const name = activeTargetName();
       targetUrl = text;
-      feedback = t('copiedMortalUrl')(seat, wind, name);
+      feedbackObj = { key: 'copiedMortalUrl', seat, name };
     } else if (state.mortalFmt === 'tenhou') {
       const seat = activeTargetSeat();
-      const wind = activeTargetWind();
       const name = activeTargetName();
       if (destination === 'gokujan') {
         targetUrl = GOKUJAN_URL;
-        feedback = t('copiedGokujanOpen')(seat, wind, name);
+        feedbackObj = { key: 'copiedGokujanOpen', seat, name };
       } else if (destination === 'miai') {
         targetUrl = MIAI_URL;
-        feedback = t('copiedMiaiOpen')(seat, wind, name);
+        feedbackObj = { key: 'copiedMiaiOpen', seat, name };
       } else {
         targetUrl = MORTAL_URL;
-        feedback = andOpen ? t('copiedMortalOpen')(seat, wind, name) : t('copiedMortal')(seat, wind, name);
+        feedbackObj = { key: andOpen ? 'copiedMortalOpen' : 'copiedMortal', seat, name };
       }
     } else {
       const lines = text.split('\n').length;
       targetUrl = MJAI_REVIEWER_REPO;
-      feedback = andOpen ? t('copiedMjaiOpen')(lines) : t('copiedMjai')(lines);
+      feedbackObj = { key: andOpen ? 'copiedMjaiOpen' : 'copiedMjai', lines };
     }
 
-    el.copyFeedback.textContent = ok ? feedback : t('copyFallback');
+    setCopyFeedback(ok ? feedbackObj : { key: 'copyFallback' });
     if (andOpen) {
       openExternalUrl(targetUrl);
     }
@@ -729,15 +887,14 @@
 
   async function handleQuickCopyOpen(kind) {
     if (!state.tenhou || state.rounds.length === 0) {
-      el.quickFeedback.textContent = t('emptySelection');
+      setQuickFeedback({ key: 'emptySelection' });
       return;
     }
 
     let text = '';
     let targetUrl = NAGA_URL;
-    let feedback = '';
+    let feedbackObj = null;
     const seat = activeTargetSeat();
-    const wind = activeTargetWind();
     const name = activeTargetName();
 
     if (kind === 'naga') {
@@ -746,26 +903,26 @@
         .map(r => (state.anonymous ? r.anonymousUrl : r.url))
         .join('\n');
       targetUrl = NAGA_URL;
-      feedback = t('copiedNagaOpen')(state.rounds.length);
+      feedbackObj = { key: 'copiedNagaOpen', count: state.rounds.length };
     } else {
       // Raw tenhou.net/6 JSON works reliably on Mortal, Gokujan, and Miai
       text = HoloPaipu.formatMortalTenhouJson(state.tenhou, null, state.anonymous, false);
       if (kind === 'gokujan') {
         targetUrl = GOKUJAN_URL;
-        feedback = t('copiedGokujanOpen')(seat, wind, name);
+        feedbackObj = { key: 'copiedGokujanOpen', seat, name };
       } else if (kind === 'miai') {
         targetUrl = MIAI_URL;
-        feedback = t('copiedMiaiOpen')(seat, wind, name);
+        feedbackObj = { key: 'copiedMiaiOpen', seat, name };
       } else {
         targetUrl = MORTAL_URL;
-        feedback = t('copiedMortalOpen')(seat, wind, name);
+        feedbackObj = { key: 'copiedMortalOpen', seat, name };
       }
     }
 
     const ok = await copyTextToClipboard(text, el.outputUrls);
-    const msg = ok ? feedback : t('copyFallback');
-    el.quickFeedback.textContent = msg;
-    el.copyFeedback.textContent = msg;
+    const nextFb = ok ? feedbackObj : { key: 'copyFallback' };
+    setQuickFeedback(nextFb);
+    setCopyFeedback(nextFb);
     openExternalUrl(targetUrl);
   }
 
@@ -795,7 +952,12 @@
       const stem = file.name.replace(/\.rec$/i, '');
       loadRecBytes(new Uint8Array(buf), stem, null);
     } catch (err) {
-      showStatus(err.message || '.rec 파일을 해석하지 못했습니다.', true);
+      setStatus({
+        kind: 'error',
+        code: err && err.code ? err.code : 'REC_PARSE_FAILED',
+        params: err && err.params ? err.params : null,
+        fallbackCode: 'REC_PARSE_FAILED',
+      });
     }
     el.recFile.value = '';
   });
@@ -820,7 +982,12 @@
       const stem = file.name.replace(/\.rec$/i, '');
       loadRecBytes(new Uint8Array(buf), stem, null);
     } catch (err) {
-      showStatus(err.message || '.rec 파일을 해석하지 못했습니다.', true);
+      setStatus({
+        kind: 'error',
+        code: err && err.code ? err.code : 'REC_PARSE_FAILED',
+        params: err && err.params ? err.params : null,
+        fallbackCode: 'REC_PARSE_FAILED',
+      });
     }
   });
 
@@ -853,7 +1020,7 @@
   document.querySelectorAll('.mode-tab').forEach(tab => {
     tab.addEventListener('click', () => {
       state.mode = tab.dataset.mode;
-      el.copyFeedback.textContent = '';
+      setCopyFeedback(null);
       renderOutput();
     });
   });
@@ -861,7 +1028,7 @@
   document.querySelectorAll('.submode-btn').forEach(btn => {
     btn.addEventListener('click', () => {
       state.mortalFmt = btn.dataset.mortalFmt;
-      el.copyFeedback.textContent = '';
+      setCopyFeedback(null);
       renderOutput();
     });
   });
@@ -879,7 +1046,7 @@
     const cmd = el.mortalCliCmd.textContent || '';
     if (!cmd) return;
     const ok = await copyTextToClipboard(cmd);
-    el.copyFeedback.textContent = ok ? t('copiedCli') : t('copyFallback');
+    setCopyFeedback({ key: ok ? 'copiedCli' : 'copyFallback' });
   });
 
   el.dlExportBtn.addEventListener('click', () => {
@@ -927,9 +1094,14 @@
   document.querySelectorAll('.lang-btn').forEach(btn => {
     btn.addEventListener('click', () => {
       state.lang = btn.dataset.lang;
+      try {
+        window.localStorage.setItem(LANG_STORAGE_KEY, state.lang);
+      } catch {}
       applyI18n();
     });
   });
+
+  applyI18n();
 
   // Auto-load if ?id=<paipu_id> query parameter is present
   const initialId = new URLSearchParams(window.location.search).get('id');
@@ -937,6 +1109,4 @@
     el.input.value = initialId;
     fetchById(initialId);
   }
-
-  applyI18n();
 })();

@@ -14,8 +14,13 @@ const p2 = HoloPaipu.parsePaipuInput('  3F3E6B17-D8D9-4F14-B6D9-75E44A9EB55E  ')
 assert.equal(p2.paipuId, '3f3e6b17-d8d9-4f14-b6d9-75e44a9eb55e');
 assert.equal(p2.lookSeat, null);
 
-assert.throws(() => HoloPaipu.parsePaipuInput('invalid-id'));
-assert.throws(() => HoloPaipu.parsePaipuInput('3f3e6b17-d8d9-4f14-b6d9-75e44a9eb55e@5'));
+assert.throws(() => HoloPaipu.parsePaipuInput('invalid-id'), err => err.code === 'UUID_NOT_FOUND');
+assert.throws(
+  () => HoloPaipu.parsePaipuInput('3f3e6b17-d8d9-4f14-b6d9-75e44a9eb55e@5'),
+  err => err.code === 'INVALID_SEAT'
+);
+assert.throws(() => HoloPaipu.parsePaipuInput('   '), err => err.code === 'INVALID_INPUT');
+assert.throws(() => HoloPaipu.decodeReplayBytes(new Uint8Array()), err => err.code === 'EMPTY_REPLAY');
 
 // 1.5. Mortal Tenhou/6 JSON & MJAI JSONL tests
 assert.equal(HoloPaipu.tenhouTileToMjai(11), '1m');
@@ -73,6 +78,40 @@ assert.deepEqual(mjaiEvents[8].ura_markers, ['9p']);
 
 const mjaiJsonl = HoloPaipu.formatMjaiJsonl(synthTenhou);
 assert.equal(mjaiJsonl.split('\n').length, mjaiEvents.length);
+
+// 1.6. Localized buildNagaRounds checks (ko / ja / en)
+const synthMultiOutcome = {
+  ...synthTenhou,
+  log: [
+    synthTenhou.log[0],
+    [
+      [4, 1, 0],
+      [25000, 25000, 25000, 25000],
+      [11],
+      [],
+      [], [], [], [], [], [], [], [], [], [], [], [],
+      ['流局', [1500, 1500, -1500, -1500]],
+    ],
+  ],
+};
+const roundsKo = HoloPaipu.buildNagaRounds(synthMultiOutcome, 'ko');
+const roundsJa = HoloPaipu.buildNagaRounds(synthMultiOutcome, 'ja');
+const roundsEn = HoloPaipu.buildNagaRounds(synthMultiOutcome, 'en');
+
+assert.equal(roundsKo[0].label, '동1국');
+assert.equal(roundsKo[0].scoreSummary, 'P0 론 40부 2판 3900점');
+assert.equal(roundsKo[1].label, '남1국');
+assert.equal(roundsKo[1].scoreSummary, '유국');
+
+assert.equal(roundsJa[0].label, '東1局');
+assert.equal(roundsJa[0].scoreSummary, 'P0 ロン 40符2飜3900点');
+assert.equal(roundsJa[1].label, '南1局');
+assert.equal(roundsJa[1].scoreSummary, '流局');
+
+assert.equal(roundsEn[0].label, 'East 1');
+assert.equal(roundsEn[0].scoreSummary, 'P0 Ron 40 fu 2 han 3900');
+assert.equal(roundsEn[1].label, 'South 1');
+assert.equal(roundsEn[1].scoreSummary, 'Exhaustive Draw');
 
 // 2. Optional real .rec parity check via HOLO_SAMPLE_REC env var
 const sampleRecPath = process.env.HOLO_SAMPLE_REC || '';

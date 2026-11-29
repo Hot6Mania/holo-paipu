@@ -12,7 +12,7 @@ export async function onRequestGet(context) {
 
   if (!UUID_RE.test(rawId)) {
     return Response.json(
-      { error: '유효한 홀로마작 패보 UUID가 아닙니다.' },
+      { code: 'INVALID_UUID', error: '유효한 홀로마작 패보 UUID가 아닙니다.' },
       { status: 400, headers: { 'Cache-Control': 'no-store' } }
     );
   }
@@ -26,27 +26,34 @@ export async function onRequestGet(context) {
     });
   } catch {
     return Response.json(
-      { error: '패보 서버에 연결하지 못했습니다.' },
+      { code: 'UPSTREAM_UNREACHABLE', error: '패보 서버에 연결하지 못했습니다.' },
       { status: 502, headers: { 'Cache-Control': 'no-store' } }
     );
   }
 
   if (upstream.status === 404) {
     return Response.json(
-      { error: '해당 패보 ID를 찾을 수 없습니다.' },
+      { code: 'REPLAY_NOT_FOUND', error: '해당 패보 ID를 찾을 수 없습니다.' },
       { status: 404, headers: { 'Cache-Control': 'no-store' } }
     );
   }
   if (!upstream.ok) {
     return Response.json(
-      { error: `패보 서버 오류 (HTTP ${upstream.status})` },
+      {
+        code: 'UPSTREAM_ERROR',
+        upstreamStatus: upstream.status,
+        error: `패보 서버 오류 (HTTP ${upstream.status})`,
+      },
       { status: 502, headers: { 'Cache-Control': 'no-store' } }
     );
   }
 
   const contentLength = Number(upstream.headers.get('content-length') || 0);
   if (contentLength > MAX_BYTES) {
-    return Response.json({ error: '패보 파일 크기가 허용 한도를 초과했습니다.' }, { status: 413 });
+    return Response.json(
+      { code: 'PAYLOAD_TOO_LARGE', error: '패보 파일 크기가 허용 한도를 초과했습니다.' },
+      { status: 413 }
+    );
   }
 
   return new Response(upstream.body, {

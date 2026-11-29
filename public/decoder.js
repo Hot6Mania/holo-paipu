@@ -16,7 +16,67 @@
   const RED_FIVE = { m: 51, p: 52, s: 53 };
   const WINDS_KO = ['동', '남', '서', '북'];
   const WINDS_JA = ['東', '南', '西', '北'];
+  const WINDS_EN = ['East', 'South', 'West', 'North'];
   const WINDS_MJAI = ['E', 'S', 'W', 'N'];
+  const OUTCOME_I18N = {
+    '流局': { ko: '유국', ja: '流局', en: 'Exhaustive Draw' },
+    '全員聴牌': { ko: '전원 텐파이', ja: '全員聴牌', en: 'All Tenpai' },
+    '全員不聴': { ko: '전원 노텐', ja: '全員不聴', en: 'All Noten' },
+    '流し満貫': { ko: '유국만관', ja: '流し満貫', en: 'Nagashi Mangan' },
+    '四風連打': { ko: '사풍연타', ja: '四風連打', en: 'Four Winds Abort' },
+    '九種九牌': { ko: '구종구패', ja: '九種九牌', en: 'Nine Terminals Abort' },
+    '四家立直': { ko: '사가리치', ja: '四家立直', en: 'Four Riichi Abort' },
+    '四槓散了': { ko: '사깡산료', ja: '四槓散了', en: 'Four Kans Abort' },
+    '三家和了': { ko: '삼가화료', ja: '三家和了', en: 'Triple Ron Abort' },
+    '不明': { ko: '알 수 없음', ja: '不明', en: 'Unknown' },
+  };
+  const TIER_I18N = {
+    '満貫': { ko: '만관', en: 'Mangan' },
+    '跳満': { ko: '하네만', en: 'Haneman' },
+    '倍満': { ko: '배만', en: 'Baiman' },
+    '三倍満': { ko: '삼배만', en: 'Sanbaiman' },
+    '役満': { ko: '역만', en: 'Yakuman' },
+  };
+
+  function makeError(code, message, params = null) {
+    const err = new Error(message);
+    err.code = code;
+    if (params) err.params = params;
+    return err;
+  }
+
+  function formatScoreDescForLang(scoreDesc, lang) {
+    const text = String(scoreDesc || '');
+    if (lang === 'ja' || !text) return text;
+
+    const formatPoints = raw => {
+      if (lang === 'ko') {
+        if (raw.endsWith('点∀')) return `${raw.slice(0, -2)}점 올`;
+        if (raw.endsWith('点')) return `${raw.slice(0, -1)}점`;
+        return raw;
+      }
+      if (raw.endsWith('点∀')) return `${raw.slice(0, -2)} all`;
+      if (raw.endsWith('点')) return raw.slice(0, -1);
+      return raw;
+    };
+
+    const fuHanMatch = text.match(/^(\d+)符(\d+)飜(.+)$/);
+    if (fuHanMatch) {
+      const [, fu, han, pts] = fuHanMatch;
+      return lang === 'ko'
+        ? `${fu}부 ${han}판 ${formatPoints(pts)}`
+        : `${fu} fu ${han} han ${formatPoints(pts)}`;
+    }
+
+    for (const [tierJa, labels] of Object.entries(TIER_I18N)) {
+      if (text.startsWith(tierJa)) {
+        const rest = text.slice(tierJa.length);
+        const tierText = labels[lang] || tierJa;
+        return rest ? `${tierText} ${formatPoints(rest)}` : tierText;
+      }
+    }
+    return formatPoints(text);
+  }
   const HONOR_MJAI = { 41: 'E', 42: 'S', 43: 'W', 44: 'N', 45: 'P', 46: 'F', 47: 'C' };
   const RED_MJAI = { 51: '5mr', 52: '5pr', 53: '5sr' };
   const ANON_NAMES = ['Aさん', 'Bさん', 'Cさん', 'Dさん'];
@@ -43,19 +103,22 @@
 
   function parsePaipuInput(text) {
     if (typeof text !== 'string') {
-      throw new Error('패보 ID를 입력해 주세요.');
+      throw makeError('EMPTY_INPUT', '패보 ID를 입력해 주세요.');
     }
     const cleaned = text.trim();
     if (!cleaned || cleaned.length > 4096) {
-      throw new Error('유효한 홀로마작 패보 ID를 입력해 주세요.');
+      throw makeError('INVALID_INPUT', '유효한 홀로마작 패보 ID를 입력해 주세요.');
     }
     const match = cleaned.match(UUID_RE);
     if (!match) {
-      throw new Error('홀로마작 패보 ID(예: 3f3e6b17-d8d9-4f14-b6d9-75e44a9eb55e@1)를 찾지 못했습니다.');
+      throw makeError(
+        'UUID_NOT_FOUND',
+        '홀로마작 패보 ID(예: 3f3e6b17-d8d9-4f14-b6d9-75e44a9eb55e@1)를 찾지 못했습니다.'
+      );
     }
     const endIdx = (match.index || 0) + match[0].length;
     if (match[2] === undefined && cleaned[endIdx] === '@') {
-      throw new Error('시점 좌석 번호(@seat)는 0~3 사이여야 합니다.');
+      throw makeError('INVALID_SEAT', '시점 좌석 번호(@seat)는 0~3 사이여야 합니다.');
     }
     const paipuId = match[1].toLowerCase();
     const lookSeat = match[2] !== undefined ? Number(match[2]) : null;
@@ -68,7 +131,7 @@
 
   function lz4DecompressBlock(src, uncompressedSize) {
     if (!Number.isInteger(uncompressedSize) || uncompressedSize < 0 || uncompressedSize > MAX_DECOMPRESSED) {
-      throw new Error(`LZ4 압축 해제 크기가 허용 범위를 초과했습니다: ${uncompressedSize}`);
+      throw makeError('DECODE_FAILED', `LZ4 압축 해제 크기가 허용 범위를 초과했습니다: ${uncompressedSize}`);
     }
     const out = new Uint8Array(uncompressedSize);
     let i = 0;
@@ -80,38 +143,38 @@
       let litLen = token >>> 4;
       if (litLen === 15) {
         while (true) {
-          if (i >= n) throw new Error('LZ4 리터럴 길이가 손상되었습니다.');
+          if (i >= n) throw makeError('DECODE_FAILED', 'LZ4 리터럴 길이가 손상되었습니다.');
           const extra = src[i++];
           litLen += extra;
           if (extra !== 255) break;
         }
       }
       if (i + litLen > n || o + litLen > uncompressedSize) {
-        throw new Error('LZ4 리터럴 데이터가 경계를 벗어났습니다.');
+        throw makeError('DECODE_FAILED', 'LZ4 리터럴 데이터가 경계를 벗어났습니다.');
       }
       out.set(src.subarray(i, i + litLen), o);
       i += litLen;
       o += litLen;
 
       if (i >= n) break;
-      if (i + 2 > n) throw new Error('LZ4 오프셋이 손상되었습니다.');
+      if (i + 2 > n) throw makeError('DECODE_FAILED', 'LZ4 오프셋이 손상되었습니다.');
       const offset = src[i] | (src[i + 1] << 8);
       i += 2;
       if (offset <= 0 || offset > o) {
-        throw new Error(`유효하지 않은 LZ4 오프셋입니다: ${offset}`);
+        throw makeError('DECODE_FAILED', `유효하지 않은 LZ4 오프셋입니다: ${offset}`);
       }
 
       let matchLen = (token & 0x0f) + 4;
       if ((token & 0x0f) === 15) {
         while (true) {
-          if (i >= n) throw new Error('LZ4 매치 길이가 손상되었습니다.');
+          if (i >= n) throw makeError('DECODE_FAILED', 'LZ4 매치 길이가 손상되었습니다.');
           const extra = src[i++];
           matchLen += extra;
           if (extra !== 255) break;
         }
       }
       if (o + matchLen > uncompressedSize) {
-        throw new Error('LZ4 매치 데이터가 출력 크기를 초과했습니다.');
+        throw makeError('DECODE_FAILED', 'LZ4 매치 데이터가 출력 크기를 초과했습니다.');
       }
       let start = o - offset;
       for (let k = 0; k < matchLen; k++) {
@@ -119,7 +182,7 @@
       }
     }
     if (o !== uncompressedSize) {
-      throw new Error(`LZ4 압축 해제 크기 불일치: 기대 ${uncompressedSize}B, 실제 ${o}B`);
+      throw makeError('DECODE_FAILED', `LZ4 압축 해제 크기 불일치: 기대 ${uncompressedSize}B, 실제 ${o}B`);
     }
     return out;
   }
@@ -132,8 +195,8 @@
     }
 
     read(depth = 0) {
-      if (depth > MAX_DEPTH) throw new Error('MessagePack 중첩 깊이가 너무 깊습니다.');
-      if (this.pos >= this.bytes.length) throw new Error('MessagePack 데이터가 잘렸습니다.');
+      if (depth > MAX_DEPTH) throw makeError('DECODE_FAILED', 'MessagePack 중첩 깊이가 너무 깊습니다.');
+      if (this.pos >= this.bytes.length) throw makeError('DECODE_FAILED', 'MessagePack 데이터가 잘렸습니다.');
       const b = this.bytes[this.pos++];
 
       if (b <= 0x7f) return b;
@@ -175,7 +238,7 @@
         case 0xde: return this._map(this._u16(), depth);
         case 0xdf: return this._map(this._u32(), depth);
         default:
-          throw new Error(`알 수 없는 MessagePack 태그: 0x${b.toString(16)}`);
+          throw makeError('DECODE_FAILED', `알 수 없는 MessagePack 태그: 0x${b.toString(16)}`);
       }
     }
 
@@ -234,7 +297,7 @@
         const inner = new MsgPackReader(payload);
         const lengths = inner.read(depth + 1);
         const total = lengths.reduce((a, b) => a + b, 0);
-        if (total > MAX_DECOMPRESSED) throw new Error('LZ4BlockArray 크기가 너무 큽니다.');
+        if (total > MAX_DECOMPRESSED) throw makeError('DECODE_FAILED', 'LZ4BlockArray 크기가 너무 큽니다.');
         const out = new Uint8Array(total);
         let offset = 0;
         for (const blen of lengths) {
@@ -251,10 +314,10 @@
 
   function decodeReplayBytes(buffer) {
     const bytes = buffer instanceof Uint8Array ? buffer : new Uint8Array(buffer);
-    if (!bytes.length) throw new Error('패보 데이터가 비어 있습니다.');
+    if (!bytes.length) throw makeError('EMPTY_REPLAY', '패보 데이터가 비어 있습니다.');
     const obj = new MsgPackReader(bytes).read();
     if (!Array.isArray(obj) || obj.length < 6) {
-      throw new Error('유효한 HoloMahjong ReplayRecordObject 형식이 아닙니다.');
+      throw makeError('INVALID_RECORD', '유효한 HoloMahjong ReplayRecordObject 형식이 아닙니다.');
     }
     return obj;
   }
@@ -262,12 +325,12 @@
   function tileStrToTenhou(tile) {
     const clean = String(tile).trim().replace(/[_*]+$/g, '');
     if (clean.length !== 2 || !(clean[0] in SUIT_BASE) || !/^\d$/.test(clean[1])) {
-      throw new Error(`알 수 없는 패 표기입니다: ${tile}`);
+      throw makeError('DECODE_FAILED', `알 수 없는 패 표기입니다: ${tile}`);
     }
     const suit = clean[0];
     const num = Number(clean[1]);
     if (num === 0) {
-      if (!(suit in RED_FIVE)) throw new Error(`자패에는 적도라가 없습니다: ${tile}`);
+      if (!(suit in RED_FIVE)) throw makeError('DECODE_FAILED', `자패에는 적도라가 없습니다: ${tile}`);
       return RED_FIVE[suit];
     }
     return SUIT_BASE[suit] + num;
@@ -280,7 +343,7 @@
     for (const ch of main) {
       if (ch in SUIT_BASE) suit = ch;
       else if (ch >= '0' && ch <= '9') {
-        if (!suit) throw new Error(`배패 문자열 오류: ${shoupai}`);
+        if (!suit) throw makeError('DECODE_FAILED', `배패 문자열 오류: ${shoupai}`);
         tiles.push(tileStrToTenhou(suit + ch));
       }
     }
@@ -289,7 +352,7 @@
 
   function parseMeldDigits(meld) {
     const m = String(meld).trim();
-    if (m.length < 4 || !(m[0] in SUIT_BASE)) throw new Error(`알 수 없는 면자 표기입니다: ${meld}`);
+    if (m.length < 4 || !(m[0] in SUIT_BASE)) throw makeError('DECODE_FAILED', `알 수 없는 면자 표기입니다: ${meld}`);
     const suit = m[0];
     const body = m.slice(1);
     let dirChar = null;
@@ -305,13 +368,13 @@
     if (dirChar === null) return { left: toTiles(body), dirChar: null, calledIdx: null, right: [] };
     const left = toTiles(body.slice(0, dirPos));
     const right = toTiles(body.slice(dirPos + 1));
-    if (!left.length) throw new Error(`호출 패가 없는 면자입니다: ${meld}`);
+    if (!left.length) throw makeError('DECODE_FAILED', `호출 패가 없는 면자입니다: ${meld}`);
     return { left, dirChar, calledIdx: left.length - 1, right };
   }
 
   function encodeFulouToTenhou(meld) {
     const { left, dirChar, calledIdx, right } = parseMeldDigits(meld);
-    if (dirChar === null || calledIdx === null) throw new Error(`부로 방향 기호 누락: ${meld}`);
+    if (dirChar === null || calledIdx === null) throw makeError('DECODE_FAILED', `부로 방향 기호 누락: ${meld}`);
     const called = left[calledIdx];
     const others = left.slice(0, calledIdx).concat(right);
     const all = [called, ...others];
@@ -330,17 +393,17 @@
       if (dirChar === '=') return { encoded: `${others[0]}m${called}${others[1]}${others[2]}`, isDaiminkan: true };
       return { encoded: `${others[0]}${others[1]}${others[2]}m${called}`, isDaiminkan: true };
     }
-    throw new Error(`지원하지 않는 부로 패 개수입니다: ${meld}`);
+    throw makeError('DECODE_FAILED', `지원하지 않는 부로 패 개수입니다: ${meld}`);
   }
 
   function encodeGangToTenhou(meld) {
     const { left, dirChar, calledIdx, right } = parseMeldDigits(meld);
     if (dirChar === null) {
-      if (left.length !== 4) throw new Error(`안깡 패 개수 오류: ${meld}`);
+      if (left.length !== 4) throw makeError('DECODE_FAILED', `안깡 패 개수 오류: ${meld}`);
       return `${left[0]}${left[1]}${left[2]}a${left[3]}`;
     }
     if (left.length !== 3 || right.length !== 1 || calledIdx === null) {
-      throw new Error(`가깡 형식 오류: ${meld}`);
+      throw makeError('DECODE_FAILED', `가깡 형식 오류: ${meld}`);
     }
     const called = left[calledIdx];
     const [o1, o2] = left;
@@ -395,14 +458,18 @@
 
   function convertReplayToTenhou(record, paipuId = null) {
     if (!Array.isArray(record) || record.length < 6) {
-      throw new Error('ReplayRecordObject 형식이 올바르지 않습니다.');
+      throw makeError('INVALID_RECORD', 'ReplayRecordObject 형식이 올바르지 않습니다.');
     }
 
     const gameInfo = record[3];
     const ruleArr = Array.isArray(gameInfo) && Array.isArray(gameInfo[1]) ? gameInfo[1] : null;
     const playerCount = ruleArr ? Number(ruleArr[1] || 4) : 4;
     if (playerCount !== 4) {
-      throw new Error(`Tenhou/6 및 NAGA 변환은 4인 마작만 지원합니다 (현재 ${playerCount}인 마작).`);
+      throw makeError(
+        'UNSUPPORTED_PLAYER_COUNT',
+        `Tenhou/6 및 NAGA 변환은 4인 마작만 지원합니다 (현재 ${playerCount}인 마작).`,
+        { count: playerCount }
+      );
     }
 
     const bakazu = ruleArr ? Number(ruleArr[14] || 2) : 2;
@@ -433,7 +500,11 @@
       });
     }
     if (bySeat.size !== 4) {
-      throw new Error(`4인 마작 플레이어 정보가 부족합니다 (${bySeat.size}명).`);
+      throw makeError(
+        'INVALID_PLAYER_INFO',
+        `4인 마작 플레이어 정보가 부족합니다 (${bySeat.size}명).`,
+        { count: bySeat.size }
+      );
     }
     const basePlayers = [0, 1, 2, 3].map(s => bySeat.get(s));
 
@@ -468,7 +539,7 @@
         current.push([tag, body]);
       }
     }
-    if (!roundsRaw.length) throw new Error('패보에서 국(Qipai) 데이터를 찾지 못했습니다.');
+    if (!roundsRaw.length) throw makeError('NO_ROUNDS', '패보에서 국(Qipai) 데이터를 찾지 못했습니다.');
 
     const logs = roundsRaw.map(events => {
       const qipai = events[0][1];
@@ -627,10 +698,12 @@
       const kyoku = (roundNo % 4) + 1;
       const labelKo = `${WINDS_KO[windIdx]}${kyoku}국`;
       const labelJa = `${WINDS_JA[windIdx]}${kyoku}局`;
+      const labelEn = `${WINDS_EN[windIdx]} ${kyoku}`;
+      const label = lang === 'ko' ? labelKo : lang === 'en' ? labelEn : labelJa;
       const outcome = r[16] || ['不明'];
       const kind = String(outcome[0] || '不明');
       const deltas = [0, 0, 0, 0];
-      let summary = kind;
+      let summary = (OUTCOME_I18N[kind] && OUTCOME_I18N[kind][lang]) || kind;
 
       if (kind === '和了') {
         const parts = [];
@@ -647,7 +720,8 @@
             const way = w === payer
               ? (lang === 'ja' ? 'ツモ' : lang === 'en' ? 'Tsumo' : '쯔모')
               : (lang === 'ja' ? 'ロン' : lang === 'en' ? 'Ron' : '론');
-            parts.push(`${wName} ${way} ${dt[3]}`);
+            const scoreLabel = formatScoreDescForLang(dt[3], lang);
+            parts.push(`${wName} ${way} ${scoreLabel}`);
           }
         }
         summary = parts.join(' / ');
@@ -660,8 +734,10 @@
         roundNo,
         honba,
         riichiSticks,
+        label,
         labelKo,
         labelJa,
+        labelEn,
         outcome: kind,
         scoreSummary: summary,
         deltas,
