@@ -5,6 +5,7 @@ from __future__ import annotations
 import copy
 from dataclasses import dataclass
 import json
+import re
 from typing import Any
 from urllib.parse import quote
 
@@ -15,6 +16,7 @@ NAGA_MAX_BATCH_ROUNDS = 30
 _WINDS_KO = ("동", "남", "서", "북")
 _WINDS_JA = ("東", "南", "西", "北")
 _ANONYMOUS_NAMES = ["Aさん", "Bさん", "Cさん", "Dさん"]
+_NAGA_DOUBLE_WIND_RE = re.compile(r"^(?:ダブ|ダブル|連風牌?)\s*([東南西北])(?:\(\d+飜\))?$")
 
 
 @dataclass(frozen=True)
@@ -75,16 +77,28 @@ def _rewrite_round_for_naga(round_entry: list[Any]) -> list[Any]:
             continue
         winner = details[0] if (len(details) > 0 and isinstance(details[0], int) and 0 <= details[0] <= 3) else 0
         seat = _WINDS_JA[(winner - dealer + 4) % 4]
-        for j in range(4, len(details)):
-            if not isinstance(details[j], str):
+        new_details: list[Any] = list(details[:4])
+        for entry in details[4:]:
+            if not isinstance(entry, str):
+                new_details.append(entry)
                 continue
-            details[j] = (
-                details[j]
+            trimmed = entry.strip()
+            dw_match = _NAGA_DOUBLE_WIND_RE.match(trimmed)
+            if dw_match:
+                wind = dw_match.group(1)
+                new_details.extend([f"場風 {wind}(1飜)", f"自風 {wind}(1飜)"])
+                continue
+            if trimmed in ("連風牌(2飜)", "連風牌"):
+                new_details.extend([f"場風 {prevalent}(1飜)", f"自風 {seat}(1飜)"])
+                continue
+            new_details.append(
+                entry
                 .replace("役牌:場風牌(1飜)", f"場風 {prevalent}(1飜)")
                 .replace("役牌:自風牌(1飜)", f"自風 {seat}(1飜)")
                 .replace("ダブル立直(2飜)", "両立直(2飜)")
                 .replace("数え役満", "役満")
             )
+        outcome[i + 1] = new_details
     return r
 
 

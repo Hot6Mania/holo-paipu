@@ -113,6 +113,95 @@ assert.equal(roundsEn[0].scoreSummary, 'P0 Ron 40 fu 2 han 3900');
 assert.equal(roundsEn[1].label, 'South 1');
 assert.equal(roundsEn[1].scoreSummary, 'Exhaustive Draw');
 
+// 1.65. Double-wind (ダブ東/ダブ南/ダブ西/ダブ北) expansion to Tenhou/NAGA format
+{
+  const makeRecordWithYaku = (zhuangfeng, winnerMf, hupai) => {
+    const players = [0, 1, 2, 3].map(s => [0, [s, `UID${s}`, [`UID${s}`, `P${s}`], false, false]]);
+    const rule = Array(54).fill(null);
+    rule[1] = 4;
+    rule[14] = 2;
+    rule[35] = [1, 1, 1];
+    rule[51] = true;
+    return [
+      ['1.0'],
+      ['11111111-2222-3333-4444-555555555555', '2026-11-29T12:00:00Z', '2026-11-29T12:00:05Z'],
+      [players],
+      [13, rule],
+      [['25000', '25000', '25000', '25000'], ['0', '0', '0', '0'], [1, 2, 3, 4]],
+      {
+        recordbeginindex: 0,
+        messagelogs: [
+          [
+            2,
+            {
+              zhuangfeng,
+              jushu: 0,
+              changbang: 0,
+              lizhibang: [0, 0, 0, 0, 0],
+              defen: ['25000', '25000', '25000', '25000'],
+              baopai: 'm1',
+              shoupai: [
+                'm123p456s789z1122',
+                'm112233p445566s7',
+                'm456p789s123z3344',
+                'm789p123s456z5566',
+              ],
+            },
+          ],
+          [
+            9,
+            {
+              hules: [
+                {
+                  l: winnerMf,
+                  fangzhongjia: (winnerMf + 1) % 4,
+                  fu: 30,
+                  fanshu: 4,
+                  manguantype: 0,
+                  damanguan: null,
+                  defen: '7700',
+                  baopai: ['m1'],
+                  fubaopai: [],
+                  hupai,
+                  fenpei: ['0', '0', '0', '0'],
+                },
+              ],
+            },
+          ],
+        ],
+      },
+    ];
+  };
+
+  for (const [zf, mf, rawName, wind] of [
+    [0, 0, 'ダブ東', '東'],
+    [1, 1, 'ダブ南', '南'],
+    [2, 2, 'ダブ西', '西'],
+    [3, 3, 'ダブ北', '北'],
+    [1, 1, 'ダブル南', '南'],
+  ]) {
+    const rec = makeRecordWithYaku(zf, mf, [
+      { name: rawName, fanshu: '2', baojia: null },
+      { name: 'ダブル立直', fanshu: '2', baojia: null },
+    ]);
+    const { tenhou } = HoloPaipu.convertReplayToTenhou(rec);
+    assert.deepEqual(tenhou.log[0][16][2].slice(4), [
+      `場風 ${wind}(1飜)`,
+      `自風 ${wind}(1飜)`,
+      '両立直(2飜)',
+    ]);
+  }
+
+  // Also verify buildNagaUrl rewrites legacy/raw double-wind yaku strings without mutating input
+  const rawRound = JSON.parse(JSON.stringify(synthTenhou.log[0]));
+  rawRound[0] = [4, 0, 0];
+  rawRound[16] = ['和了', [-2000, 2000, 0, 0], [1, 0, 1, '30符2飜2000点', 'ダブ南(2飜)', 'ドラ(1飜)']];
+  const nagaUrl = HoloPaipu.buildNagaUrl(synthTenhou, rawRound, false);
+  const decodedSingle = JSON.parse(decodeURIComponent(nagaUrl.slice(HoloPaipu.TENHOU_EDITOR.length)));
+  assert.deepEqual(decodedSingle.log[0][16][2].slice(4), ['場風 南(1飜)', '自風 南(1飜)', 'ドラ(1飜)']);
+  assert.deepEqual(rawRound[16][2].slice(4), ['ダブ南(2飜)', 'ドラ(1飜)']);
+}
+
 // 1.7. MessagePack decoder security hardening tests (prototype pollution & bounds)
 {
   // Build msgpack array(6) where index 5 is map(2): { "__proto__": { "polluted": 1 }, "safe": 42 }

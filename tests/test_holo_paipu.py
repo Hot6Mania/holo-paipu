@@ -215,6 +215,78 @@ class TestConverterAndNaga(unittest.TestCase):
         self.assertIn("A%E3%81%95%E3%82%93", rounds[0].anonymous_url)
         self.assertEqual(format_naga_urls(rounds, anonymous=True), rounds[0].anonymous_url)
 
+    def test_double_wind_yaku_split_to_tenhou_format(self) -> None:
+        cases = [
+            (0, 0, "ダブ東", "東"),
+            (1, 1, "ダブ南", "南"),
+            (2, 2, "ダブ西", "西"),
+            (3, 3, "ダブ北", "北"),
+            (1, 1, "ダブル南", "南"),
+        ]
+        for zhuangfeng, winner_mf, raw_name, wind in cases:
+            events = [
+                [
+                    2,
+                    {
+                        "zhuangfeng": zhuangfeng,
+                        "jushu": 0,
+                        "changbang": 0,
+                        "lizhibang": [0, 0, 0, 0, 0],
+                        "defen": ["25000", "25000", "25000", "25000"],
+                        "baopai": "m1",
+                        "shoupai": [
+                            "m123p456s789z1122",
+                            "m112233p445566s7",
+                            "m456p789s123z3344",
+                            "m789p123s456z5566",
+                        ],
+                    },
+                ],
+                [
+                    9,
+                    {
+                        "hules": [
+                            {
+                                "l": winner_mf,
+                                "fangzhongjia": (winner_mf + 1) % 4,
+                                "fu": 30,
+                                "fanshu": 4,
+                                "manguantype": 0,
+                                "damanguan": None,
+                                "defen": "7700",
+                                "baopai": ["m1"],
+                                "fubaopai": [],
+                                "hupai": [
+                                    {"name": raw_name, "fanshu": "2", "baojia": None},
+                                    {"name": "ダブル立直", "fanshu": "2", "baojia": None},
+                                ],
+                                "fenpei": ["0", "0", "0", "0"],
+                            }
+                        ]
+                    },
+                ],
+            ]
+            tenhou = convert_replay_to_tenhou(_make_minimal_record(round_events=events))
+            detail = tenhou["log"][0][16][2]
+            self.assertEqual(
+                detail[4:],
+                [f"場風 {wind}(1飜)", f"自風 {wind}(1飜)", "両立直(2飜)"],
+            )
+
+        # Also verify build_naga_rounds rewrites legacy/raw double-wind yaku strings in Tenhou JSON.
+        raw_tenhou = convert_replay_to_tenhou(_make_minimal_record())
+        raw_tenhou["log"][0][0] = [4, 0, 0]  # South 1
+        raw_tenhou["log"][0][16] = [
+            "和了",
+            [-2000, 2000, 0, 0],
+            [1, 0, 1, "30符2飜2000点", "ダブ南(2飜)", "ドラ(1飜)"],
+        ]
+        naga_rounds = build_naga_rounds(raw_tenhou)
+        naga_detail = naga_rounds[0].round_json["log"][0][16][2]
+        self.assertEqual(naga_detail[4:], ["場風 南(1飜)", "自風 南(1飜)", "ドラ(1飜)"])
+        # Input must not be mutated
+        self.assertEqual(raw_tenhou["log"][0][16][2][4:], ["ダブ南(2飜)", "ドラ(1飜)"])
+
     def test_sanma_rejected(self) -> None:
         rec = _make_minimal_record(player_count=3)
         with self.assertRaises(ConversionError):

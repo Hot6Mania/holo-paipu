@@ -92,14 +92,31 @@
   const YAKU_MAP = {
     '三元牌 白': '役牌 白',
     '三元牌 發': '役牌 發',
+    '三元牌 発': '役牌 發',
     '三元牌 中': '役牌 中',
+    '翻牌 白': '役牌 白',
+    '翻牌 發': '役牌 發',
+    '翻牌 発': '役牌 發',
+    '翻牌 中': '役牌 中',
     'ダブル立直': '両立直',
     '役牌:白': '役牌 白',
     '役牌:發': '役牌 發',
+    '役牌:発': '役牌 發',
     '役牌:中': '役牌 中',
+    '役牌 発': '役牌 發',
+    '場風東': '場風 東',
+    '場風南': '場風 南',
+    '場風西': '場風 西',
+    '場風北': '場風 北',
+    '自風東': '自風 東',
+    '自風南': '自風 南',
+    '自風西': '自風 西',
+    '自風北': '自風 北',
     '数え役満': '役満',
     '国士無双十三面': '国士無双十三面待ち',
   };
+  const DOUBLE_WIND_RE = /^(?:ダブ|ダブル|連風牌?)\s*([東南西北])$/;
+  const NAGA_DOUBLE_WIND_RE = /^(?:ダブ|ダブル|連風牌?)\s*([東南西北])(?:\(\d+飜\))?$/;
   const utf8Decoder = new TextDecoder('utf-8');
 
   function parsePaipuInput(text) {
@@ -445,12 +462,24 @@
 
   function formatYaku(item, prevalent, seatWind) {
     const rawName = String(item.name || '').trim();
+    const doubleWind = rawName.match(DOUBLE_WIND_RE);
+    if (doubleWind) {
+      const wind = doubleWind[1];
+      return [`場風 ${wind}(1飜)`, `自風 ${wind}(1飜)`];
+    }
+    if (rawName === '連風牌') {
+      return [`場風 ${prevalent}(1飜)`, `自風 ${seatWind}(1飜)`];
+    }
+
     let name = YAKU_MAP[rawName] || rawName;
     name = name.replace('役牌:場風牌', `場風 ${prevalent}`).replace('役牌:自風牌', `自風 ${seatWind}`);
+    if (name === '場風牌') name = `場風 ${prevalent}`;
+    else if (name === '自風牌') name = `自風 ${seatWind}`;
+
     const fs = item.fanshu == null ? '' : String(item.fanshu).trim();
-    if (fs.startsWith('*')) return `${name}(役満)`;
-    if (/^\d+$/.test(fs)) return `${name}(${Number(fs)}飜)`;
-    return name;
+    if (fs.startsWith('*')) return [`${name}(役満)`];
+    if (/^\d+$/.test(fs)) return [`${name}(${Number(fs)}飜)`];
+    return [name];
   }
 
   function formatScoreDesc(hule, isTsumo, isDealer, honba, fenpeiMf) {
@@ -645,7 +674,9 @@
             const deltas = unrotate(fenpeiMf);
             const scoreDesc = formatScoreDesc(h, isTsumo, winnerMf === 0, cb, fenpeiMf);
             const seatWind = WINDS_JA[winnerMf % 4];
-            const yakuList = (h.hupai || []).map(y => formatYaku(y, prevalent, seatWind));
+            const yakuList = (h.hupai || [])
+              .filter(y => y && typeof y === 'object')
+              .flatMap(y => formatYaku(y, prevalent, seatWind));
             res.push(deltas, [winnerSeat, payerSeat, liableSeat, scoreDesc, ...yakuList]);
           }
           outcome = res;
@@ -705,6 +736,50 @@
     return String(s).replace(/[!#<>"%&$*]/g, ch => String.fromCharCode(ch.charCodeAt(0) + 0xFEE0));
   }
 
+  function rewriteRoundForNaga(roundEntry) {
+    const r = JSON.parse(JSON.stringify(roundEntry));
+    const outcome = r[16];
+    if (!Array.isArray(outcome) || outcome[0] !== '和了') return r;
+
+    const prevalent = WINDS_JA[Math.floor(Number(r[0][0]) / 4) % 4];
+    const dealer = Number(r[0][0]) % 4;
+
+    for (let i = 1; i + 1 < outcome.length; i += 2) {
+      const changes = outcome[i];
+      const details = outcome[i + 1];
+      if (!Array.isArray(changes) || !Array.isArray(details)) continue;
+      const winner = Number.isInteger(details[0]) && details[0] >= 0 && details[0] <= 3 ? details[0] : 0;
+      const seat = WINDS_JA[(winner - dealer + 4) % 4];
+      const nextDetails = details.slice(0, 4);
+      for (let j = 4; j < details.length; j++) {
+        const entry = details[j];
+        if (typeof entry !== 'string') {
+          nextDetails.push(entry);
+          continue;
+        }
+        const trimmed = entry.trim();
+        const dw = trimmed.match(NAGA_DOUBLE_WIND_RE);
+        if (dw) {
+          nextDetails.push(`場風 ${dw[1]}(1飜)`, `自風 ${dw[1]}(1飜)`);
+          continue;
+        }
+        if (trimmed === '連風牌(2飜)' || trimmed === '連風牌') {
+          nextDetails.push(`場風 ${prevalent}(1飜)`, `自風 ${seat}(1飜)`);
+          continue;
+        }
+        nextDetails.push(
+          entry
+            .replace('役牌:場風牌(1飜)', `場風 ${prevalent}(1飜)`)
+            .replace('役牌:自風牌(1飜)', `自風 ${seat}(1飜)`)
+            .replace('ダブル立直(2飜)', '両立直(2飜)')
+            .replace('数え役満', '役満')
+        );
+      }
+      outcome[i + 1] = nextDetails;
+    }
+    return r;
+  }
+
   function buildNagaUrl(tenhou, roundEntry, anonymous = false) {
     const names = anonymous
       ? [...ANON_NAMES]
@@ -713,7 +788,7 @@
       title: tenhou.title || ['四人南喰赤', ''],
       name: names,
       rule: tenhou.rule || { disp: '四南喰赤', aka: 1, aka51: 1, aka52: 1, aka53: 1 },
-      log: [roundEntry],
+      log: [rewriteRoundForNaga(roundEntry)],
     };
     return TENHOU_EDITOR + encodeURIComponent(JSON.stringify(single));
   }

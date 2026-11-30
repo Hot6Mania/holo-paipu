@@ -30,14 +30,31 @@ _PINGJU_LABEL = {
 _YAKU_NAME_MAP = {
     "三元牌 白": "役牌 白",
     "三元牌 發": "役牌 發",
+    "三元牌 発": "役牌 發",
     "三元牌 中": "役牌 中",
+    "翻牌 白": "役牌 白",
+    "翻牌 發": "役牌 發",
+    "翻牌 発": "役牌 發",
+    "翻牌 中": "役牌 中",
     "ダブル立直": "両立直",
     "役牌:白": "役牌 白",
     "役牌:發": "役牌 發",
+    "役牌:発": "役牌 發",
     "役牌:中": "役牌 中",
+    "役牌 発": "役牌 發",
+    "場風東": "場風 東",
+    "場風南": "場風 南",
+    "場風西": "場風 西",
+    "場風北": "場風 北",
+    "自風東": "自風 東",
+    "自風南": "自風 南",
+    "自風西": "自風 西",
+    "自風北": "自風 北",
     "数え役満": "役満",
     "国士無双十三面": "国士無双十三面待ち",
 }
+
+_DOUBLE_WIND_RE = re.compile(r"^(?:ダブ|ダブル|連風牌?)\s*([東南西北])$")
 
 
 class ConversionError(ValueError):
@@ -183,18 +200,31 @@ def encode_gang_to_tenhou(meld: str) -> str:
     return f"{o1}{o2}k{added}{called}"
 
 
-def _format_yaku(yaku_item: dict[str, Any], prevalent: str, seat_wind: str) -> str:
+def _format_yaku(yaku_item: dict[str, Any], prevalent: str, seat_wind: str) -> list[str]:
     raw_name = str(yaku_item.get("name") or "").strip()
+
+    # Tenhou/6 & NAGA represent double wind (ダブ東/ダブ南/ダブ西/ダブ北) as two separate 1-han yaku.
+    double_wind = _DOUBLE_WIND_RE.match(raw_name)
+    if double_wind:
+        wind = double_wind.group(1)
+        return [f"場風 {wind}(1飜)", f"自風 {wind}(1飜)"]
+    if raw_name == "連風牌":
+        return [f"場風 {prevalent}(1飜)", f"自風 {seat_wind}(1飜)"]
+
     name = _YAKU_NAME_MAP.get(raw_name, raw_name)
     name = name.replace("役牌:場風牌", f"場風 {prevalent}").replace("役牌:自風牌", f"自風 {seat_wind}")
+    if name == "場風牌":
+        name = f"場風 {prevalent}"
+    elif name == "自風牌":
+        name = f"自風 {seat_wind}"
 
     fanshu_raw = yaku_item.get("fanshu")
     fanshu_str = "" if fanshu_raw is None else str(fanshu_raw).strip()
     if fanshu_str.startswith("*"):
-        return f"{name}(役満)"
+        return [f"{name}(役満)"]
     if fanshu_str.isdigit():
-        return f"{name}({int(fanshu_str)}飜)"
-    return name
+        return [f"{name}({int(fanshu_str)}飜)"]
+    return [name]
 
 
 def _format_score_desc(
@@ -493,11 +523,10 @@ def convert_replay_to_tenhou(
                         fenpei_menfeng=fenpei_mf,
                     )
                     seat_wind = _WINDS_JA[winner_mf % 4]
-                    yaku_list = [
-                        _format_yaku(y, prevalent, seat_wind)
-                        for y in (h.get("hupai") or [])
-                        if isinstance(y, dict)
-                    ]
+                    yaku_list: list[str] = []
+                    for y in h.get("hupai") or []:
+                        if isinstance(y, dict):
+                            yaku_list.extend(_format_yaku(y, prevalent, seat_wind))
 
                     result_block.append(deltas)
                     result_block.append([winner_seat, payer_seat, liable_seat, score_desc, *yaku_list])
