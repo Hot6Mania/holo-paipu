@@ -64,6 +64,26 @@ python3 server.py
 npx wrangler deploy
 ```
 
+### 4) 커스텀 도메인 연결 (`holo-paipu.cnabe.stream`)
+
+`cnabe.stream` 도메인이 이미 Cloudflare DNS로 관리되고 있으므로 Cloudflare 대시보드에서 클릭 몇 번으로 HTTPS 인증서까지 자동 연결됩니다.
+
+* **Cloudflare Pages로 배포 중인 경우 (현재 `holo-paipu.pages.dev`)**:
+  1. Cloudflare Dashboard → **Workers & Pages** → **`holo-paipu`** → **Custom domains** 탭 → **Set up a custom domain**
+  2. `holo-paipu.cnabe.stream` 입력 → **Continue** → **Activate domain**
+     * Cloudflare가 `cnabe.stream` DNS에 프록시 `CNAME` 레코드(`holo-paipu` → `holo-paipu.pages.dev`)와 TLS 인증서를 자동 발급합니다.
+  3. `cnabe.stream` 도메인 설정 → **SSL/TLS** → **Overview**에서 **Full (strict)**, **Edge Certificates**에서 **Always Use HTTPS**가 **On**인지 확인합니다.
+* **Cloudflare Workers(`npx wrangler deploy`)로 전환하는 경우**:
+  * 기존 Pages의 `holo-paipu.cnabe.stream` 바인딩을 해제한 뒤 `wrangler.toml`의 `routes` 주석을 해제하고 `npx wrangler deploy`를 실행합니다.
+
+---
+
+## 보안 구조 및 운영 안내
+
+* **클라이언트 완결 처리**: 모든 `.rec` 디코딩·변환은 브라우저 내부에서 실행되며 계정 정보·쿠키·외부 트래커를 사용하지 않습니다.
+* **보안 응답 헤더**: `public/_headers`, `functions/api/rec.js`, `worker.js`, `api/rec.js`, `server.py` 전 구간에 엄격한 `Content-Security-Policy`, `Strict-Transport-Security`, `X-Frame-Options: DENY`, `X-Content-Type-Options: nosniff`, `Referrer-Policy: no-referrer`, `Permissions-Policy`, `Cross-Origin-Opener-Policy`, `Cross-Origin-Resource-Policy`를 적용합니다.
+* **공용 도메인 오탐·오타 주의**: `*.pages.dev` / `*.workers.dev` 공용 도메인은 끝 글자 오타(`.pages.de` 등 무관한 외부 도메인 연결)나 백신/브라우저의 공용 도메인 오탐 위험이 있으므로, 외부 공유 시 커스텀 도메인(`https://holo-paipu.cnabe.stream`) 사용을 권장합니다.
+
 ---
 
 ## 패보 포맷 · API 명세 참고
@@ -81,4 +101,6 @@ npx wrangler deploy
 ```bash
 python3 -m unittest discover -s tests -v
 node tests/test_decoder_js.mjs
+node tests/test_i18n.mjs
+node tests/test_security.mjs
 ```

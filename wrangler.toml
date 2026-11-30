@@ -5,3 +5,9 @@ compatibility_date = "2026-11-01"
 [assets]
 directory = "./public"
 binding = "ASSETS"
+
+# Cloudflare Workers로 직접 배포 시 커스텀 도메인을 코드로 바인딩하려면 아래 주석을 해제하세요.
+# (Cloudflare Pages 프로젝트에서 Custom domains로 연결한 경우에는 중복 충돌 방지를 위해 주석 유지)
+# routes = [
+#   { pattern = "holo-paipu.cnabe.stream", custom_domain = true }
+# ]

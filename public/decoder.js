@@ -11,6 +11,7 @@
   const GOKUJAN_REVIEW_URL = 'https://gokujan.com/';
   const MIAI_REVIEW_URL = 'https://riichi.miai.moe/';
   const MAX_DECOMPRESSED = 32 * 1024 * 1024;
+  const MAX_COLLECTION_ITEMS = 2_000_000;
   const MAX_DEPTH = 64;
   const SUIT_BASE = { m: 10, p: 20, s: 30, z: 40 };
   const RED_FIVE = { m: 51, p: 52, s: 53 };
@@ -215,8 +216,8 @@
         case 0xc7: return this._ext(this._u8(), depth);
         case 0xc8: return this._ext(this._u16(), depth);
         case 0xc9: return this._ext(this._u32(), depth);
-        case 0xca: { const v = this.view.getFloat32(this.pos, false); this.pos += 4; return v; }
-        case 0xcb: { const v = this.view.getFloat64(this.pos, false); this.pos += 8; return v; }
+        case 0xca: { this._ensure(4); const v = this.view.getFloat32(this.pos, false); this.pos += 4; return v; }
+        case 0xcb: { this._ensure(8); const v = this.view.getFloat64(this.pos, false); this.pos += 8; return v; }
         case 0xcc: return this._u8();
         case 0xcd: return this._u16();
         case 0xce: return this._u32();
@@ -242,49 +243,67 @@
       }
     }
 
-    _u8() { const v = this.view.getUint8(this.pos); this.pos += 1; return v; }
-    _u16() { const v = this.view.getUint16(this.pos, false); this.pos += 2; return v; }
-    _u32() { const v = this.view.getUint32(this.pos, false); this.pos += 4; return v; }
-    _i8() { const v = this.view.getInt8(this.pos); this.pos += 1; return v; }
-    _i16() { const v = this.view.getInt16(this.pos, false); this.pos += 2; return v; }
-    _i32() { const v = this.view.getInt32(this.pos, false); this.pos += 4; return v; }
+    _ensure(len) {
+      if (!Number.isInteger(len) || len < 0 || this.pos + len > this.bytes.length) {
+        throw makeError('DECODE_FAILED', 'MessagePack 데이터가 잘렸습니다.');
+      }
+    }
+    _u8() { this._ensure(1); const v = this.view.getUint8(this.pos); this.pos += 1; return v; }
+    _u16() { this._ensure(2); const v = this.view.getUint16(this.pos, false); this.pos += 2; return v; }
+    _u32() { this._ensure(4); const v = this.view.getUint32(this.pos, false); this.pos += 4; return v; }
+    _i8() { this._ensure(1); const v = this.view.getInt8(this.pos); this.pos += 1; return v; }
+    _i16() { this._ensure(2); const v = this.view.getInt16(this.pos, false); this.pos += 2; return v; }
+    _i32() { this._ensure(4); const v = this.view.getInt32(this.pos, false); this.pos += 4; return v; }
     _u64() {
+      this._ensure(8);
       const hi = this.view.getUint32(this.pos, false);
       const lo = this.view.getUint32(this.pos + 4, false);
       this.pos += 8;
       return hi * 4294967296 + lo;
     }
     _i64() {
+      this._ensure(8);
       const hi = this.view.getInt32(this.pos, false);
       const lo = this.view.getUint32(this.pos + 4, false);
       this.pos += 8;
       return hi * 4294967296 + lo;
     }
     _str(len) {
+      this._ensure(len);
       const sub = this.bytes.subarray(this.pos, this.pos + len);
       this.pos += len;
       return utf8Decoder.decode(sub);
     }
     _bin(len) {
+      this._ensure(len);
       const sub = this.bytes.subarray(this.pos, this.pos + len);
       this.pos += len;
       return sub;
     }
     _arr(len, depth) {
+      if (len > MAX_COLLECTION_ITEMS) {
+        throw makeError('DECODE_FAILED', `MessagePack 배열 크기가 허용 한도를 초과했습니다: ${len}`);
+      }
       const arr = new Array(len);
       for (let i = 0; i < len; i++) arr[i] = this.read(depth + 1);
       return arr;
     }
     _map(len, depth) {
-      const obj = {};
+      if (len > MAX_COLLECTION_ITEMS) {
+        throw makeError('DECODE_FAILED', `MessagePack 맵 크기가 허용 한도를 초과했습니다: ${len}`);
+      }
+      const obj = Object.create(null);
       for (let i = 0; i < len; i++) {
         const k = this.read(depth + 1);
-        obj[k] = this.read(depth + 1);
+        const v = this.read(depth + 1);
+        if (k === '__proto__' || k === 'constructor' || k === 'prototype') continue;
+        obj[k] = v;
       }
       return obj;
     }
     _ext(len, depth) {
       const code = this._i8();
+      this._ensure(len);
       const payload = this.bytes.subarray(this.pos, this.pos + len);
       this.pos += len;
       if (code === 99) {
@@ -296,12 +315,23 @@
       if (code === 98) {
         const inner = new MsgPackReader(payload);
         const lengths = inner.read(depth + 1);
-        const total = lengths.reduce((a, b) => a + b, 0);
-        if (total > MAX_DECOMPRESSED) throw makeError('DECODE_FAILED', 'LZ4BlockArray 크기가 너무 큽니다.');
+        if (!Array.isArray(lengths) || lengths.length > MAX_COLLECTION_ITEMS) {
+          throw makeError('DECODE_FAILED', 'LZ4BlockArray 길이 헤더가 손상되었습니다.');
+        }
+        let total = 0;
+        for (const blen of lengths) {
+          if (!Number.isInteger(blen) || blen < 0 || total + blen > MAX_DECOMPRESSED) {
+            throw makeError('DECODE_FAILED', 'LZ4BlockArray 크기가 너무 큽니다.');
+          }
+          total += blen;
+        }
         const out = new Uint8Array(total);
         let offset = 0;
         for (const blen of lengths) {
           const block = inner.read(depth + 1);
+          if (!(block instanceof Uint8Array)) {
+            throw makeError('DECODE_FAILED', 'LZ4BlockArray 블록 형식이 손상되었습니다.');
+          }
           const part = lz4DecompressBlock(block, blen);
           out.set(part, offset);
           offset += blen;

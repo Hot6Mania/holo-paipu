@@ -6,6 +6,14 @@
   const GOKUJAN_URL = 'https://gokujan.com/';
   const MIAI_URL = 'https://riichi.miai.moe/';
   const MJAI_REVIEWER_REPO = 'https://github.com/Equim-chan/mjai-reviewer';
+  const ALLOWED_EXTERNAL_ORIGINS = new Set([
+    'https://naga.dmv.nico',
+    'https://mjai.ekyu.moe',
+    'https://gokujan.com',
+    'https://riichi.miai.moe',
+    'https://github.com',
+    'https://tenhou.net',
+  ]);
 
   const I18N = {
     ko: {
@@ -61,6 +69,7 @@
       dlMortalJson: 'JSON 저장',
       dlMjson: '.mjson 저장',
       footerNote: '비공식 팬 도구 · 모든 디코딩과 변환은 브라우저에서 수행되며 계정 정보나 쿠키를 수집하지 않습니다.',
+      sourceLink: '소스 코드 (GitHub)',
       seatLabel: ['동가', '남가', '서가', '북가'],
       povTag: '시점',
       honba: n => `${n}본장`,
@@ -157,6 +166,7 @@
       dlMortalJson: 'JSON 保存',
       dlMjson: '.mjson 保存',
       footerNote: '非公式ファンツール・デコードと変換はブラウザ内で完結し、アカウント情報は収集しません。',
+      sourceLink: 'ソースコード (GitHub)',
       seatLabel: ['東家', '南家', '西家', '北家'],
       povTag: '視点',
       honba: n => `${n}本場`,
@@ -253,6 +263,7 @@
       dlMortalJson: 'Save JSON',
       dlMjson: 'Save .mjson',
       footerNote: 'Unofficial fan tool. Decoding runs in-browser with no account data or cookies stored.',
+      sourceLink: 'Source Code (GitHub)',
       seatLabel: ['East', 'South', 'West', 'North'],
       povTag: 'POV',
       honba: n => `${n} honba`,
@@ -810,9 +821,8 @@
     try {
       const ta = document.createElement('textarea');
       ta.value = text;
+      ta.className = 'sr-copy-buffer';
       ta.setAttribute('readonly', '');
-      ta.style.position = 'fixed';
-      ta.style.top = '-9999px';
       document.body.appendChild(ta);
       ta.select();
       const ok = document.execCommand('copy');
@@ -829,15 +839,23 @@
     return false;
   }
 
-  function openExternalUrl(url) {
-    const win = window.open(url, '_blank', 'noopener,noreferrer');
-    if (!win) {
-      const a = document.createElement('a');
-      a.href = url;
-      a.target = '_blank';
-      a.rel = 'noopener noreferrer';
-      a.click();
+  function isAllowedExternalUrl(rawUrl) {
+    try {
+      const parsed = new URL(String(rawUrl));
+      return parsed.protocol === 'https:' && ALLOWED_EXTERNAL_ORIGINS.has(parsed.origin);
+    } catch {
+      return false;
     }
+  }
+
+  function openExternalUrl(url) {
+    if (!isAllowedExternalUrl(url)) return false;
+    const a = document.createElement('a');
+    a.href = url;
+    a.target = '_blank';
+    a.rel = 'noopener noreferrer';
+    a.click();
+    return true;
   }
 
   async function handleCopy(andOpen = false, destination = null) {

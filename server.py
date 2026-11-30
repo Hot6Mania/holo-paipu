@@ -83,13 +83,28 @@ def _get_rec_bytes(paipu_input: str) -> tuple[str, int | None, bytes]:
     return ref.paipu_id, ref.look_seat, raw
 
 
+STATIC_CSP = (
+    "default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; "
+    "connect-src 'self'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'; object-src 'none'"
+)
+API_CSP = "default-src 'none'; frame-ancestors 'none'"
+PERMISSIONS_POLICY = "camera=(), microphone=(), geolocation=(), payment=(), usb=(), interest-cohort=()"
+
+
 class HoloPaipuHandler(SimpleHTTPRequestHandler):
     def __init__(self, *args, **kwargs):
         super().__init__(*args, directory=str(PUBLIC_DIR), **kwargs)
 
     def end_headers(self) -> None:
+        path = urlsplit(getattr(self, "path", "/")).path
+        is_api = path.startswith("/api/")
+        self.send_header("Content-Security-Policy", API_CSP if is_api else STATIC_CSP)
         self.send_header("X-Content-Type-Options", "nosniff")
+        self.send_header("X-Frame-Options", "DENY")
         self.send_header("Referrer-Policy", "no-referrer")
+        self.send_header("Permissions-Policy", PERMISSIONS_POLICY)
+        self.send_header("Cross-Origin-Opener-Policy", "same-origin")
+        self.send_header("Cross-Origin-Resource-Policy", "same-origin")
         super().end_headers()
 
     def _send_json(self, status: int, payload: dict) -> None:
@@ -167,7 +182,16 @@ class HoloPaipuHandler(SimpleHTTPRequestHandler):
             )
             return
 
-        if parsed.path in ("/", "/index.html", "/styles.css", "/app.js", "/decoder.js", "/favicon.svg"):
+        if parsed.path in (
+            "/",
+            "/index.html",
+            "/styles.css",
+            "/app.js",
+            "/decoder.js",
+            "/favicon.svg",
+            "/robots.txt",
+            "/.well-known/security.txt",
+        ):
             super().do_GET()
             return
 

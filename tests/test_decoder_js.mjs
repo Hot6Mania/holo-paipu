@@ -113,6 +113,38 @@ assert.equal(roundsEn[0].scoreSummary, 'P0 Ron 40 fu 2 han 3900');
 assert.equal(roundsEn[1].label, 'South 1');
 assert.equal(roundsEn[1].scoreSummary, 'Exhaustive Draw');
 
+// 1.7. MessagePack decoder security hardening tests (prototype pollution & bounds)
+{
+  // Build msgpack array(6) where index 5 is map(2): { "__proto__": { "polluted": 1 }, "safe": 42 }
+  const encStr = s => {
+    const b = Buffer.from(s, 'utf8');
+    return Buffer.concat([Buffer.from([0xa0 | b.length]), b]);
+  };
+  const protoPayload = Buffer.concat([
+    Buffer.from([0x96, 0x01, 0x02, 0x03, 0x04, 0x05]), // fixarray(6), elements 0..4
+    Buffer.from([0x82]), // fixmap(2)
+    encStr('__proto__'),
+    Buffer.from([0x81]), // fixmap(1)
+    encStr('polluted'),
+    Buffer.from([0x01]),
+    encStr('safe'),
+    Buffer.from([42]),
+  ]);
+  const decoded = HoloPaipu.decodeReplayBytes(new Uint8Array(protoPayload));
+  assert.equal(({}).polluted, undefined, 'Object.prototype must not be polluted');
+  assert.equal(Object.getPrototypeOf(decoded[5]), null, 'Decoded map should have null prototype');
+  assert.equal(decoded[5].safe, 42);
+  assert.equal('__proto__' in decoded[5], false);
+
+  // Truncated string length must throw DECODE_FAILED
+  const truncatedStr = new Uint8Array([0xda, 0x00, 0x20, 0x41, 0x42]);
+  assert.throws(() => HoloPaipu.decodeReplayBytes(truncatedStr), err => err.code === 'DECODE_FAILED');
+
+  // Oversized array (> MAX_COLLECTION_ITEMS = 2,000,000) must throw DECODE_FAILED
+  const hugeArray = new Uint8Array([0xdd, 0x01, 0x00, 0x00, 0x00]); // array32 len = 16,777,216
+  assert.throws(() => HoloPaipu.decodeReplayBytes(hugeArray), err => err.code === 'DECODE_FAILED');
+}
+
 // 2. Optional real .rec parity check via HOLO_SAMPLE_REC env var
 const sampleRecPath = process.env.HOLO_SAMPLE_REC || '';
 const samplePyJsonPath = process.env.HOLO_SAMPLE_TENHOU_JSON || '';

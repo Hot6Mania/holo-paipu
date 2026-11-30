@@ -368,10 +368,32 @@ class TestConverterAndNaga(unittest.TestCase):
             with opener.open(f"http://127.0.0.1:{port}/api/health", timeout=5) as resp:
                 self.assertEqual(resp.status, 200)
                 self.assertTrue(json.loads(resp.read())["ok"])
+                self.assertEqual(resp.headers.get("X-Content-Type-Options"), "nosniff")
+                self.assertEqual(resp.headers.get("X-Frame-Options"), "DENY")
+                self.assertEqual(resp.headers.get("Referrer-Policy"), "no-referrer")
+                self.assertEqual(
+                    resp.headers.get("Content-Security-Policy"),
+                    "default-src 'none'; frame-ancestors 'none'",
+                )
+                self.assertEqual(resp.headers.get("Cross-Origin-Opener-Policy"), "same-origin")
+                self.assertEqual(resp.headers.get("Cross-Origin-Resource-Policy"), "same-origin")
 
             with opener.open(f"http://127.0.0.1:{port}/", timeout=5) as resp:
                 self.assertEqual(resp.status, 200)
                 self.assertIn(b"HOLO PAIPU", resp.read())
+                csp = resp.headers.get("Content-Security-Policy", "")
+                self.assertIn("script-src 'self'", csp)
+                self.assertIn("style-src 'self'", csp)
+                self.assertIn("frame-ancestors 'none'", csp)
+                self.assertEqual(resp.headers.get("X-Frame-Options"), "DENY")
+
+            with opener.open(f"http://127.0.0.1:{port}/robots.txt", timeout=5) as resp:
+                self.assertEqual(resp.status, 200)
+                self.assertIn(b"Disallow: /api/", resp.read())
+
+            with opener.open(f"http://127.0.0.1:{port}/.well-known/security.txt", timeout=5) as resp:
+                self.assertEqual(resp.status, 200)
+                self.assertIn(b"holo-paipu.cnabe.stream", resp.read())
 
             sample_env = os.getenv("HOLO_SAMPLE_REC", "")
             sample = Path(sample_env) if sample_env else None
