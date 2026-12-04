@@ -600,11 +600,11 @@ class TestConverterAndNaga(unittest.TestCase):
                 self.assertIn("style-src 'self'", csp)
                 self.assertIn("frame-ancestors 'none'", csp)
                 self.assertEqual(resp.headers.get("X-Frame-Options"), "DENY")
-                self.assertEqual(resp.headers.get("Cache-Control"), "no-cache, must-revalidate")
+                self.assertEqual(resp.headers.get("Cache-Control"), "private, no-cache, must-revalidate")
 
             with opener.open(f"http://127.0.0.1:{port}/decoder.js?v=test", timeout=5) as resp:
                 self.assertEqual(resp.status, 200)
-                self.assertEqual(resp.headers.get("Cache-Control"), "no-cache, must-revalidate")
+                self.assertEqual(resp.headers.get("Cache-Control"), "private, no-cache, must-revalidate")
 
             with opener.open(f"http://127.0.0.1:{port}/robots.txt", timeout=5) as resp:
                 self.assertEqual(resp.status, 200)

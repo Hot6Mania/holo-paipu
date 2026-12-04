@@ -107,7 +107,7 @@ class HoloPaipuHandler(SimpleHTTPRequestHandler):
         self.send_header("Cross-Origin-Opener-Policy", "same-origin")
         self.send_header("Cross-Origin-Resource-Policy", "same-origin")
         if path in NO_CACHE_STATIC_PATHS:
-            self.send_header("Cache-Control", "no-cache, must-revalidate")
+            self.send_header("Cache-Control", "private, no-cache, must-revalidate")
         super().end_headers()
 
     def _send_json(self, status: int, payload: dict) -> None:

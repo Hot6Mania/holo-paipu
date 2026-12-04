@@ -9,16 +9,16 @@
   Cross-Origin-Resource-Policy: same-origin
 
 /
-  Cache-Control: no-cache, must-revalidate
+  Cache-Control: private, no-cache, must-revalidate
 
 /index.html
-  Cache-Control: no-cache, must-revalidate
+  Cache-Control: private, no-cache, must-revalidate
 
 /app.js
-  Cache-Control: no-cache, must-revalidate
+  Cache-Control: private, no-cache, must-revalidate
 
 /decoder.js
-  Cache-Control: no-cache, must-revalidate
+  Cache-Control: private, no-cache, must-revalidate
 
 /styles.css
-  Cache-Control: no-cache, must-revalidate
+  Cache-Control: private, no-cache, must-revalidate

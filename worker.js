@@ -88,7 +88,7 @@ export default {
       const assetResp = await env.ASSETS.fetch(request);
       const cacheControl =
         assetResp.status === 200 && NO_CACHE_STATIC_PATHS.has(url.pathname)
-          ? 'no-cache, must-revalidate'
+          ? 'private, no-cache, must-revalidate'
           : null;
       return withSecurityHeaders(assetResp, { isHttps, isApi: false, cacheControl });
     }

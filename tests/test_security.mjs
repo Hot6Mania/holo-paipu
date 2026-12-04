@@ -54,7 +54,7 @@ for (const requiredHeader of [
 }
 for (const cachedAssetPath of ['/', '/index.html', '/app.js', '/decoder.js', '/styles.css']) {
   assert.ok(
-    headersFile.includes(`${cachedAssetPath}\n  Cache-Control: no-cache, must-revalidate`),
+    headersFile.includes(`${cachedAssetPath}\n  Cache-Control: private, no-cache, must-revalidate`),
     `public/_headers missing no-cache rule for ${cachedAssetPath}`
   );
 }
@@ -101,13 +101,13 @@ assert.match(securityTxt, /Canonical:\s*https:\/\/holo-paipu\.cnabe\.stream\/\.w
   const req = new Request('https://holo-paipu.cnabe.stream/');
   const resp = await worker.fetch(req, mockEnv, {});
   assert.equal(resp.status, 200);
-  assert.equal(resp.headers.get('cache-control'), 'no-cache, must-revalidate');
+  assert.equal(resp.headers.get('cache-control'), 'private, no-cache, must-revalidate');
   assertCommonSecurityHeaders(resp.headers, { expectHsts: true, isApi: false });
 
   const jsReq = new Request('https://holo-paipu.cnabe.stream/decoder.js?v=test');
   const jsResp = await worker.fetch(jsReq, mockEnv, {});
   assert.equal(jsResp.status, 200);
-  assert.equal(jsResp.headers.get('cache-control'), 'no-cache, must-revalidate');
+  assert.equal(jsResp.headers.get('cache-control'), 'private, no-cache, must-revalidate');
   assertCommonSecurityHeaders(jsResp.headers, { expectHsts: true, isApi: false });
 }
 
