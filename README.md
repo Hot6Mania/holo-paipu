@@ -91,8 +91,10 @@ npx wrangler deploy
 * 상세 명세서: [`docs/PAIPU_API_SPEC.md`](docs/PAIPU_API_SPEC.md) (공식 CDN, `.rec` LZ4+MessagePack 구조, `ReplayRecordObject`/이벤트 태그, HTTP `/api/*` 명세, Tenhou/6 · NAGA · MJAI 변환 규격)
 * URL 패턴: `https://jp-prd-replay.holo-jong.com/replay/{paipu_uuid}.rec`
 * 인코딩: MessagePack-CSharp `Lz4Block` (ext type `99`) 압축된 `Majiang.ReplayRecordObject`
-* 내부 마작 로그: `kobalab/Majiang` 호환 이벤트 시퀀스 (`Qipai`, `Zimo`, `GangZimo`, `Dapai`, `Fulou`, `Gang`, `Kaigang`, `Lizhi`, `Hules`, `Pingju`, `Jieju`)
-* 제약: NAGA · Mortal · Gokujan 분석은 **4인 마작**을 지원하며, NAGA 커스텀 분석은 **회당 최대 30국** 제한이 있습니다.
+* 내부 마작 로그: `kobalab/Majiang` 호환 이벤트 시퀀스 (`Qipai`, `Zimo`, `GangZimo`, `NukidoraZimo`, `Dapai`, `Fulou`, `Gang`, `Kaigang`, `Kita`, `Lizhi`, `Hules`, `Pingju`, `Jieju`)
+* 지원 규칙: **4인 마작(PF4)** 및 **3인 마작/산마(PF3, 북빼기 `f44` / MJAI `nukidora`)** 모두 변환을 지원합니다.
+  * 4인 마작: NAGA · Mortal · Gokujan · Miai · Tenhou/6 뷰어 (NAGA 커스텀 분석은 회당 최대 30국 제한)
+  * 3인 마작: Gokujan · Tenhou/6 뷰어 · `mjai-reviewer3p` / `mortal-sanma` (NAGA · Mortal Web · Miai는 4인 마작 전용)
 
 ---
 

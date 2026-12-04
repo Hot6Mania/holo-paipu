@@ -130,14 +130,14 @@ function createMockElement(tag = 'div', attrs = {}) {
   };
 }
 
-function buildDomEnv({ browserLang = 'ko', search = '', savedLang = null, fetchImpl }) {
+function buildDomEnv({ browserLang = 'ko', search = '', savedLang = null, fetchImpl, convertOverride = null }) {
   const byId = new Map();
   const idList = [
     'fetch-form', 'paipu-input', 'fetch-btn', 'drop-zone', 'rec-file', 'status-box',
-    'result-section', 'quick-meta', 'quick-naga-btn', 'quick-mortal-btn', 'quick-gokujan-btn',
-    'quick-miai-btn', 'quick-feedback', 'rule-badge', 'game-title', 'game-meta', 'players-grid',
-    'selected-count', 'batch-warning', 'rounds-list', 'anon-toggle', 'mortal-panel',
-    'mortal-seat-bar', 'mortal-partial-warn', 'mortal-guide', 'mortal-cli-cmd', 'copy-cli-btn',
+    'result-section', 'sanma-notice', 'quick-meta', 'quick-naga-btn', 'quick-mortal-btn', 'quick-gokujan-btn',
+    'quick-miai-btn', 'quick-tenhou6-btn', 'quick-feedback', 'rule-badge', 'game-title', 'game-meta',
+    'players-grid', 'players-hint', 'selected-count', 'batch-warning', 'rounds-list', 'anon-toggle', 'anon-label',
+    'mortal-panel', 'mortal-seat-bar', 'mortal-partial-warn', 'mortal-guide', 'mortal-cli-cmd', 'copy-cli-btn',
     'export-title', 'output-urls', 'copy-open-btn', 'copy-open-gokujan-btn', 'copy-open-miai-btn',
     'copy-btn', 'dl-export-btn', 'copy-feedback', 'dl-tenhou-btn', 'dl-mjai-btn', 'dl-raw-btn',
     'sel-all', 'sel-east', 'sel-south', 'sel-none',
@@ -200,7 +200,7 @@ function buildDomEnv({ browserLang = 'ko', search = '', savedLang = null, fetchI
     HoloPaipu: {
       ...HoloPaipu,
       decodeReplayBytes: () => ['mock-record'],
-      convertReplayToTenhou: (_rec, paipuId) => ({
+      convertReplayToTenhou: convertOverride || ((_rec, paipuId) => ({
         tenhou: {
           ver: 2.3,
           ref: paipuId,
@@ -231,7 +231,8 @@ function buildDomEnv({ browserLang = 'ko', search = '', savedLang = null, fetchI
         finalScores: [30400, 22600, 23500, 23500],
         finalRanks: [1, 4, 2, 3],
         qijia: 0,
-      }),
+        playerCount: 4,
+      })),
     },
     fetch: fetchImpl,
   };
@@ -345,6 +346,69 @@ function buildDomEnv({ browserLang = 'ko', search = '', savedLang = null, fetchI
 
   env.langBtns[2].click(); // en
   assert.match(env.byId.get('status-box').textContent, /Could not find a HoloMahjong Replay ID/);
+}
+
+// Scenario D: 3-player Sanma replay UI mode, notices, quick actions, and live i18n
+{
+  const env = buildDomEnv({
+    fetchImpl: async () => ({
+      ok: true,
+      status: 200,
+      arrayBuffer: async () => new Uint8Array([1, 2, 3]).buffer,
+    }),
+    convertOverride: (_rec, paipuId) => ({
+      tenhou: {
+        ver: 2.3,
+        ref: paipuId,
+        ratingc: 'PF3',
+        title: ['ホロじゃん 三人東喰赤', '2026-12-04 01:15 UTC'],
+        name: ['ちぃず鍋', 'kiriya', 'アム', ''],
+        rule: { disp: '三東喰赤', aka51: 0, aka52: 1, aka53: 1 },
+        log: [
+          [
+            [0, 0, 0],
+            [35000, 35000, 35000, 0],
+            [37], [], [], [], [], [], [], [], [], [], [], [], [], [],
+            ['和了', [9000, -4000, -4000, 0], [0, 0, 0, '満貫4000点∀', '立直(1飜)']],
+          ],
+        ],
+      },
+      players: [
+        { seat: 0, uid: '0', name: 'ちぃず鍋', isAI: false },
+        { seat: 1, uid: '1', name: 'kiriya', isAI: false },
+        { seat: 2, uid: '2', name: 'アム', isAI: false },
+      ],
+      finalScores: [23300, 37600, 44100],
+      finalRanks: [3, 2, 1],
+      qijia: 0,
+      playerCount: 3,
+    }),
+  });
+
+  env.byId.get('paipu-input').value = '8502bdd6-ae1f-4009-8204-828c200f6064@0';
+  env.byId.get('fetch-form').dispatchEvent({ type: 'submit', preventDefault() {} });
+  await new Promise(r => setImmediate(r));
+
+  assert.equal(env.byId.get('game-title').textContent, 'ホロじゃん 三人東喰赤');
+  assert.equal(env.byId.get('players-grid').classList.contains('sanma'), true);
+  assert.equal(env.byId.get('sanma-notice').classList.contains('hidden'), false);
+  assert.equal(env.byId.get('quick-naga-btn').classList.contains('hidden'), true);
+  assert.equal(env.byId.get('quick-mortal-btn').classList.contains('hidden'), true);
+  assert.equal(env.byId.get('quick-miai-btn').classList.contains('hidden'), true);
+  assert.equal(env.byId.get('quick-gokujan-btn').classList.contains('hidden'), false);
+  assert.equal(env.byId.get('quick-tenhou6-btn').classList.contains('hidden'), false);
+  assert.match(env.byId.get('mortal-cli-cmd').textContent, /^mjai-reviewer3p /);
+
+  // Switch to Korean
+  env.langBtns[1].click();
+  assert.equal(env.byId.get('game-title').textContent, '홀로마작 3인 동풍전');
+  assert.match(env.byId.get('anon-label').textContent, /A~C/);
+
+  // Switch to English: zero Korean leakage
+  env.langBtns[2].click();
+  assert.equal(env.byId.get('game-title').textContent, 'HoloMahjong 3P Tonpuusen');
+  assert.ok(!HANGUL_RE.test(env.byId.get('mortal-guide').textContent));
+  assert.ok(!HANGUL_RE.test(env.byId.get('export-title').textContent));
 }
 
 console.log('ALL i18n checks PASSED!');

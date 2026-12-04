@@ -287,10 +287,152 @@ class TestConverterAndNaga(unittest.TestCase):
         # Input must not be mutated
         self.assertEqual(raw_tenhou["log"][0][16][2][4:], ["ダブ南(2飜)", "ドラ(1飜)"])
 
-    def test_sanma_rejected(self) -> None:
-        rec = _make_minimal_record(player_count=3)
+    def test_unsupported_player_count_rejected(self) -> None:
+        rec = _make_minimal_record(player_count=2)
         with self.assertRaises(ConversionError):
             convert_replay_to_tenhou(rec)
+
+    def test_sanma_conversion_kita_pon_kakan_and_mjai(self) -> None:
+        # 3-player East-only game with qijia=1, kita (tag 19 + tag 5), pon across empty seat 3,
+        # kakan (tag 8), and honba=1 (200 total -> 100 per loser).
+        players = [
+            [0, [seat, f"UID{seat}", [f"UID{seat}", f"Sanma{seat}"], False, False]]
+            for seat in range(3)
+        ]
+        rule = [None] * 54
+        rule[1] = 3
+        rule[6] = 200
+        rule[14] = 1  # Tonpu
+        rule[35] = [0, 1, 1]
+        rule[51] = True
+
+        # With qijia=1: Tenhou seat 0 = orig 1 (Sanma1), seat 1 = orig 2 (Sanma2), seat 2 = orig 0 (Sanma0).
+        # Round 1: zf=0, js=1, cb=1 -> dealer is Tenhou seat 1 (menfeng 0 -> seat 1, mf 1 -> seat 2, mf 2 -> seat 0)
+        events = [
+            [0, {"qijia": 1, "playercount": 3}],
+            [
+                2,
+                {
+                    "zhuangfeng": 0,
+                    "jushu": 1,
+                    "changbang": 1,
+                    "lizhibang": [0, 0, 0, 0, 0],
+                    "defen": ["35000", "35000", "35000"],
+                    "baopai": "s7",
+                    "shoupai": [
+                        "m19p123456s123z77",
+                        "m19p234567s234z45",
+                        "m19p345678s345z67",
+                    ],
+                },
+            ],
+            # menfeng 0 (seat 1) draws z1 and discards z7
+            [3, {"l": 0, "p": "z1"}],
+            [6, {"l": 0, "p": "z7", "lizhiflag": 0}],
+            # menfeng 1 (seat 2) draws z4, does kita (z4_), gets nukidora draw (tag 5) s9, discards s9_
+            [3, {"l": 1, "p": "z4"}],
+            [19, {"l": 1, "m": "z4_"}],
+            [5, {"l": 1, "p": "s9"}],
+            [6, {"l": 1, "p": "s9_", "lizhiflag": 0}],
+            # menfeng 2 (seat 0) draws p9, discards z7 -> seat 1 (mf 0) calls Pon on seat 0's discard!
+            # In Tenhou 4-seat layout: caller=seat 1, target=seat 0 -> (0-1)%4 = 3 -> kamicha '-' -> "p474747"
+            [3, {"l": 2, "p": "p9"}],
+            [6, {"l": 2, "p": "z7", "lizhiflag": 0}],
+            [7, {"l": 0, "m": "z777="}],  # Even if source dir was '=', converter resolves to '-' for seat 1 <- seat 0
+            [6, {"l": 0, "p": "z1_", "lizhiflag": 0}],
+            # Next turn in 3P wraps from seat 1 -> seat 2 (mf 1) -> seat 0 (mf 2) -> seat 1 (mf 0)
+            [3, {"l": 1, "p": "p1"}],
+            [6, {"l": 1, "p": "p1_", "lizhiflag": 0}],
+            [3, {"l": 2, "p": "p2"}],
+            [6, {"l": 2, "p": "p2_", "lizhiflag": 0}],
+            # seat 1 (mf 0) draws 4th z7, declares Kakan (must reuse resolved '-' dir -> "k47474747"), draws s1, wins tsumo!
+            [3, {"l": 0, "p": "z7"}],
+            [8, [123456, [], 0, "z777=7"]],
+            [4, {"l": 0, "p": "s1"}],
+            [
+                9,
+                {
+                    "hules": [
+                        {
+                            "l": 0,
+                            "fangzhongjia": None,
+                            "fu": 40,
+                            "fanshu": 5,
+                            "manguantype": 1,
+                            "damanguan": None,
+                            "defen": "8000",
+                            "baopai": ["s7"],
+                            "fubaopai": [],
+                            "hupai": [
+                                {"name": "嶺上開花", "fanshu": "1", "baojia": None},
+                                {"name": "三元牌 中", "fanshu": "1", "baojia": None},
+                                {"name": "抜きドラ", "fanshu": "1", "baojia": None},
+                            ],
+                            "fenpei": ["8200", "-4100", "-4100"],
+                        }
+                    ]
+                },
+            ],
+        ]
+        rec = [
+            ["1.0"],
+            ["8502bdd6-ae1f-4009-8204-828c200f6064", "2026-12-04T01:15:44Z", "2026-12-04T01:15:47Z"],
+            [players],
+            [102, rule],
+            [["30900", "43200", "30900"], ["-4.1", "8.2", "-4.1"], [2, 1, 3]],
+            {"recordbeginindex": 0, "messagelogs": events},
+        ]
+
+        tenhou = convert_replay_to_tenhou(rec, paipu_id="8502bdd6-ae1f-4009-8204-828c200f6064")
+        self.assertEqual(tenhou["ratingc"], "PF3")
+        self.assertEqual(tenhou["title"][0], "ホロじゃん 三人東喰赤")
+        self.assertEqual(tenhou["name"], ["Sanma1", "Sanma2", "Sanma0", ""])
+        self.assertEqual(tenhou["rule"], {"disp": "三東喰赤", "aka51": 0, "aka52": 1, "aka53": 1})
+        self.assertNotIn("aka", tenhou["rule"])
+
+        r0 = tenhou["log"][0]
+        self.assertEqual(r0[0], [1, 1, 0])
+        self.assertEqual(r0[1], [35000, 35000, 35000, 0])
+        # Seat 3 is empty dummy slot
+        self.assertEqual(r0[13], [])
+        self.assertEqual(r0[14], [])
+        self.assertEqual(r0[15], [])
+        # Seat 2 (mf 1) extracted Kita (f44) and drew replacement s9 (39)
+        self.assertEqual(r0[11][:2], [44, 39])
+        self.assertEqual(r0[12][:2], ["f44", 60])
+        # Seat 1 (mf 0) Pon from seat 0 resolved to kamicha 'p474747' and Kakan resolved to 'k47474747'
+        self.assertIn("p474747", r0[8])
+        self.assertIn("k47474747", r0[9])
+        # Outcome: 1 honba (100 per loser) subtracted -> 4000点∀
+        self.assertEqual(r0[16][0], "和了")
+        self.assertEqual(r0[16][1], [-4100, 8200, -4100, 0])
+        self.assertEqual(r0[16][2][:4], [1, 1, 1, "満貫4000点∀"])
+        self.assertIn("抜きドラ(1飜)", r0[16][2])
+
+        # Mortal / Gokujan doc & URL
+        mortal_doc = build_mortal_tenhou_doc(tenhou, anonymous=True)
+        self.assertEqual(mortal_doc["ratingc"], "PF3")
+        self.assertEqual(mortal_doc["name"], ["Aさん", "Bさん", "Cさん", ""])
+        self.assertNotIn("aka", mortal_doc["rule"])
+        mortal_url = build_mortal_tenhou_url(tenhou, target_seat=2)
+        self.assertTrue(mortal_url.startswith("https://tenhou.net/6/?tw=2#json="))
+        self.assertTrue(mortal_url.endswith("&tw=2&ts=0"))
+
+        # NAGA / Tenhou/5 rounds
+        rounds = build_naga_rounds(tenhou)
+        self.assertEqual(len(rounds), 1)
+        self.assertEqual(rounds[0].label_ko, "동2국")
+        self.assertEqual(rounds[0].round_json["ratingc"], "PF3")
+
+        # MJAI conversion handles nukidora, 3P turn wraparound, pon, kakan, and 4th "?" dummy hand
+        mjai = convert_tenhou_to_mjai(tenhou)
+        self.assertEqual(mjai[1]["tehais"][3], ["?"] * 13)
+        self.assertIn({"type": "nukidora", "actor": 2, "pai": "N"}, mjai)
+        self.assertIn({"type": "pon", "actor": 1, "target": 0, "pai": "C", "consumed": ["C", "C"]}, mjai)
+        self.assertIn({"type": "kakan", "actor": 1, "pai": "C", "consumed": ["C", "C", "C"]}, mjai)
+        self.assertEqual(mjai[-3]["type"], "hora")
+        self.assertEqual(mjai[-3]["actor"], 1)
+        self.assertEqual(mjai[-3]["target"], 1)
 
     def test_abortive_draw_and_daiminkan(self) -> None:
         events = [

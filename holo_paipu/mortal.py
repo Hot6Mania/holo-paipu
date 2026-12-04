@@ -15,12 +15,14 @@ from typing import Any
 from urllib.parse import quote
 
 from .naga import normalize_tenhou_name
+from .tenhou import detect_player_count
 
 TENHOU6_EDITOR_PREFIX = "https://tenhou.net/6/#json="
 MORTAL_REVIEW_URL = "https://mjai.ekyu.moe/"
 GOKUJAN_REVIEW_URL = "https://gokujan.com/"
 MIAI_REVIEW_URL = "https://riichi.miai.moe/"
 _ANONYMOUS_NAMES = ["Aさん", "Bさん", "Cさん", "Dさん"]
+_ANONYMOUS_NAMES_3P = ["Aさん", "Bさん", "Cさん", ""]
 _WINDS_MJAI = ("E", "S", "W", "N")
 _HONOR_MJAI = {
     41: "E",
@@ -147,31 +149,34 @@ def build_mortal_tenhou_doc(
     selected_indices: set[int] | None = None,
     anonymous: bool = False,
 ) -> dict[str, Any]:
-    """Build a `mjai-reviewer` / `mjai.ekyu.moe` compatible Tenhou/6 JSON dict."""
+    """Build a `mjai-reviewer` / `mjai.ekyu.moe` / `gokujan.com` compatible Tenhou/6 JSON dict."""
+    player_count = detect_player_count(tenhou_payload)
+    anon_defaults = _ANONYMOUS_NAMES_3P if player_count == 3 else _ANONYMOUS_NAMES
     raw_names = tenhou_payload.get("name")
     if anonymous or not isinstance(raw_names, list) or len(raw_names) != 4:
-        names = list(_ANONYMOUS_NAMES)
+        names = list(anon_defaults)
     else:
         names = [normalize_tenhou_name(n) for n in raw_names]
+        if player_count == 3:
+            names[3] = ""
 
     src_rule = tenhou_payload.get("rule") if isinstance(tenhou_payload.get("rule"), dict) else {}
-    disp = str(src_rule.get("disp") or "四南喰赤")
-    aka51 = int(src_rule.get("aka51", src_rule.get("aka", 1)))
-    aka52 = int(src_rule.get("aka52", src_rule.get("aka", 1)))
-    aka53 = int(src_rule.get("aka53", src_rule.get("aka", 1)))
-    has_aka = int((aka51 + aka52 + aka53) > 0)
+    disp = str(src_rule.get("disp") or ("三南喰赤" if player_count == 3 else "四南喰赤"))
+    aka_default = int(src_rule.get("aka", 1))
+    aka51 = int(src_rule.get("aka51", 0 if player_count == 3 else aka_default))
+    aka52 = int(src_rule.get("aka52", aka_default))
+    aka53 = int(src_rule.get("aka53", aka_default))
 
-    rule = {
-        "disp": disp,
-        "aka": has_aka,
-        "aka51": aka51,
-        "aka52": aka52,
-        "aka53": aka53,
-    }
+    rule: dict[str, Any] = {"disp": disp}
+    if aka51 == aka52 == aka53:
+        rule["aka"] = aka51
+    rule["aka51"] = aka51
+    rule["aka52"] = aka52
+    rule["aka53"] = aka53
 
     title = tenhou_payload.get("title")
     if not isinstance(title, list) or len(title) < 2:
-        title = ["ホロじゃん 四人南喰赤", ""]
+        title = ["ホロじゃん 三人南喰赤", ""] if player_count == 3 else ["ホロじゃん 四人南喰赤", ""]
     else:
         title = [str(title[0]), str(title[1])]
 
@@ -182,12 +187,15 @@ def build_mortal_tenhou_doc(
         if selected_indices is None or idx in selected_indices
     ]
 
-    return {
+    doc: dict[str, Any] = {
         "title": title,
         "name": names,
         "rule": rule,
         "log": filtered_logs,
     }
+    if player_count == 3:
+        doc["ratingc"] = "PF3"
+    return doc
 
 
 def format_mortal_tenhou_json(
@@ -197,7 +205,7 @@ def format_mortal_tenhou_json(
     anonymous: bool = False,
     pretty: bool = False,
 ) -> str:
-    """Serialize a Mortal / `mjai.ekyu.moe` compatible Tenhou/6 JSON string."""
+    """Serialize a Mortal / `mjai.ekyu.moe` / `gokujan.com` compatible Tenhou/6 JSON string."""
     doc = build_mortal_tenhou_doc(
         tenhou_payload,
         selected_indices=selected_indices,
@@ -220,7 +228,8 @@ def build_mortal_tenhou_url(
     ts: int = 0,
 ) -> str:
     """Build a full-game Tenhou/6 `?tw=<seat>#json=...&tw=<seat>&ts=<ts>` viewer URL."""
-    seat = int(target_seat) % 4
+    player_count = detect_player_count(tenhou_payload)
+    seat = int(target_seat) % player_count
     compact = format_mortal_tenhou_json(
         tenhou_payload,
         selected_indices=selected_indices,
@@ -235,7 +244,8 @@ def convert_tenhou_to_mjai(
     *,
     selected_indices: set[int] | None = None,
 ) -> list[dict[str, Any]]:
-    """Convert a Tenhou/6 payload into an MJAI event stream compatible with `mjai-reviewer`."""
+    """Convert a Tenhou/6 payload (4P or 3P Sanma) into an MJAI event stream."""
+    player_count = detect_player_count(tenhou_payload)
     logs = tenhou_payload.get("log") or []
     events: list[dict[str, Any]] = [{"type": "start_game"}]
 
@@ -250,7 +260,9 @@ def convert_tenhou_to_mjai(
         dora_list = [int(x) for x in (r[2] or [])]
         uradora_list = [int(x) for x in (r[3] or [])]
 
-        hands = [[tenhou_tile_to_mjai(t) for t in r[4 + p * 3]] for p in range(4)]
+        hands = [[tenhou_tile_to_mjai(t) for t in r[4 + p * 3]] for p in range(player_count)]
+        if player_count == 3:
+            hands.append(["?"] * 13)
         draws = [r[5 + p * 3] for p in range(4)]
         discards = [r[6 + p * 3] for p in range(4)]
         outcome = r[16] if len(r) > 16 and isinstance(r[16], list) else ["不明"]
@@ -309,6 +321,11 @@ def convert_tenhou_to_mjai(
             disc_item = discards[actor][disc_idx[actor]]
             disc_idx[actor] += 1
 
+            if isinstance(disc_item, str) and disc_item.startswith("f"):
+                kita_pai = tenhou_tile_to_mjai(int(disc_item[1:]))
+                events.append({"type": "nukidora", "actor": actor, "pai": kita_pai})
+                continue
+
             if isinstance(disc_item, str) and ("a" in disc_item or "k" in disc_item):
                 kan_evt = _parse_tenhou_self_kan(disc_item, actor)
                 if kan_evt is None:
@@ -352,8 +369,8 @@ def convert_tenhou_to_mjai(
             # Check whether another player called this discard (prefer pon/daiminkan over chi).
             caller: int | None = None
             chi_caller: int | None = None
-            for offset in (1, 2, 3):
-                other = (actor + offset) % 4
+            for offset in range(1, player_count):
+                other = (actor + offset) % player_count
                 if draw_idx[other] >= len(draws[other]):
                     continue
                 nxt = draws[other][draw_idx[other]]
@@ -377,7 +394,7 @@ def convert_tenhou_to_mjai(
                 actor = caller
                 continue
 
-            next_actor = (actor + 1) % 4
+            next_actor = (actor + 1) % player_count
             if draw_idx[next_actor] < len(draws[next_actor]):
                 if pending_reach is not None:
                     events.append({"type": "reach_accepted", "actor": pending_reach})

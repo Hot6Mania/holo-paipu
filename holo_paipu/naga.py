@@ -9,6 +9,8 @@ import re
 from typing import Any
 from urllib.parse import quote
 
+from .tenhou import detect_player_count
+
 TENHOU_EDITOR_PREFIX = "https://tenhou.net/5/#json="
 NAGA_ORDER_FORM_URL = "https://naga.dmv.nico/naga_report/order_form/?show_tab=1"
 NAGA_MAX_BATCH_ROUNDS = 30
@@ -16,6 +18,7 @@ NAGA_MAX_BATCH_ROUNDS = 30
 _WINDS_KO = ("동", "남", "서", "북")
 _WINDS_JA = ("東", "南", "西", "北")
 _ANONYMOUS_NAMES = ["Aさん", "Bさん", "Cさん", "Dさん"]
+_ANONYMOUS_NAMES_3P = ["Aさん", "Bさん", "Cさん", ""]
 _NAGA_DOUBLE_WIND_RE = re.compile(r"^(?:ダブ|ダブル|連風牌?)\s*([東南西北])(?:\(\d+飜\))?$")
 
 
@@ -61,7 +64,7 @@ def normalize_tenhou_name(name: str) -> str:
     return "".join(out)
 
 
-def _rewrite_round_for_naga(round_entry: list[Any]) -> list[Any]:
+def _rewrite_round_for_naga(round_entry: list[Any], *, player_count: int = 4) -> list[Any]:
     r = copy.deepcopy(round_entry)
     outcome = r[16]
     if not isinstance(outcome, list) or not outcome or outcome[0] != "和了":
@@ -75,8 +78,8 @@ def _rewrite_round_for_naga(round_entry: list[Any]) -> list[Any]:
         details = outcome[i + 1]
         if not isinstance(changes, list) or not isinstance(details, list):
             continue
-        winner = details[0] if (len(details) > 0 and isinstance(details[0], int) and 0 <= details[0] <= 3) else 0
-        seat = _WINDS_JA[(winner - dealer + 4) % 4]
+        winner = details[0] if (len(details) > 0 and isinstance(details[0], int) and 0 <= details[0] < player_count) else 0
+        seat = _WINDS_JA[(winner - dealer + player_count) % player_count]
         new_details: list[Any] = list(details[:4])
         for entry in details[4:]:
             if not isinstance(entry, str):
@@ -108,29 +111,40 @@ def build_naga_url(
     *,
     anonymous: bool = False,
 ) -> tuple[str, dict[str, Any]]:
-    """Build a single-round Tenhou/5 `#json=` URL accepted by NAGA custom analysis."""
+    """Build a single-round Tenhou/5 `#json=` URL accepted by NAGA / Tenhou viewer."""
+    player_count = detect_player_count(tenhou_payload)
+    anon_defaults = _ANONYMOUS_NAMES_3P if player_count == 3 else _ANONYMOUS_NAMES
     raw_names = tenhou_payload.get("name")
     if anonymous or not isinstance(raw_names, list) or len(raw_names) != 4:
-        names = list(_ANONYMOUS_NAMES)
+        names = list(anon_defaults)
     else:
         names = [normalize_tenhou_name(n) for n in raw_names]
+        if player_count == 3:
+            names[3] = ""
 
     title = tenhou_payload.get("title")
     if not isinstance(title, list):
-        title = ["四人南喰赤", ""]
+        title = ["三人南喰赤", ""] if player_count == 3 else ["四人南喰赤", ""]
 
     src_rule = tenhou_payload.get("rule") if isinstance(tenhou_payload.get("rule"), dict) else {}
     rule = dict(src_rule)
-    rule["disp"] = str(src_rule.get("disp") or "四南喰赤")
+    rule["disp"] = str(src_rule.get("disp") or ("三南喰赤" if player_count == 3 else "四南喰赤"))
     if not any(k in rule for k in ("aka", "aka51", "aka52", "aka53")):
-        rule["aka"] = 1
+        if player_count == 3:
+            rule["aka51"] = 0
+            rule["aka52"] = 1
+            rule["aka53"] = 1
+        else:
+            rule["aka"] = 1
 
     single_doc: dict[str, Any] = {
         "title": title,
         "name": names,
         "rule": rule,
-        "log": [_rewrite_round_for_naga(round_entry)],
+        "log": [_rewrite_round_for_naga(round_entry, player_count=player_count)],
     }
+    if player_count == 3:
+        single_doc["ratingc"] = "PF3"
     encoded = quote(json.dumps(single_doc, ensure_ascii=False, separators=(",", ":")), safe="")
     return f"{TENHOU_EDITOR_PREFIX}{encoded}", single_doc
 

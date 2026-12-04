@@ -68,6 +68,9 @@
       </section>
 
       <section id="result-section" class="hidden">
+        <div id="sanma-notice" class="info-banner hidden" role="note" data-i18n="sanmaNotice">
+          三人麻雀（三麻）牌譜として変換しました。Gokujan・Tenhou/6ビューア・mjai-reviewer3p（mortal-sanma）で利用できます（NAGA・Mortal Web・Miaiは四人麻雀専用）。
+        </div>
         <section class="card quick-card">
           <div class="quick-head">
             <h2 class="section-title" data-i18n="quickTitle">ワンクリックで全局コピーして開く</h2>
@@ -78,6 +81,7 @@
             <button id="quick-mortal-btn" type="button" class="btn btn-accent" data-i18n="quickOpenMortal">全局コピーしてMortalを開く</button>
             <button id="quick-gokujan-btn" type="button" class="btn btn-teal" data-i18n="quickOpenGokujan">全局コピーしてGokujanを開く</button>
             <button id="quick-miai-btn" type="button" class="btn btn-violet" data-i18n="quickOpenMiai">全局コピーしてMiaiを開く</button>
+            <button id="quick-tenhou6-btn" type="button" class="btn btn-primary hidden" data-i18n="quickOpenTenhou6">Tenhou/6ビューアで開く</button>
           </div>
           <p id="quick-feedback" class="copy-feedback" role="status" aria-live="polite"></p>
         </section>
@@ -96,7 +100,7 @@
             </div>
           </div>
           <div id="players-grid" class="players-grid"></div>
-          <p class="hint players-hint" data-i18n="playersHint">
+          <p id="players-hint" class="hint players-hint" data-i18n="playersHint">
             プレイヤーカードをクリックすると視点(POV)と対象プレイヤー番号(0〜3)を切り替えられます。
           </p>
         </section>
@@ -114,7 +118,7 @@
               <button type="button" class="chip" id="sel-none" data-i18n="selNone">解除</button>
               <label class="toggle">
                 <input id="anon-toggle" type="checkbox" />
-                <span data-i18n="anonLabel">匿名化 (A〜Dさん)</span>
+                <span id="anon-label" data-i18n="anonLabel">匿名化 (A〜Dさん)</span>
               </label>
             </div>
           </div>

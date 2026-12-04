@@ -49,9 +49,9 @@ flowchart LR
 | `3f3e6b17-d8d9-4f14-b6d9-75e44a9eb55e` | `3f3e6b17-d8d9-4f14-b6d9-75e44a9eb55e` | `null` |
 | `https://jp-prd-replay.holo-jong.com/replay/3f3e6b17-d8d9-4f14-b6d9-75e44a9eb55e.rec` | `3f3e6b17-d8d9-4f14-b6d9-75e44a9eb55e` | `null` |
 
-* `@seat` 범위는 `0`~`3`만 허용됩니다 (`@4` 이상은 오류 처리).
-* Tenhou/Mortal 기준 시점 좌석은 기가(`qijia`) 회전을 적용하여 계산합니다:
-  * `tenhou_pov_seat = (look_seat - qijia + 4) % 4`
+* `@seat` 범위는 `0`~`3`만 허용됩니다 (`@4` 이상은 오류 처리, 3인 마작은 `0`~`2` 사용).
+* Tenhou/Mortal 기준 시점 좌석은 기가(`qijia`) 회전을 적용하여 계산합니다 (`N = 4` 또는 `3`):
+  * `tenhou_pov_seat = (look_seat - qijia + N) % N`
 
 ---
 
@@ -86,11 +86,13 @@ flowchart LR
 | `record[5]` | MessageLogs | `{"messagelogs": [[tag, body], ...]}` 또는 `[_, [[tag, body], ...]]` |
 
 ### 좌석 인덱스 규칙
-* **원본 고정 좌석(`seat_id`)**: `0..3`
-* **기가 회전(`qijia`)**: Tag `0` 메시지의 `qijia` 값이 동1국 오야의 고정 좌석입니다.
-  * Tenhou/6 고정 좌석 `i` (`0`=동1국 동가, `1`=남가, `2`=서가, `3`=북가)는 원본 좌석 `(qijia + i) % 4`에 대응합니다.
-* **국내 자풍(`menfeng`, `l`)**: 각 국(`jushu`, `0..3`) 내부에서는 오야가 `0`, 남가 `1`, 서가 `2`, 북가 `3`으로 기록됩니다.
-  * Tenhou/6 고정 좌석 변환식: `to_seat(menfeng) = (menfeng + jushu) % 4`
+* **원본 고정 좌석(`seat_id`)**: 4인 마작 `0..3`, 3인 마작 `0..2`
+* **기가 회전(`qijia`)**: Tag `0` 메시지의 `qijia` 값이 동1국 오야의 고정 좌석입니다 (`N = 4` 또는 `3`).
+  * Tenhou/6 고정 좌석 `i` (`0`=동1국 동가, `1`=남가, `2`=서가, 4인 시 `3`=북가)는 원본 좌석 `(qijia + i) % N`에 대응합니다.
+  * 3인 마작에서는 Tenhou/6 4번째 슬롯(`index 3`)을 빈 슬롯(`name[3] = ""`, 점수 `0`, 배패/쯔모/타패 `[]`)으로 채우고 `ratingc = "PF3"`으로 기록합니다.
+* **국내 자풍(`menfeng`, `l`)**: 각 국(`jushu`, 4인 `0..3` / 3인 `0..2`) 내부에서는 오야가 `0`, 남가 `1`, 서가 `2`, (4인 시 북가 `3`)으로 기록됩니다.
+  * Tenhou/6 고정 좌석 변환식: `to_seat(menfeng) = (menfeng + jushu) % N`
+  * 국 번호(`round_no`): 4인·3인 모두 `zhuangfeng * 4 + jushu` (동1~3국 = `0..2`, 남1~3국 = `4..6`)를 사용합니다.
 
 ---
 
@@ -102,15 +104,17 @@ flowchart LR
 | --- | --- | --- | --- |
 | `0` | `Kaiju` / Meta | `qijia`, `playercount` | 대국 시작 메타 정보 (동1국 오야 결정) |
 | `2` | `Qipai` | `zhuangfeng`(0=동,1=남), `jushu`(0~3), `changbang`(본장), `lizhibang`(배열 `[.., carry]` 또는 int), `defen[4]`(점수), `baopai`(표시패), `shoupai[4]`(배패 문자열) | 국 시작 |
-| `3` | `Zimo` | `l`(자풍 0~3), `p`(패 문자열) | 일반 쯔모 |
+| `3` | `Zimo` | `l`(자풍 0~3 / 3인은 0~2), `p`(패 문자열) | 일반 쯔모 |
 | `4` | `GangZimo` | `l`, `p` | 영상패(린샨) 쯔모 |
+| `5` | `NukidoraZimo` | `l`, `p` | 3인 마작 북빼기(抜きドラ) 후 보충 쯔모 |
 | `6` | `Dapai` | `l`, `p`(`_` 포함 시 쯔모기리, `*` 포함 시 리치선언), `lizhiflag`(>0 시 리치) | 타패 |
 | `7` | `Fulou` | `l`, `m`(부로 문자열, 방향 기호 `-`/`=`/`+`) | 치 / 퐁 / 대명깡 |
 | `8` | `Gang` | 배열 `[ts, opt, l, m]` 또는 객체 `{l, m}` | 안깡 / 가깡 |
-| `9` | `Hules` | `hules[]`: `l`(화료자), `fangzhongjia`(방총자, 쯔모면 `null`), `fu`, `fanshu`, `manguantype`(1~5), `damanguan`, `defen`, `baopai[]`, `fubaopai[]`, `hupai[]` (`name`, `fanshu`, `baojia`), `fenpei[4]` | 화료 (더블/트리플론 포함) |
+| `9` | `Hules` | `hules[]`: `l`(화료자), `fangzhongjia`(방총자, 쯔모면 `null`), `fu`, `fanshu`, `manguantype`(1~5), `damanguan`, `defen`, `baopai[]`, `fubaopai[]`, `hupai[]` (`name`, `fanshu`, `baojia`), `fenpei[N]` | 화료 (더블/트리플론 포함) |
 | `10` | `Kaigang` | `baopai` | 신도라 표시패 공개 |
-| `17` | `Pingju` | `pingjutype`, `fenpei[4]`, `shoupai[4]` | 유국 (`1`=황패/유시만관, `2`=사풍연타, `3`=구종구패, `4`=사가리치, `5`=사깡산료, `6`=삼가화료) |
+| `17` | `Pingju` | `pingjutype`, `fenpei[N]`, `shoupai[N]` | 유국 (`1`=황패/유시만관, `2`=사풍연타, `3`=구종구패, `4`=사가리치, `5`=사깡산료, `6`=삼가화료) |
 | `18` | `Jieju` | - | 대국 종료 |
+| `19` | `Kita` (`Nukidora`) | `l`, `m`(`z4` 또는 `z4_`) | 3인 마작 북빼기 (Tenhou/6 타패 `"f44"`, MJAI `"nukidora"`) |
 | `20` | `Lizhi` | `l`, `lizhiType`, `lizhibang`, `defen` | 리치 공탁 반영 |
 
 ---
@@ -140,6 +144,7 @@ kobalab 방향 기호: `-` = 상가(kamicha), `=` = 대면(toimen), `+` = 하가
 | 대명깡 (상/대/하) | `m2222-` / `p5550=` / `z1111+` | `draws[seat]` + `discards[seat]`에 `0` 추가 | `"m12121212"` / `"25m522525"` / `"414141m41"` | `daiminkan` |
 | 안깡 | `m5550` | `discards[seat]` | `"151515a51"` (`{t0}{t1}{t2}a{t3}`) | `ankan` |
 | 가깡 (상/대/하) | `m222-2` / `z222=2` / `m555+0` | `discards[seat]` | `"k12121212"` / `"42k424242"` / `"1515k5115"` (`k` 직후가 추가패) | `kakan` |
+| 북빼기 (3인 마작) | `z4` / `z4_` | `discards[seat]` | `"f44"` | `nukidora` |
 
 ---
 
@@ -216,7 +221,7 @@ kobalab 방향 기호: `-` = 상가(kamicha), `=` = 대면(toimen), `+` = 하가
     ]
   }
   ```
-* **추가 에러 코드**: `422 Unprocessable Entity` (디코딩 실패, 3인 마작 등 4인 마작 외 규칙으로 변환 불가)
+* **추가 에러 코드**: `422 Unprocessable Entity` (디코딩 실패, 3인/4인 외 규칙 등 변환 불가)
 
 ### 7.4 웹 UI 자동 불러오기 쿼리
 
@@ -229,14 +234,16 @@ https://<배포-도메인>/?id=3f3e6b17-d8d9-4f14-b6d9-75e44a9eb55e@1
 
 ## 8. 출력 포맷 규격
 
-### 8.1 NAGA 커스텀 분석 URL
+### 8.1 NAGA 커스텀 분석 URL / Tenhou/5 국별 URL
 * 형식: 국별로 한 줄씩 `https://tenhou.net/5/#json=<encodeURIComponent(JSON)>`
-* 제약: 4인 마작 전용, NAGA 1회 제출 최대 30국
+* 제약: NAGA AI 분석 자체는 4인 마작 전용(1회 최대 30국)이며, 3인 마작 URL은 Tenhou/5 국별 뷰어 용도로 사용할 수 있습니다.
 * 이름 정규화: `!#<>"%&$*` 특수문자는 Tenhou/5 뷰어 호환을 위해 전각 문자로 치환
-* 익명화 옵션 사용 시 플레이어 이름을 `["Aさん", "Bさん", "Cさん", "Dさん"]`으로 대체
+* 익명화 옵션 사용 시 플레이어 이름을 4인 `["Aさん", "Bさん", "Cさん", "Dさん"]`, 3인 `["Aさん", "Bさん", "Cさん", ""]`으로 대체
 
 ### 8.2 Mortal · Gokujan 공용 `tenhou.net/6` JSON
-* 대상 서비스: **Mortal** (`https://mjai.ekyu.moe/` → Custom), **Gokujan** (`https://gokujan.com/`), **mjai-reviewer CLI** (`mjai-reviewer -e mortal -i <file>.mortal.json -a <0..3>`)
+* 대상 서비스:
+  * **4인 마작 (`PF4`)**: **Mortal** (`https://mjai.ekyu.moe/`), **Gokujan** (`https://gokujan.com/`), **Miai** (`https://riichi.miai.moe/`), **mjai-reviewer CLI**
+  * **3인 마작 (`PF3`)**: **Gokujan** (`https://gokujan.com/`), **Tenhou/6 뷰어** (`https://tenhou.net/6/`), **mjai-reviewer3p / mortal-sanma**
 * 최상위 구조:
   ```json
   {
@@ -248,13 +255,14 @@ https://<배포-도메인>/?id=3f3e6b17-d8d9-4f14-b6d9-75e44a9eb55e@1
   ```
 * 각 국(`log[i]`)의 17원소 구조:
   `[[round_no, honba, riichi_sticks], start_scores[4], dora[], uradora[], hand0, draws0, discards0, hand1, draws1, discards1, hand2, draws2, discards2, hand3, draws3, discards3, outcome]`
-* `rule.disp`는 `convlog` 파서 호환을 위해 `"四南喰赤"` / `"四東喰赤"` 등 표준 천봉 표기를 사용합니다.
+  * 3인 마작은 `name[3] = ""`, `start_scores[3] = 0`, `hand3 = draws3 = discards3 = []`, `ratingc = "PF3"`, `rule = {"disp": "三東喰赤" | "三南喰赤", "aka51": 0, "aka52": 1, "aka53": 1}` 형식을 따릅니다.
+* `rule.disp`는 `convlog` 파서 호환을 위해 `"四南喰赤"` / `"四東喰赤"` / `"三南喰赤"` / `"三東喰赤"` 등 표준 천봉 표기를 사용합니다.
 
 ### 8.3 MJAI JSONL (`.mjson`)
-* `Equim-chan/mjai-reviewer` (`convlog`) 규격의 줄바꿈 구분 JSON 이벤트 스트림입니다.
+* `Equim-chan/mjai-reviewer` (`convlog`) 및 3인 마작 `mjai-reviewer3p` 규격의 줄바꿈 구분 JSON 이벤트 스트림입니다.
 * 이벤트 순서:
   1. `{"type":"start_game"}`
-  2. 국 시작: `{"type":"start_kyoku","bakaze":"E","dora_marker":"1m","kyoku":1,"honba":0,"kyotaku":0,"oya":0,"scores":[...],"tehais":[[...],[...],[...],[...]]}`
-  3. 진행 이벤트: `tsumo`, `dahai`, `chi`, `pon`, `daiminkan`, `ankan`, `kakan`, `dora`, `reach`, `reach_accepted`
+  2. 국 시작: `{"type":"start_kyoku","bakaze":"E","dora_marker":"1m","kyoku":1,"honba":0,"kyotaku":0,"oya":0,"scores":[...],"tehais":[[...],[...],[...],[...]]}` (3인 마작의 4번째 `tehais`는 `["?", ...]` 13장)
+  3. 진행 이벤트: `tsumo`, `dahai`, `chi`, `pon`, `daiminkan`, `ankan`, `kakan`, `nukidora`(3인 북빼기), `dora`, `reach`, `reach_accepted`
   4. 국 종료: `hora` (화료자 수만큼, 뒷도라가 있으면 `ura_markers` 포함) 또는 `ryukyoku`, 이어서 `{"type":"end_kyoku"}`
   5. 대국 종료: `{"type":"end_game"}`

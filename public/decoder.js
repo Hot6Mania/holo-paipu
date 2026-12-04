@@ -81,6 +81,7 @@
   const HONOR_MJAI = { 41: 'E', 42: 'S', 43: 'W', 44: 'N', 45: 'P', 46: 'F', 47: 'C' };
   const RED_MJAI = { 51: '5mr', 52: '5pr', 53: '5sr' };
   const ANON_NAMES = ['Aさん', 'Bさん', 'Cさん', 'Dさん'];
+  const ANON_NAMES_3P = ['Aさん', 'Bさん', 'Cさん', ''];
   const MANGUAN_LABEL = { 1: '満貫', 2: '跳満', 3: '倍満', 4: '三倍満', 5: '役満' };
   const PINGJU_LABEL = {
     2: '四風連打',
@@ -419,31 +420,49 @@
     return { left, dirChar, calledIdx: left.length - 1, right };
   }
 
-  function encodeFulouToTenhou(meld) {
+  function baseTile(t) {
+    return t === 51 ? 15 : t === 52 ? 25 : t === 53 ? 35 : t;
+  }
+
+  function detectPlayerCount(tenhou) {
+    if (!tenhou || typeof tenhou !== 'object') return 4;
+    if (String(tenhou.ratingc || '').toUpperCase() === 'PF3') return 3;
+    const disp = String((tenhou.rule && tenhou.rule.disp) || '');
+    if (disp.includes('三') || disp.includes('3-Player')) return 3;
+    if (Array.isArray(tenhou.name) && tenhou.name.length === 4 && tenhou.name[3] === '') {
+      const logs = Array.isArray(tenhou.log) ? tenhou.log : [];
+      if (!logs.length || logs.every(r => Array.isArray(r) && r.length > 15 && !r[13].length && !r[14].length && !r[15].length)) {
+        return 3;
+      }
+    }
+    return 4;
+  }
+
+  function encodeFulouToTenhou(meld, dirOverride = null) {
     const { left, dirChar, calledIdx, right } = parseMeldDigits(meld);
     if (dirChar === null || calledIdx === null) throw makeError('DECODE_FAILED', `부로 방향 기호 누락: ${meld}`);
+    const effectiveDir = dirOverride === '-' || dirOverride === '=' || dirOverride === '+' ? dirOverride : dirChar;
     const called = left[calledIdx];
     const others = left.slice(0, calledIdx).concat(right);
     const all = [called, ...others];
-    const base = t => (t === 51 ? 15 : t === 52 ? 25 : t === 53 ? 35 : t);
 
-    if (all.length === 3 && new Set(all.map(base)).size === 3) {
-      return { encoded: `c${called}${others[0]}${others[1]}`, isDaiminkan: false };
+    if (all.length === 3 && new Set(all.map(baseTile)).size === 3) {
+      return { encoded: `c${called}${others[0]}${others[1]}`, isDaiminkan: false, effectiveDir };
     }
     if (all.length === 3) {
-      if (dirChar === '-') return { encoded: `p${called}${others[0]}${others[1]}`, isDaiminkan: false };
-      if (dirChar === '=') return { encoded: `${others[0]}p${called}${others[1]}`, isDaiminkan: false };
-      return { encoded: `${others[0]}${others[1]}p${called}`, isDaiminkan: false };
+      if (effectiveDir === '-') return { encoded: `p${called}${others[0]}${others[1]}`, isDaiminkan: false, effectiveDir };
+      if (effectiveDir === '=') return { encoded: `${others[0]}p${called}${others[1]}`, isDaiminkan: false, effectiveDir };
+      return { encoded: `${others[0]}${others[1]}p${called}`, isDaiminkan: false, effectiveDir };
     }
     if (all.length === 4) {
-      if (dirChar === '-') return { encoded: `m${called}${others[0]}${others[1]}${others[2]}`, isDaiminkan: true };
-      if (dirChar === '=') return { encoded: `${others[0]}m${called}${others[1]}${others[2]}`, isDaiminkan: true };
-      return { encoded: `${others[0]}${others[1]}${others[2]}m${called}`, isDaiminkan: true };
+      if (effectiveDir === '-') return { encoded: `m${called}${others[0]}${others[1]}${others[2]}`, isDaiminkan: true, effectiveDir };
+      if (effectiveDir === '=') return { encoded: `${others[0]}m${called}${others[1]}${others[2]}`, isDaiminkan: true, effectiveDir };
+      return { encoded: `${others[0]}${others[1]}${others[2]}m${called}`, isDaiminkan: true, effectiveDir };
     }
     throw makeError('DECODE_FAILED', `지원하지 않는 부로 패 개수입니다: ${meld}`);
   }
 
-  function encodeGangToTenhou(meld) {
+  function encodeGangToTenhou(meld, dirOverride = null) {
     const { left, dirChar, calledIdx, right } = parseMeldDigits(meld);
     if (dirChar === null) {
       if (left.length !== 4) throw makeError('DECODE_FAILED', `안깡 패 개수 오류: ${meld}`);
@@ -452,11 +471,12 @@
     if (left.length !== 3 || right.length !== 1 || calledIdx === null) {
       throw makeError('DECODE_FAILED', `가깡 형식 오류: ${meld}`);
     }
+    const effectiveDir = dirOverride === '-' || dirOverride === '=' || dirOverride === '+' ? dirOverride : dirChar;
     const called = left[calledIdx];
     const [o1, o2] = left;
     const added = right[0];
-    if (dirChar === '-') return `k${added}${called}${o1}${o2}`;
-    if (dirChar === '=') return `${o1}k${added}${called}${o2}`;
+    if (effectiveDir === '-') return `k${added}${called}${o1}${o2}`;
+    if (effectiveDir === '=') return `${o1}k${added}${called}${o2}`;
     return `${o1}${o2}k${added}${called}`;
   }
 
@@ -482,7 +502,7 @@
     return [name];
   }
 
-  function formatScoreDesc(hule, isTsumo, isDealer, honba, fenpeiMf) {
+  function formatScoreDesc(hule, isTsumo, isDealer, honba, fenpeiMf, honbaPerLoser = 100) {
     const defen = Number(hule.defen || 0);
     const fu = Number(hule.fu || 0);
     const han = Number(hule.fanshu || 0);
@@ -490,13 +510,19 @@
     let scorePart;
     if (isTsumo) {
       if (isDealer) {
-        const each = Math.max(0, -fenpeiMf[1] - honba * 100);
+        const each = Math.max(0, -fenpeiMf[1] - honba * honbaPerLoser);
         scorePart = `${each}点∀`;
       } else {
-        const parentPay = Math.max(0, -fenpeiMf[0] - honba * 100);
+        const parentPay = Math.max(0, -fenpeiMf[0] - honba * honbaPerLoser);
         const winnerMf = Number(hule.l || 0);
-        const otherChild = [1, 2, 3].find(i => i !== winnerMf);
-        const childPay = Math.max(0, -fenpeiMf[otherChild] - honba * 100);
+        let otherChild = 1;
+        for (let i = 1; i < fenpeiMf.length; i++) {
+          if (i !== winnerMf) {
+            otherChild = i;
+            break;
+          }
+        }
+        const childPay = Math.max(0, -fenpeiMf[otherChild] - honba * honbaPerLoser);
         scorePart = `${childPay}-${parentPay}点`;
       }
     } else {
@@ -522,29 +548,40 @@
 
     const gameInfo = record[3];
     const ruleArr = Array.isArray(gameInfo) && Array.isArray(gameInfo[1]) ? gameInfo[1] : null;
-    const playerCount = ruleArr ? Number(ruleArr[1] || 4) : 4;
-    if (playerCount !== 4) {
+    const playerEntries = Array.isArray(record[2]) && Array.isArray(record[2][0]) ? record[2][0] : [];
+    const inferredCount = !ruleArr && playerEntries.length === 3 ? 3 : 4;
+    const playerCount = ruleArr ? Number(ruleArr[1] || inferredCount) : inferredCount;
+    if (playerCount !== 3 && playerCount !== 4) {
       throw makeError(
         'UNSUPPORTED_PLAYER_COUNT',
-        `Tenhou/6 및 NAGA 변환은 4인 마작만 지원합니다 (현재 ${playerCount}인 마작).`,
+        `Tenhou/6 변환은 3인 또는 4인 마작만 지원합니다 (현재 ${playerCount}인 마작).`,
         { count: playerCount }
       );
     }
 
     const bakazu = ruleArr ? Number(ruleArr[14] || 2) : 2;
-    const akaArr = ruleArr && Array.isArray(ruleArr[35]) && ruleArr[35].length >= 3 ? ruleArr[35] : [1, 1, 1];
+    const defaultAka = playerCount === 3 ? [0, 1, 1] : [1, 1, 1];
+    const akaArr = ruleArr && Array.isArray(ruleArr[35]) && ruleArr[35].length >= 3 ? ruleArr[35] : defaultAka;
     const kuitan = ruleArr && ruleArr.length > 51 ? Boolean(ruleArr[51]) : true;
+    const rawHonbaTotal = ruleArr && ruleArr.length > 6 && typeof ruleArr[6] === 'number' && ruleArr[6] >= 0
+      ? ruleArr[6]
+      : null;
+    const honbaPerLoser = rawHonbaTotal !== null && playerCount > 1
+      ? Math.trunc(rawHonbaTotal) / (playerCount - 1)
+      : 100;
     const [aka51, aka52, aka53] = akaArr.map(Number);
     const hasAka = aka51 + aka52 + aka53 > 0 ? 1 : 0;
+    const countCh = playerCount === 4 ? '四' : '三';
     const rule = {
-      disp: `四${bakazu === 1 ? '東' : '南'}${kuitan ? '喰' : ''}${hasAka ? '赤' : ''}`,
-      aka: hasAka,
-      aka51,
-      aka52,
-      aka53,
+      disp: `${countCh}${bakazu === 1 ? '東' : '南'}${kuitan ? '喰' : ''}${hasAka ? '赤' : ''}`,
     };
+    if (aka51 === aka52 && aka52 === aka53) {
+      rule.aka = aka51;
+    }
+    rule.aka51 = aka51;
+    rule.aka52 = aka52;
+    rule.aka53 = aka53;
 
-    const playerEntries = Array.isArray(record[2]) && Array.isArray(record[2][0]) ? record[2][0] : [];
     const bySeat = new Map();
     for (const entry of playerEntries) {
       if (!Array.isArray(entry) || !Array.isArray(entry[1])) continue;
@@ -558,14 +595,15 @@
         isAI: Boolean(st[4]),
       });
     }
-    if (bySeat.size !== 4) {
+    const seatIndices = Array.from({ length: playerCount }, (_, i) => i);
+    if (bySeat.size !== playerCount || !seatIndices.every(s => bySeat.has(s))) {
       throw makeError(
         'INVALID_PLAYER_INFO',
-        `4인 마작 플레이어 정보가 부족합니다 (${bySeat.size}명).`,
-        { count: bySeat.size }
+        `${playerCount}인 마작 플레이어 정보가 부족합니다 (${bySeat.size}명).`,
+        { count: bySeat.size, expected: playerCount }
       );
     }
-    const basePlayers = [0, 1, 2, 3].map(s => bySeat.get(s));
+    const basePlayers = seatIndices.map(s => bySeat.get(s));
 
     const roomInfo = Array.isArray(record[1]) ? record[1] : [];
     const refId = String(paipuId || roomInfo[0] || 'holomahjong');
@@ -577,12 +615,13 @@
     let qijia = 0;
     for (const entry of messages) {
       if (Array.isArray(entry) && entry[0] === 0 && entry[1] && typeof entry[1] === 'object') {
-        qijia = Number(entry[1].qijia || 0);
+        qijia = ((Number(entry[1].qijia || 0) % playerCount) + playerCount) % playerCount;
         break;
       }
     }
-    const players = [0, 1, 2, 3].map(i => basePlayers[(qijia + i) % 4]);
+    const players = seatIndices.map(i => basePlayers[(qijia + i) % playerCount]);
     const tenhouNames = players.map(p => p.name);
+    if (playerCount === 3) tenhouNames.push('');
 
     const roundsRaw = [];
     let current = null;
@@ -608,16 +647,16 @@
       const lb = qipai.lizhibang;
       const carryRiichi = Array.isArray(lb) && lb.length > 2 ? Number(lb[2] || 0) : Number(lb || 0);
       const roundNo = zf * 4 + js;
-      const toSeat = mf => (mf + js) % 4;
+      const toSeat = mf => (mf + js) % playerCount;
       const unrotate = arr => {
         const out = [0, 0, 0, 0];
-        for (let mf = 0; mf < 4; mf++) out[toSeat(mf)] = Number(arr[mf]);
+        for (let mf = 0; mf < playerCount; mf++) out[toSeat(mf)] = Number(arr[mf]);
         return out;
       };
 
       const startScores = unrotate(qipai.defen);
       const hands = [[], [], [], []];
-      for (let mf = 0; mf < 4; mf++) hands[toSeat(mf)] = parseShoupai(qipai.shoupai[mf]);
+      for (let mf = 0; mf < playerCount; mf++) hands[toSeat(mf)] = parseShoupai(qipai.shoupai[mf]);
 
       let dora = qipai.baopai ? [tileStrToTenhou(qipai.baopai)] : [];
       let uradora = [];
@@ -625,10 +664,12 @@
       const discards = [[], [], [], []];
       let outcome = ['不明'];
       const prevalent = WINDS_JA[zf % 4];
+      let lastDiscardSeat = null;
+      const ponDirs = new Map();
 
       for (let idx = 1; idx < events.length; idx++) {
         const [tag, body] = events[idx];
-        if (tag === 3 || tag === 4) {
+        if (tag === 3 || tag === 4 || tag === 5) {
           draws[toSeat(Number(body.l))].push(tileStrToTenhou(body.p));
         } else if (tag === 6) {
           const seat = toSeat(Number(body.l));
@@ -637,15 +678,39 @@
           const isRiichi = ps.includes('*') || Number(body.lizhiflag || 0) > 0;
           const val = isTsumogiri ? 60 : tileStrToTenhou(ps);
           discards[seat].push(isRiichi ? `r${val}` : val);
+          lastDiscardSeat = seat;
+        } else if (tag === 19) {
+          const seat = toSeat(Number(body.l));
+          const kitaRaw = body.m || body.p || 'z4';
+          const kitaTile = tileStrToTenhou(kitaRaw);
+          discards[seat].push(`f${kitaTile}`);
+          lastDiscardSeat = seat;
         } else if (tag === 7) {
           const seat = toSeat(Number(body.l));
-          const { encoded, isDaiminkan } = encodeFulouToTenhou(body.m);
+          let dirOverride = null;
+          if (lastDiscardSeat !== null && lastDiscardSeat !== seat) {
+            const rel = (lastDiscardSeat - seat + 4) % 4;
+            dirOverride = rel === 3 ? '-' : rel === 2 ? '=' : rel === 1 ? '+' : null;
+          }
+          const { encoded, isDaiminkan, effectiveDir } = encodeFulouToTenhou(body.m, dirOverride);
           draws[seat].push(encoded);
-          if (isDaiminkan) discards[seat].push(0);
+          if (isDaiminkan) {
+            discards[seat].push(0);
+          } else if (encoded.includes('p')) {
+            const parsed = parseMeldDigits(body.m);
+            if (parsed.calledIdx !== null) {
+              ponDirs.set(`${seat}:${baseTile(parsed.left[parsed.calledIdx])}`, effectiveDir);
+            }
+          }
         } else if (tag === 8) {
           const mf = Array.isArray(body) ? Number(body[2]) : Number(body.l);
           const m = Array.isArray(body) ? String(body[3]) : String(body.m);
-          discards[toSeat(mf)].push(encodeGangToTenhou(m));
+          const seat = toSeat(mf);
+          const parsed = parseMeldDigits(m);
+          const dirOverride = parsed.dirChar !== null && parsed.left.length
+            ? ponDirs.get(`${seat}:${baseTile(parsed.left[0])}`) || null
+            : null;
+          discards[seat].push(encodeGangToTenhou(m, dirOverride));
         } else if (tag === 10 && body && body.baopai) {
           dora.push(tileStrToTenhou(body.baopai));
         } else if (tag === 9) {
@@ -670,9 +735,9 @@
                 break;
               }
             }
-            const fenpeiMf = (h.fenpei || [0, 0, 0, 0]).map(Number);
+            const fenpeiMf = (h.fenpei || Array(playerCount).fill(0)).map(Number);
             const deltas = unrotate(fenpeiMf);
-            const scoreDesc = formatScoreDesc(h, isTsumo, winnerMf === 0, cb, fenpeiMf);
+            const scoreDesc = formatScoreDesc(h, isTsumo, winnerMf === 0, cb, fenpeiMf, honbaPerLoser);
             const seatWind = WINDS_JA[winnerMf % 4];
             const yakuList = (h.hupai || [])
               .filter(y => y && typeof y === 'object')
@@ -682,8 +747,8 @@
           outcome = res;
         } else if (tag === 17) {
           const ptype = Number(body.pingjutype || 1);
-          const deltas = unrotate(body.fenpei || [0, 0, 0, 0]);
-          const endHands = body.shoupai || ['', '', '', ''];
+          const deltas = unrotate(body.fenpei || Array(playerCount).fill(0));
+          const endHands = (body.shoupai || Array(playerCount).fill('')).slice(0, playerCount);
           if (PINGJU_LABEL[ptype]) {
             outcome = [PINGJU_LABEL[ptype]];
           } else if (deltas.some(v => Math.abs(v) >= 4000)) {
@@ -712,31 +777,32 @@
     });
 
     const finalResult = Array.isArray(record[4]) ? record[4] : null;
-    const finalScores = finalResult && Array.isArray(finalResult[0])
-      ? [0, 1, 2, 3].map(i => Number(finalResult[0][(qijia + i) % 4]))
+    const finalScores = finalResult && Array.isArray(finalResult[0]) && finalResult[0].length >= playerCount
+      ? seatIndices.map(i => Number(finalResult[0][(qijia + i) % playerCount]))
       : null;
-    const finalRanks = finalResult && Array.isArray(finalResult[2])
-      ? [0, 1, 2, 3].map(i => Number(finalResult[2][(qijia + i) % 4]))
+    const finalRanks = finalResult && Array.isArray(finalResult[2]) && finalResult[2].length >= playerCount
+      ? seatIndices.map(i => Number(finalResult[2][(qijia + i) % playerCount]))
       : null;
 
+    const countLabel = playerCount === 4 ? '四人' : '三人';
     const tenhou = {
       ver: 2.3,
       ref: refId,
-      ratingc: 'PF4',
-      title: [bakazu === 1 ? 'ホロじゃん 四人東喰赤' : 'ホロじゃん 四人南喰赤', startedAt],
+      ratingc: playerCount === 3 ? 'PF3' : 'PF4',
+      title: [`ホロじゃん ${countLabel}${rule.disp.slice(1)}`, startedAt],
       name: tenhouNames,
       rule,
       log: logs,
     };
 
-    return { tenhou, players, finalScores, finalRanks, qijia };
+    return { tenhou, players, finalScores, finalRanks, qijia, playerCount };
   }
 
   function normalizeName(s) {
     return String(s).replace(/[!#<>"%&$*]/g, ch => String.fromCharCode(ch.charCodeAt(0) + 0xFEE0));
   }
 
-  function rewriteRoundForNaga(roundEntry) {
+  function rewriteRoundForNaga(roundEntry, playerCount = 4) {
     const r = JSON.parse(JSON.stringify(roundEntry));
     const outcome = r[16];
     if (!Array.isArray(outcome) || outcome[0] !== '和了') return r;
@@ -748,8 +814,8 @@
       const changes = outcome[i];
       const details = outcome[i + 1];
       if (!Array.isArray(changes) || !Array.isArray(details)) continue;
-      const winner = Number.isInteger(details[0]) && details[0] >= 0 && details[0] <= 3 ? details[0] : 0;
-      const seat = WINDS_JA[(winner - dealer + 4) % 4];
+      const winner = Number.isInteger(details[0]) && details[0] >= 0 && details[0] < playerCount ? details[0] : 0;
+      const seat = WINDS_JA[(winner - dealer + playerCount) % playerCount];
       const nextDetails = details.slice(0, 4);
       for (let j = 4; j < details.length; j++) {
         const entry = details[j];
@@ -781,15 +847,25 @@
   }
 
   function buildNagaUrl(tenhou, roundEntry, anonymous = false) {
-    const names = anonymous
-      ? [...ANON_NAMES]
-      : (tenhou.name || ANON_NAMES).map(normalizeName);
+    const playerCount = detectPlayerCount(tenhou);
+    const anonDefaults = playerCount === 3 ? ANON_NAMES_3P : ANON_NAMES;
+    let names;
+    if (anonymous || !Array.isArray(tenhou.name) || tenhou.name.length !== 4) {
+      names = [...anonDefaults];
+    } else {
+      names = tenhou.name.map(normalizeName);
+      if (playerCount === 3) names[3] = '';
+    }
+    const defaultRule = playerCount === 3
+      ? { disp: '三南喰赤', aka51: 0, aka52: 1, aka53: 1 }
+      : { disp: '四南喰赤', aka: 1, aka51: 1, aka52: 1, aka53: 1 };
     const single = {
-      title: tenhou.title || ['四人南喰赤', ''],
+      title: tenhou.title || [playerCount === 3 ? '三人南喰赤' : '四人南喰赤', ''],
       name: names,
-      rule: tenhou.rule || { disp: '四南喰赤', aka: 1, aka51: 1, aka52: 1, aka53: 1 },
-      log: [rewriteRoundForNaga(roundEntry)],
+      rule: tenhou.rule || defaultRule,
+      log: [rewriteRoundForNaga(roundEntry, playerCount)],
     };
+    if (playerCount === 3) single.ratingc = 'PF3';
     return TENHOU_EDITOR + encodeURIComponent(JSON.stringify(single));
   }
 
@@ -942,29 +1018,44 @@
   }
 
   function buildMortalTenhouDoc(tenhou, selectedIndices = null, anonymous = false) {
-    const names = anonymous || !Array.isArray(tenhou.name) || tenhou.name.length !== 4
-      ? [...ANON_NAMES]
-      : tenhou.name.map(normalizeName);
+    const playerCount = detectPlayerCount(tenhou);
+    const anonDefaults = playerCount === 3 ? ANON_NAMES_3P : ANON_NAMES;
+    let names;
+    if (anonymous || !Array.isArray(tenhou.name) || tenhou.name.length !== 4) {
+      names = [...anonDefaults];
+    } else {
+      names = tenhou.name.map(normalizeName);
+      if (playerCount === 3) names[3] = '';
+    }
     const srcRule = tenhou.rule && typeof tenhou.rule === 'object' ? tenhou.rule : {};
-    const disp = String(srcRule.disp || '四南喰赤');
+    const disp = String(srcRule.disp || (playerCount === 3 ? '三南喰赤' : '四南喰赤'));
     const akaDefault = srcRule.aka !== undefined ? Number(srcRule.aka) : 1;
-    const aka51 = srcRule.aka51 !== undefined ? Number(srcRule.aka51) : akaDefault;
+    const aka51 = srcRule.aka51 !== undefined ? Number(srcRule.aka51) : (playerCount === 3 ? 0 : akaDefault);
     const aka52 = srcRule.aka52 !== undefined ? Number(srcRule.aka52) : akaDefault;
     const aka53 = srcRule.aka53 !== undefined ? Number(srcRule.aka53) : akaDefault;
-    const hasAka = (aka51 + aka52 + aka53) > 0 ? 1 : 0;
+
+    const rule = { disp };
+    if (aka51 === aka52 && aka52 === aka53) {
+      rule.aka = aka51;
+    }
+    rule.aka51 = aka51;
+    rule.aka52 = aka52;
+    rule.aka53 = aka53;
 
     const title = Array.isArray(tenhou.title) && tenhou.title.length >= 2
       ? [String(tenhou.title[0]), String(tenhou.title[1])]
-      : ['ホロじゃん 四人南喰赤', ''];
+      : [playerCount === 3 ? 'ホロじゃん 三人南喰赤' : 'ホロじゃん 四人南喰赤', ''];
 
     const logs = (tenhou.log || []).filter((_, idx) => !selectedIndices || selectedIndices.has(idx));
 
-    return {
+    const doc = {
       title,
       name: names,
-      rule: { disp, aka: hasAka, aka51, aka52, aka53 },
+      rule,
       log: logs,
     };
+    if (playerCount === 3) doc.ratingc = 'PF3';
+    return doc;
   }
 
   function formatMortalTenhouJson(tenhou, selectedIndices = null, anonymous = false, pretty = false) {
@@ -973,12 +1064,14 @@
   }
 
   function buildMortalTenhouUrl(tenhou, targetSeat = 0, selectedIndices = null, anonymous = false, ts = 0) {
-    const seat = ((Number(targetSeat) || 0) % 4 + 4) % 4;
+    const playerCount = detectPlayerCount(tenhou);
+    const seat = ((Number(targetSeat) || 0) % playerCount + playerCount) % playerCount;
     const compact = formatMortalTenhouJson(tenhou, selectedIndices, anonymous, false);
     return `https://tenhou.net/6/?tw=${seat}#json=${encodeURIComponent(compact)}&tw=${seat}&ts=${Number(ts) || 0}`;
   }
 
   function convertTenhouToMjai(tenhou, selectedIndices = null) {
+    const playerCount = detectPlayerCount(tenhou);
     const events = [{ type: 'start_game' }];
     const logs = tenhou.log || [];
 
@@ -988,11 +1081,12 @@
       const roundNo = Number(r[0][0]);
       const honba = Number(r[0][1] || 0);
       const kyotaku = Number(r[0][2] || 0);
-      const scores = (r[1] || [25000, 25000, 25000, 25000]).map(Number);
+      const scores = (r[1] || (playerCount === 3 ? [35000, 35000, 35000, 0] : [25000, 25000, 25000, 25000])).map(Number);
       const doraList = (r[2] || []).map(Number);
       const uradoraList = (r[3] || []).map(Number);
 
-      const hands = [0, 1, 2, 3].map(p => (r[4 + p * 3] || []).map(tenhouTileToMjai));
+      const hands = Array.from({ length: playerCount }, (_, p) => (r[4 + p * 3] || []).map(tenhouTileToMjai));
+      if (playerCount === 3) hands.push(Array(13).fill('?'));
       const draws = [0, 1, 2, 3].map(p => r[5 + p * 3] || []);
       const discards = [0, 1, 2, 3].map(p => r[6 + p * 3] || []);
       const outcome = Array.isArray(r[16]) ? r[16] : ['不明'];
@@ -1045,6 +1139,10 @@
         if (discIdx[actor] >= discards[actor].length) break;
 
         const discItem = discards[actor][discIdx[actor]++];
+        if (typeof discItem === 'string' && discItem.startsWith('f')) {
+          events.push({ type: 'nukidora', actor, pai: tenhouTileToMjai(Number(discItem.slice(1))) });
+          continue;
+        }
         if (typeof discItem === 'string' && (discItem.includes('a') || discItem.includes('k'))) {
           const kanEvt = parseTenhouSelfKan(discItem, actor);
           if (!kanEvt) break;
@@ -1082,8 +1180,8 @@
 
         let caller = null;
         let chiCaller = null;
-        for (const offset of [1, 2, 3]) {
-          const other = (actor + offset) % 4;
+        for (let offset = 1; offset < playerCount; offset++) {
+          const other = (actor + offset) % playerCount;
           if (drawIdx[other] >= draws[other].length) continue;
           const nxt = draws[other][drawIdx[other]];
           if (typeof nxt !== 'string') continue;
@@ -1109,7 +1207,7 @@
           continue;
         }
 
-        const nextActor = (actor + 1) % 4;
+        const nextActor = (actor + 1) % playerCount;
         if (drawIdx[nextActor] < draws[nextActor].length) {
           if (pendingReach !== null) {
             events.push({ type: 'reach_accepted', actor: pendingReach });
@@ -1180,6 +1278,7 @@
     parsePaipuInput,
     lz4DecompressBlock,
     decodeReplayBytes,
+    detectPlayerCount,
     convertReplayToTenhou,
     buildNagaUrl,
     buildNagaRounds,

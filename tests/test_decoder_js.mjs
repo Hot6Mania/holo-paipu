@@ -202,6 +202,126 @@ assert.equal(roundsEn[1].scoreSummary, 'Exhaustive Draw');
   assert.deepEqual(rawRound[16][2].slice(4), ['ダブ南(2飜)', 'ドラ(1飜)']);
 }
 
+// 1.68. 3-player mahjong (Sanma / PF3) conversion, Kita f44, Pon/Kakan dir resolution, MJAI nukidora
+{
+  const sanmaPlayers = [0, 1, 2].map(s => [0, [s, `UID${s}`, [`UID${s}`, `Sanma${s}`], false, false]]);
+  const sanmaRule = Array(54).fill(null);
+  sanmaRule[1] = 3;
+  sanmaRule[6] = 200;
+  sanmaRule[14] = 1; // Tonpu
+  sanmaRule[35] = [0, 1, 1];
+  sanmaRule[51] = true;
+
+  const sanmaRec = [
+    ['1.0'],
+    ['8502bdd6-ae1f-4009-8204-828c200f6064', '2026-12-04T01:15:44Z', '2026-12-04T01:15:47Z'],
+    [sanmaPlayers],
+    [102, sanmaRule],
+    [['30900', '43200', '30900'], ['-4.1', '8.2', '-4.1'], [2, 1, 3]],
+    {
+      recordbeginindex: 0,
+      messagelogs: [
+        [0, { qijia: 1, playercount: 3 }],
+        [
+          2,
+          {
+            zhuangfeng: 0,
+            jushu: 1,
+            changbang: 1,
+            lizhibang: [0, 0, 0, 0, 0],
+            defen: ['35000', '35000', '35000'],
+            baopai: 's7',
+            shoupai: [
+              'm19p123456s123z77',
+              'm19p234567s234z45',
+              'm19p345678s345z67',
+            ],
+          },
+        ],
+        [3, { l: 0, p: 'z1' }],
+        [6, { l: 0, p: 'z7', lizhiflag: 0 }],
+        [3, { l: 1, p: 'z4' }],
+        [19, { l: 1, m: 'z4_' }],
+        [5, { l: 1, p: 's9' }],
+        [6, { l: 1, p: 's9_', lizhiflag: 0 }],
+        [3, { l: 2, p: 'p9' }],
+        [6, { l: 2, p: 'z7', lizhiflag: 0 }],
+        [7, { l: 0, m: 'z777=' }],
+        [6, { l: 0, p: 'z1_', lizhiflag: 0 }],
+        [3, { l: 1, p: 'p1' }],
+        [6, { l: 1, p: 'p1_', lizhiflag: 0 }],
+        [3, { l: 2, p: 'p2' }],
+        [6, { l: 2, p: 'p2_', lizhiflag: 0 }],
+        [3, { l: 0, p: 'z7' }],
+        [8, [123456, [], 0, 'z777=7']],
+        [4, { l: 0, p: 's1' }],
+        [
+          9,
+          {
+            hules: [
+              {
+                l: 0,
+                fangzhongjia: null,
+                fu: 40,
+                fanshu: 5,
+                manguantype: 1,
+                damanguan: null,
+                defen: '8000',
+                baopai: ['s7'],
+                fubaopai: [],
+                hupai: [
+                  { name: '嶺上開花', fanshu: '1', baojia: null },
+                  { name: '三元牌 中', fanshu: '1', baojia: null },
+                  { name: '抜きドラ', fanshu: '1', baojia: null },
+                ],
+                fenpei: ['8200', '-4100', '-4100'],
+              },
+            ],
+          },
+        ],
+      ],
+    },
+  ];
+
+  const converted = HoloPaipu.convertReplayToTenhou(sanmaRec, '8502bdd6-ae1f-4009-8204-828c200f6064');
+  assert.equal(converted.playerCount, 3);
+  assert.equal(converted.players.length, 3);
+  assert.equal(converted.tenhou.ratingc, 'PF3');
+  assert.equal(converted.tenhou.title[0], 'ホロじゃん 三人東喰赤');
+  assert.deepEqual(converted.tenhou.name, ['Sanma1', 'Sanma2', 'Sanma0', '']);
+  assert.deepEqual(converted.tenhou.rule, { disp: '三東喰赤', aka51: 0, aka52: 1, aka53: 1 });
+  assert.equal('aka' in converted.tenhou.rule, false);
+
+  const r0 = converted.tenhou.log[0];
+  assert.deepEqual(r0[1], [35000, 35000, 35000, 0]);
+  assert.deepEqual(r0[13], []);
+  assert.deepEqual(r0[11].slice(0, 2), [44, 39]);
+  assert.deepEqual(r0[12].slice(0, 2), ['f44', 60]);
+  assert.ok(r0[8].includes('p474747'));
+  assert.ok(r0[9].includes('k47474747'));
+  assert.deepEqual(r0[16][1], [-4100, 8200, -4100, 0]);
+  assert.deepEqual(r0[16][2].slice(0, 4), [1, 1, 1, '満貫4000点∀']);
+
+  const sanmaDoc = HoloPaipu.buildMortalTenhouDoc(converted.tenhou, null, true);
+  assert.equal(sanmaDoc.ratingc, 'PF3');
+  assert.deepEqual(sanmaDoc.name, ['Aさん', 'Bさん', 'Cさん', '']);
+  assert.equal('aka' in sanmaDoc.rule, false);
+
+  const sanmaMjai = HoloPaipu.convertTenhouToMjai(converted.tenhou);
+  assert.deepEqual(sanmaMjai[1].tehais[3], Array(13).fill('?'));
+  assert.ok(sanmaMjai.some(e => e.type === 'nukidora' && e.actor === 2 && e.pai === 'N'));
+  assert.ok(sanmaMjai.some(e => e.type === 'pon' && e.actor === 1 && e.target === 0 && e.pai === 'C'));
+  assert.ok(sanmaMjai.some(e => e.type === 'kakan' && e.actor === 1 && e.pai === 'C'));
+  assert.equal(sanmaMjai[sanmaMjai.length - 3].type, 'hora');
+
+  // Unsupported player count (e.g. 2P) must still throw UNSUPPORTED_PLAYER_COUNT
+  const badRule = [...sanmaRule];
+  badRule[1] = 2;
+  const badRec = [...sanmaRec];
+  badRec[3] = [102, badRule];
+  assert.throws(() => HoloPaipu.convertReplayToTenhou(badRec), err => err.code === 'UNSUPPORTED_PLAYER_COUNT');
+}
+
 // 1.7. MessagePack decoder security hardening tests (prototype pollution & bounds)
 {
   // Build msgpack array(6) where index 5 is map(2): { "__proto__": { "polluted": 1 }, "safe": 42 }
@@ -245,7 +365,7 @@ if (sampleRecPath && fs.existsSync(sampleRecPath)) {
     rec,
     '3f3e6b17-d8d9-4f14-b6d9-75e44a9eb55e'
   );
-  assert.equal(players.length, 4);
+  assert.ok(players.length === 3 || players.length === 4);
   assert.ok(tenhou.log.length > 0);
 
   const rounds = HoloPaipu.buildNagaRounds(tenhou, 'ko');

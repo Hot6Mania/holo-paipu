@@ -58,7 +58,27 @@ _DOUBLE_WIND_RE = re.compile(r"^(?:ダブ|ダブル|連風牌?)\s*([東南西北
 
 
 class ConversionError(ValueError):
-    """Raised when a HoloMahjong replay cannot be converted to 4P Tenhou/6 JSON."""
+    """Raised when a HoloMahjong replay cannot be converted to Tenhou/6 JSON."""
+
+
+def _base_tile(tile: int) -> int:
+    return {51: 15, 52: 25, 53: 35}.get(tile, tile)
+
+
+def detect_player_count(tenhou_payload: dict[str, Any]) -> int:
+    """Detect whether a Tenhou/6 JSON payload is 3-player (Sanma) or 4-player."""
+    if str(tenhou_payload.get("ratingc") or "").upper() == "PF3":
+        return 3
+    rule = tenhou_payload.get("rule")
+    disp = str(rule.get("disp") or "") if isinstance(rule, dict) else ""
+    if "三" in disp or "3-Player" in disp:
+        return 3
+    names = tenhou_payload.get("name")
+    if isinstance(names, list) and len(names) == 4 and names[3] == "":
+        logs = tenhou_payload.get("log") or []
+        if not logs or all(isinstance(r, list) and len(r) > 15 and not r[13] and not r[14] and not r[15] for r in logs):
+            return 3
+    return 4
 
 
 def tile_str_to_tenhou(tile: str) -> int:
@@ -137,7 +157,7 @@ def _parse_meld_digits(meld: str) -> tuple[str, list[int], str | None, int | Non
     return suit, left_tiles, dir_char, called_idx, right_tiles
 
 
-def encode_fulou_to_tenhou(meld: str) -> tuple[str, bool]:
+def encode_fulou_to_tenhou(meld: str, *, dir_override: str | None = None) -> tuple[str, bool]:
     """Encode a `FulouMessage` meld (chi / pon / daiminkan) to Tenhou/6 draw-list notation.
 
     Returns (encoded_string, is_daiminkan).
@@ -146,38 +166,35 @@ def encode_fulou_to_tenhou(meld: str) -> tuple[str, bool]:
     if dir_char is None or called_idx is None:
         raise ConversionError(f"부로(Fulou)에 방향 기호가 없습니다: {meld!r}")
 
+    effective_dir = dir_override if dir_override in ("-", "=", "+") else dir_char
     called = left[called_idx]
     others = left[:called_idx] + right
     all_tiles = [called] + others
 
-    # Distinguish Chi vs Pon/Daiminkan by base tile values (ignoring red 5 distinction).
-    def _base(t: int) -> int:
-        return {51: 15, 52: 25, 53: 35}.get(t, t)
-
-    if len(all_tiles) == 3 and len({_base(t) for t in all_tiles}) == 3:
+    if len(all_tiles) == 3 and len({_base_tile(t) for t in all_tiles}) == 3:
         # Chi: always from kamicha, `"c" + called + other1 + other2`
         return f"c{called}{others[0]}{others[1]}", False
 
     if len(all_tiles) == 3:
         # Pon
-        if dir_char == "-":
+        if effective_dir == "-":
             return f"p{called}{others[0]}{others[1]}", False
-        if dir_char == "=":
+        if effective_dir == "=":
             return f"{others[0]}p{called}{others[1]}", False
         return f"{others[0]}{others[1]}p{called}", False
 
     if len(all_tiles) == 4:
         # Daiminkan
-        if dir_char == "-":
+        if effective_dir == "-":
             return f"m{called}{others[0]}{others[1]}{others[2]}", True
-        if dir_char == "=":
+        if effective_dir == "=":
             return f"{others[0]}m{called}{others[1]}{others[2]}", True
         return f"{others[0]}{others[1]}{others[2]}m{called}", True
 
     raise ConversionError(f"지원하지 않는 부로 패 개수입니다: {meld!r}")
 
 
-def encode_gang_to_tenhou(meld: str) -> str:
+def encode_gang_to_tenhou(meld: str, *, dir_override: str | None = None) -> str:
     """Encode a `GangMessage` meld (ankan or kakan) to Tenhou/6 discard-list notation."""
     _, left, dir_char, called_idx, right = _parse_meld_digits(meld)
 
@@ -190,12 +207,13 @@ def encode_gang_to_tenhou(meld: str) -> str:
     # Kakan: 3 tiles before dir (last is originally called), 1 tile after dir (added tile)
     if len(left) != 3 or len(right) != 1 or called_idx is None:
         raise ConversionError(f"가깡 형식이 올바르지 않습니다: {meld!r}")
+    effective_dir = dir_override if dir_override in ("-", "=", "+") else dir_char
     called = left[called_idx]
     o1, o2 = left[0], left[1]
     added = right[0]
-    if dir_char == "-":
+    if effective_dir == "-":
         return f"k{added}{called}{o1}{o2}"
-    if dir_char == "=":
+    if effective_dir == "=":
         return f"{o1}k{added}{called}{o2}"
     return f"{o1}{o2}k{added}{called}"
 
@@ -234,6 +252,7 @@ def _format_score_desc(
     is_dealer: bool,
     honba: int,
     fenpei_menfeng: list[int],
+    honba_per_loser: int = 100,
 ) -> str:
     defen = int(hule.get("defen") or 0)
     fu = int(hule.get("fu") or 0)
@@ -243,13 +262,13 @@ def _format_score_desc(
 
     if is_tsumo:
         if is_dealer:
-            each = max(0, -fenpei_menfeng[1] - honba * 100)
+            each = max(0, -fenpei_menfeng[1] - honba * honba_per_loser)
             score_part = f"{each}点∀"
         else:
-            parent_pay = max(0, -fenpei_menfeng[0] - honba * 100)
+            parent_pay = max(0, -fenpei_menfeng[0] - honba * honba_per_loser)
             winner_mf = int(hule.get("l") or 0)
-            other_child = next(i for i in (1, 2, 3) if i != winner_mf)
-            child_pay = max(0, -fenpei_menfeng[other_child] - honba * 100)
+            other_child = next((i for i in range(1, len(fenpei_menfeng)) if i != winner_mf), 1)
+            child_pay = max(0, -fenpei_menfeng[other_child] - honba * honba_per_loser)
             score_part = f"{child_pay}-{parent_pay}点"
     else:
         score_part = f"{defen}点"
@@ -263,7 +282,7 @@ def _format_score_desc(
     return f"{fu}符{han}飜{score_part}"
 
 
-def _extract_players(record: list[Any]) -> tuple[list[str], list[dict[str, Any]]]:
+def _extract_players(record: list[Any], player_count: int) -> tuple[list[str], list[dict[str, Any]]]:
     """Extract fixed-seat player names and metadata from `ReplayRecordObject[2]`."""
     player_info_wrapper = record[2]
     if not isinstance(player_info_wrapper, list) or not player_info_wrapper:
@@ -289,27 +308,40 @@ def _extract_players(record: list[Any]) -> tuple[list[str], list[dict[str, Any]]
             "is_ai": is_ai,
         }
 
-    if len(by_seat) != 4 or set(by_seat.keys()) != {0, 1, 2, 3}:
+    expected_seats = set(range(player_count))
+    if len(by_seat) != player_count or set(by_seat.keys()) != expected_seats:
         raise ConversionError(
-            f"4인 마작 패보만 Tenhou/6로 변환할 수 있습니다 (확인된 플레이어 수: {len(by_seat)}명)."
+            f"{player_count}인 마작 플레이어 정보가 올바르지 않습니다 (확인된 플레이어 수: {len(by_seat)}명)."
         )
 
-    players = [by_seat[s] for s in range(4)]
+    players = [by_seat[s] for s in range(player_count)]
     names = [p["name"] for p in players]
     return names, players
 
 
-def _extract_rule(record: list[Any]) -> tuple[dict[str, Any], int]:
-    """Extract Tenhou/6 `rule` dict and `player_count` from `ReplayRecordObject[3]`."""
+def _extract_rule(record: list[Any]) -> tuple[dict[str, Any], int, int]:
+    """Extract Tenhou/6 `rule` dict, `player_count`, and `honba_per_loser` from `ReplayRecordObject[3]`."""
     game_info = record[3]
     rule_arr = game_info[1] if isinstance(game_info, list) and len(game_info) > 1 else None
     if not isinstance(rule_arr, list) or len(rule_arr) < 36:
-        return {"disp": "四南喰赤", "aka": 1, "aka51": 1, "aka52": 1, "aka53": 1}, 4
+        inferred = 4
+        if isinstance(record[2], list) and record[2] and isinstance(record[2][0], list) and len(record[2][0]) == 3:
+            inferred = 3
+        if inferred == 3:
+            return {"disp": "三南喰赤", "aka51": 0, "aka52": 1, "aka53": 1}, 3, 100
+        return {"disp": "四南喰赤", "aka": 1, "aka51": 1, "aka52": 1, "aka53": 1}, 4, 100
 
     player_count = int(rule_arr[1] or 4)
     bakazu = int(rule_arr[14] or 2)
-    aka_list = rule_arr[35] if isinstance(rule_arr[35], list) and len(rule_arr[35]) >= 3 else [1, 1, 1]
+    default_aka = [0, 1, 1] if player_count == 3 else [1, 1, 1]
+    aka_list = rule_arr[35] if isinstance(rule_arr[35], list) and len(rule_arr[35]) >= 3 else default_aka
     kuitan = bool(rule_arr[51]) if len(rule_arr) > 51 else True
+
+    raw_honba_total = rule_arr[6] if len(rule_arr) > 6 and isinstance(rule_arr[6], (int, float)) else None
+    if raw_honba_total is not None and raw_honba_total >= 0 and player_count > 1:
+        honba_per_loser = int(raw_honba_total) // (player_count - 1)
+    else:
+        honba_per_loser = 100
 
     aka51 = int(aka_list[0])
     aka52 = int(aka_list[1])
@@ -322,14 +354,15 @@ def _extract_rule(record: list[Any]) -> tuple[dict[str, Any], int]:
     aka_ch = "赤" if has_aka else ""
     disp = f"{count_ch}{len_ch}{kui_ch}{aka_ch}"
 
-    rule: dict[str, Any] = {
-        "disp": disp,
-        "aka": has_aka,
-        "aka51": aka51,
-        "aka52": aka52,
-        "aka53": aka53,
-    }
-    return rule, player_count
+    rule: dict[str, Any] = {"disp": disp}
+    # In tenhou.net/6, setting `aka` overwrites `aka51/aka52/aka53` with `aka`,
+    # so only include `aka` when all three suits share the same count (e.g. 4P).
+    if aka51 == aka52 == aka53:
+        rule["aka"] = aka51
+    rule["aka51"] = aka51
+    rule["aka52"] = aka52
+    rule["aka53"] = aka53
+    return rule, player_count, honba_per_loser
 
 
 def _format_timestamp(iso_text: str | None) -> str:
@@ -352,13 +385,13 @@ def convert_replay_to_tenhou(
     if not isinstance(record, list) or len(record) < 6:
         raise ConversionError("ReplayRecordObject 형식이 올바르지 않습니다.")
 
-    rule, player_count = _extract_rule(record)
-    if player_count != 4:
+    rule, player_count, honba_per_loser = _extract_rule(record)
+    if player_count not in (3, 4):
         raise ConversionError(
-            f"Tenhou/6 및 NAGA 변환은 4인 마작만 지원합니다 (현재 {player_count}인 마작)."
+            f"Tenhou/6 변환은 3인 또는 4인 마작만 지원합니다 (현재 {player_count}인 마작)."
         )
 
-    names, _ = _extract_players(record)
+    names, _ = _extract_players(record, player_count)
 
     room_info = record[1] if isinstance(record[1], list) else []
     room_id = str(paipu_id or (room_info[0] if len(room_info) > 0 else "holomahjong"))
@@ -375,11 +408,13 @@ def convert_replay_to_tenhou(
     qijia = 0
     for entry in messages:
         if isinstance(entry, list) and len(entry) == 2 and entry[0] == 0 and isinstance(entry[1], dict):
-            qijia = int(entry[1].get("qijia") or 0)
+            qijia = int(entry[1].get("qijia") or 0) % player_count
             break
 
-    # Rotate names so Tenhou seat 0 is always East-1's dealer.
-    tenhou_names = [names[(qijia + i) % 4] for i in range(4)]
+    # Rotate names so Tenhou seat 0 is always East-1's dealer; pad 4th slot with "" for 3P.
+    tenhou_names = [names[(qijia + i) % player_count] for i in range(player_count)]
+    if player_count == 3:
+        tenhou_names.append("")
 
     # Group messages into rounds starting at each QipaiMessage (tag 2).
     rounds_raw: list[list[tuple[int, Any]]] = []
@@ -417,27 +452,28 @@ def convert_replay_to_tenhou(
         else:
             carry_riichi = 0
 
+        # Tenhou/6 uses `zhuangfeng * 4 + jushu` for both 4P (0..3, 4..7) and 3P (0..2, 4..6).
         round_no = zhuangfeng * 4 + jushu
 
         def to_seat(menfeng: int) -> int:
-            return (menfeng + jushu) % 4
+            return (menfeng + jushu) % player_count
 
         def unrotate(arr: list[Any], cast=int) -> list[Any]:
             out: list[Any] = [0] * 4
-            for mf in range(4):
+            for mf in range(player_count):
                 out[to_seat(mf)] = cast(arr[mf])
             return out
 
         defen_raw = qipai.get("defen")
-        if not isinstance(defen_raw, list) or len(defen_raw) != 4:
-            raise ConversionError("국 시작 점수(defen)가 4명 분이 아닙니다.")
+        if not isinstance(defen_raw, list) or len(defen_raw) < player_count:
+            raise ConversionError(f"국 시작 점수(defen)가 {player_count}명 분이 아닙니다.")
         start_scores = unrotate(defen_raw, int)
 
         shoupai_raw = qipai.get("shoupai")
-        if not isinstance(shoupai_raw, list) or len(shoupai_raw) != 4:
-            raise ConversionError("배패(shoupai)가 4명 분이 아닙니다.")
+        if not isinstance(shoupai_raw, list) or len(shoupai_raw) < player_count:
+            raise ConversionError(f"배패(shoupai)가 {player_count}명 분이 아닙니다.")
         hands: list[list[int]] = [[] for _ in range(4)]
-        for mf in range(4):
+        for mf in range(player_count):
             hands[to_seat(mf)] = parse_shoupai(str(shoupai_raw[mf] or ""))
 
         dora: list[int] = []
@@ -450,9 +486,11 @@ def convert_replay_to_tenhou(
         outcome: list[Any] = ["不明"]
 
         prevalent = _WINDS_JA[zhuangfeng % 4]
+        last_discard_seat: int | None = None
+        pon_dirs: dict[tuple[int, int], str] = {}
 
         for tag, body in round_events[1:]:
-            if tag in (3, 4):  # Zimo / GangZimo
+            if tag in (3, 4, 5):  # Zimo (3) / GangZimo (4) / NukidoraZimo (5)
                 seat = to_seat(int(body["l"]))
                 draws[seat].append(tile_str_to_tenhou(str(body["p"])))
 
@@ -463,13 +501,29 @@ def convert_replay_to_tenhou(
                 is_riichi = ("*" in p_str) or (int(body.get("lizhiflag") or 0) > 0)
                 val: Any = 60 if is_tsumogiri else tile_str_to_tenhou(p_str)
                 discards[seat].append(f"r{val}" if is_riichi else val)
+                last_discard_seat = seat
+
+            elif tag == 19:  # Kita / Nukidora (3P North extraction)
+                seat = to_seat(int(body["l"]))
+                kita_raw = body.get("m") or body.get("p") or "z4"
+                kita_tile = tile_str_to_tenhou(str(kita_raw))
+                discards[seat].append(f"f{kita_tile}")
+                last_discard_seat = seat
 
             elif tag == 7:  # Fulou (chi / pon / daiminkan)
                 seat = to_seat(int(body["l"]))
-                encoded, is_daiminkan = encode_fulou_to_tenhou(str(body["m"]))
+                meld_str = str(body["m"])
+                dir_override: str | None = None
+                if last_discard_seat is not None and last_discard_seat != seat:
+                    dir_override = {3: "-", 2: "=", 1: "+"}.get((last_discard_seat - seat) % 4)
+                encoded, is_daiminkan = encode_fulou_to_tenhou(meld_str, dir_override=dir_override)
                 draws[seat].append(encoded)
                 if is_daiminkan:
                     discards[seat].append(0)
+                elif "p" in encoded:
+                    _, left_t, orig_dir, called_i, _ = _parse_meld_digits(meld_str)
+                    if called_i is not None:
+                        pon_dirs[(seat, _base_tile(left_t[called_i]))] = dir_override or orig_dir or "-"
 
             elif tag == 8:  # Gang (ankan / kakan) - may be list [ts, opt, l, m] or dict
                 if isinstance(body, list) and len(body) >= 4:
@@ -479,7 +533,9 @@ def convert_replay_to_tenhou(
                 else:
                     raise ConversionError(f"알 수 없는 Gang 메시지 형식입니다: {body!r}")
                 seat = to_seat(mf)
-                discards[seat].append(encode_gang_to_tenhou(meld_str))
+                _, left_t, orig_dir, _, _ = _parse_meld_digits(meld_str)
+                dir_override = pon_dirs.get((seat, _base_tile(left_t[0]))) if (orig_dir is not None and left_t) else None
+                discards[seat].append(encode_gang_to_tenhou(meld_str, dir_override=dir_override))
 
             elif tag == 10:  # Kaigang
                 if isinstance(body, dict) and body.get("baopai"):
@@ -512,7 +568,7 @@ def convert_replay_to_tenhou(
                             liable_seat = to_seat(int(y["baojia"]))
                             break
 
-                    fenpei_mf = [int(x) for x in (h.get("fenpei") or [0, 0, 0, 0])]
+                    fenpei_mf = [int(x) for x in (h.get("fenpei") or [0] * player_count)]
                     deltas = unrotate(fenpei_mf, int)
 
                     score_desc = _format_score_desc(
@@ -521,6 +577,7 @@ def convert_replay_to_tenhou(
                         is_dealer=(winner_mf == 0),
                         honba=changbang,
                         fenpei_menfeng=fenpei_mf,
+                        honba_per_loser=honba_per_loser,
                     )
                     seat_wind = _WINDS_JA[winner_mf % 4]
                     yaku_list: list[str] = []
@@ -534,9 +591,9 @@ def convert_replay_to_tenhou(
 
             elif tag == 17:  # Pingju
                 ptype = int(body.get("pingjutype") or 1)
-                fenpei_raw = body.get("fenpei") or [0, 0, 0, 0]
+                fenpei_raw = body.get("fenpei") or [0] * player_count
                 deltas = unrotate(fenpei_raw, int)
-                shoupai_end = body.get("shoupai") or ["", "", "", ""]
+                shoupai_end = (body.get("shoupai") or [""] * player_count)[:player_count]
 
                 if ptype in _PINGJU_LABEL:
                     outcome = [_PINGJU_LABEL[ptype]]
@@ -572,11 +629,12 @@ def convert_replay_to_tenhou(
         ]
         tenhou_logs.append(round_entry)
 
-    title_prefix = "ホロじゃん 四人東喰赤" if rule["disp"].startswith("四東") else "ホロじゃん 四人南喰赤"
+    count_label = "四人" if player_count == 4 else "三人"
+    title_prefix = f"ホロじゃん {count_label}{rule['disp'][1:]}"
     return {
         "ver": 2.3,
         "ref": room_id,
-        "ratingc": "PF4",
+        "ratingc": "PF3" if player_count == 3 else "PF4",
         "title": [title_prefix, started_at],
         "name": tenhou_names,
         "rule": rule,

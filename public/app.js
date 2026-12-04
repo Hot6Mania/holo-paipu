@@ -36,14 +36,19 @@
       quickOpenMortal: '전체국 복사 후 Mortal 열기',
       quickOpenGokujan: '전체국 복사 후 Gokujan 열기',
       quickOpenMiai: '전체국 복사 후 Miai 열기',
+      quickOpenTenhou6: 'Tenhou/6 뷰어로 열기',
+      sanmaNotice: '3인 마작(산마) 패보로 변환되었습니다. Gokujan · Tenhou/6 뷰어 · mjai-reviewer3p(mortal-sanma)에서 사용할 수 있습니다. (NAGA · Mortal Web · Miai는 4인 마작 전용)',
       playersHint: '플레이어 카드를 클릭하면 시점(POV) 및 Mortal · Gokujan · Miai 대상 플레이어 번호(0~3)를 변경할 수 있습니다.',
+      playersHintSanma: '플레이어 카드를 클릭하면 시점(POV) 및 Gokujan · Tenhou/6 대상 플레이어 번호(0~2)를 변경할 수 있습니다.',
       roundsTitle: '국 선택',
       selAll: '전체',
       selEast: '동장',
       selSouth: '남장',
       selNone: '해제',
       anonLabel: '익명화 (A~Dさん)',
+      anonLabelSanma: '익명화 (A~Cさん)',
       batchWarning: 'NAGA 커스텀 분석은 한 번에 최대 30국까지 제출할 수 있습니다. 30국 이하로 나누어 제출해 주세요.',
+      nagaSanmaWarning: 'NAGA는 4인 마작 전용이므로 3인 마작 URL은 Tenhou/5 국별 뷰어 용도로만 사용하세요. AI 분석은 Gokujan 또는 MJAI(mjai-reviewer3p)를 이용해 주세요.',
       tabNaga: 'NAGA (국별 URL)',
       tabMortal: 'Mortal · Gokujan · Miai (tenhou.net/6)',
       mortalFmtUrl: 'tenhou.net/6 뷰어 URL',
@@ -52,8 +57,10 @@
       mortalPartialWarn: 'Mortal · Gokujan · Miai는 전체 국을 넣어야 오라스 순위 조건까지 정확히 분석합니다. (국 선택에서 "전체" 추천)',
       copyCli: 'CLI 복사',
       exportTitleNaga: 'NAGA 제출용 URL',
+      exportTitleNagaSanma: 'Tenhou/5 국별 뷰어 URL (3인 마작)',
       exportTitleMortalUrl: 'Tenhou/6 웹 뷰어 URL (?tw 포함)',
       exportTitleMortalJson: 'Mortal · Gokujan · Miai 제출용 tenhou.net/6 JSON',
+      exportTitleMortalJsonSanma: 'Gokujan · 3인 마작 tenhou.net/6 JSON (PF3)',
       exportTitleMortalMjai: 'MJAI JSONL 이벤트 로그 (.mjson)',
       copyOpenNaga: '복사 후 NAGA 열기',
       copyOpenMortal: '복사 후 Mortal 열기',
@@ -78,6 +85,7 @@
       copiedNagaOpen: n => `${n}개 국의 NAGA URL을 복사하고 NAGA 페이지를 열었습니다. 바로 붙여넣으세요!`,
       copiedMortalUrl: (seat, wind, name) => `Tenhou/6 뷰어 URL(tw=${seat} · ${wind} ${name})을 복사했습니다.`,
       copiedMortal: (seat, wind, name) => `tenhou.net/6 JSON을 복사했습니다. Mortal · Gokujan · Miai에 붙여넣고 ${wind} (#${seat} · ${name})를 선택하세요.`,
+      copiedMortalSanma: (seat, wind, name) => `3인 마작 tenhou.net/6 JSON을 복사했습니다. Gokujan 등에 붙여넣고 ${wind} (#${seat} · ${name})를 선택하세요.`,
       copiedMortalOpen: (seat, wind, name) => `tenhou.net/6 JSON을 복사하고 Mortal(mjai.ekyu.moe)을 열었습니다! 붙여넣기 후 Target player = ${seat} (${wind} · ${name})를 선택하세요.`,
       copiedGokujanOpen: (seat, wind, name) => `tenhou.net/6 JSON을 복사하고 Gokujan(gokujan.com)을 열었습니다! 붙여넣기 후 관점 = ${wind} (#${seat} · ${name})를 선택하세요.`,
       copiedMiaiOpen: (seat, wind, name) => `tenhou.net/6 JSON을 복사하고 Miai(riichi.miai.moe)를 열었습니다! 붙여넣기 후 본인 자리 = ${wind} (#${seat} · ${name})를 선택하세요.`,
@@ -86,13 +94,17 @@
       copiedCli: 'mjai-reviewer CLI 명령어를 복사했습니다.',
       mortalGuideUrl: (seat, wind, name) => `천봉 웹 뷰어(tenhou.net/6)에서 바로 재생하는 링크입니다 (시점: ${wind} #${seat} · ${name}). Mortal/Gokujan/Miai 분석은 "tenhou.net/6 JSON"을 사용하세요.`,
       mortalGuideTenhou: (seat, wind, name) => `Mortal(mjai.ekyu.moe) · Gokujan(gokujan.com) · Miai(riichi.miai.moe) 공용 tenhou.net/6 JSON입니다. 붙여넣기 후 대상 플레이어 "${seat}" (${wind} · ${name})를 선택하세요.`,
+      mortalGuideTenhouSanma: (seat, wind, name) => `3인 마작(PF3 · 북빼기 f44 포함) tenhou.net/6 JSON입니다. Gokujan(gokujan.com)에 붙여넣고 관점 "${seat}" (${wind} · ${name})를 선택하세요.`,
       mortalGuideMjai: (lines) => `Equim-chan/mjai-reviewer (convlog) 규격 MJAI JSONL (${lines}개 이벤트)입니다. 로컬 Mortal / MJAI 호환 분석 도구에 바로 사용할 수 있습니다.`,
+      mortalGuideMjaiSanma: (lines) => `3인 마작(nukidora 포함) MJAI JSONL (${lines}개 이벤트)입니다. mjai-reviewer3p / mortal-sanma 호환 도구에 바로 사용할 수 있습니다.`,
       copyFallback: '자동 복사가 제한된 브라우저입니다. 아래 입력칸을 길게 눌러 전체 선택·복사해 주세요.',
       emptySelection: '선택된 국이 없습니다.',
       loadedMsg: (n, id) => `패보 ${id} (${n}국) 변환 완료`,
       rankSuffix: r => `${r}위`,
       gameTitleHanchan: '홀로마작 4인 반장전',
       gameTitleTonpu: '홀로마작 4인 동풍전',
+      gameTitleSanmaHanchan: '홀로마작 3인 반장전',
+      gameTitleSanmaTonpu: '홀로마작 3인 동풍전',
       errors: {
         EMPTY_INPUT: () => '패보 ID를 입력해 주세요.',
         INVALID_INPUT: () => '유효한 홀로마작 패보 ID를 입력해 주세요.',
@@ -105,8 +117,8 @@
         UPSTREAM_UNREACHABLE: () => '패보 서버에 연결하지 못했습니다.',
         EMPTY_REPLAY: () => '패보 데이터가 비어 있습니다.',
         INVALID_RECORD: () => '유효한 홀로마작 패보(.rec) 형식이 아닙니다.',
-        UNSUPPORTED_PLAYER_COUNT: p => `Tenhou/6 및 NAGA 변환은 4인 마작만 지원합니다 (현재 ${p?.count ?? '?'}인 마작).`,
-        INVALID_PLAYER_INFO: p => `4인 마작 플레이어 정보가 부족합니다 (${p?.count ?? '?'}명).`,
+        UNSUPPORTED_PLAYER_COUNT: p => `Tenhou/6 변환은 3인 또는 4인 마작만 지원합니다 (현재 ${p?.count ?? '?'}인 마작).`,
+        INVALID_PLAYER_INFO: p => `${p?.expected ?? 4}인 마작 플레이어 정보가 부족합니다 (${p?.count ?? '?'}명).`,
         NO_ROUNDS: () => '패보에서 국 데이터를 찾지 못했습니다.',
         DECODE_FAILED: () => '.rec 패보 데이터를 디코딩하지 못했습니다. 파일이 손상되었을 수 있습니다.',
         FETCH_FAILED: () => '패보를 불러오지 못했습니다.',
@@ -133,14 +145,19 @@
       quickOpenMortal: '全局コピーしてMortalを開く',
       quickOpenGokujan: '全局コピーしてGokujanを開く',
       quickOpenMiai: '全局コピーしてMiaiを開く',
+      quickOpenTenhou6: 'Tenhou/6ビューアで開く',
+      sanmaNotice: '三人麻雀（三麻）牌譜として変換しました。Gokujan・Tenhou/6ビューア・mjai-reviewer3p（mortal-sanma）で利用できます（NAGA・Mortal Web・Miaiは四人麻雀専用）。',
       playersHint: 'プレイヤーカードをクリックすると視点(POV)と対象プレイヤー番号(0〜3)を切り替えられます。',
+      playersHintSanma: 'プレイヤーカードをクリックすると視点(POV)と対象プレイヤー番号(0〜2)を切り替えられます。',
       roundsTitle: '局を選択',
       selAll: 'すべて',
       selEast: '東場',
       selSouth: '南場',
       selNone: '解除',
       anonLabel: '匿名化 (A〜Dさん)',
+      anonLabelSanma: '匿名化 (A〜Cさん)',
       batchWarning: 'NAGAカスタム解析は一度に最大30局までです。30局以下に分けて提出してください。',
+      nagaSanmaWarning: 'NAGAは四人麻雀専用のため、三人麻雀のURLはTenhou/5局別ビューア用としてご利用ください。AI解析にはGokujanまたはMJAI（mjai-reviewer3p）をご利用ください。',
       tabNaga: 'NAGA (局別URL)',
       tabMortal: 'Mortal・Gokujan・Miai (tenhou.net/6)',
       mortalFmtUrl: 'tenhou.net/6 ビューアURL',
@@ -149,8 +166,10 @@
       mortalPartialWarn: 'Mortal・Gokujan・Miaiは全局を含めるとオーラスの順位条件まで正確に解析できます。',
       copyCli: 'CLIコピー',
       exportTitleNaga: 'NAGA 提出用 URL',
+      exportTitleNagaSanma: 'Tenhou/5 局別ビューア URL（三人麻雀）',
       exportTitleMortalUrl: 'Tenhou/6 ビューアURL (?tw付き)',
       exportTitleMortalJson: 'Mortal・Gokujan・Miai 提出用 tenhou.net/6 JSON',
+      exportTitleMortalJsonSanma: 'Gokujan・三人麻雀用 tenhou.net/6 JSON (PF3)',
       exportTitleMortalMjai: 'MJAI JSONL イベントログ (.mjson)',
       copyOpenNaga: 'コピーしてNAGAを開く',
       copyOpenMortal: 'コピーしてMortalを開く',
@@ -175,6 +194,7 @@
       copiedNagaOpen: n => `${n}局分のNAGA URLをコピーしてNAGAを開きました。そのまま貼り付けてください！`,
       copiedMortalUrl: (seat, wind, name) => `Tenhou/6ビューアURL(tw=${seat} · ${wind} ${name})をコピーしました。`,
       copiedMortal: (seat, wind, name) => `tenhou.net/6 JSONをコピーしました。Mortal・Gokujan・Miaiに貼り付け、${wind} (#${seat} · ${name})を選択してください。`,
+      copiedMortalSanma: (seat, wind, name) => `三人麻雀用 tenhou.net/6 JSONをコピーしました。Gokujan等に貼り付け、${wind} (#${seat} · ${name})を選択してください。`,
       copiedMortalOpen: (seat, wind, name) => `tenhou.net/6 JSONをコピーしてMortalを開きました！貼り付け後、Target player = ${seat} (${wind} · ${name})を選択してください。`,
       copiedGokujanOpen: (seat, wind, name) => `tenhou.net/6 JSONをコピーしてGokujanを開きました！貼り付け後、視点 = ${wind} (#${seat} · ${name})を選択してください。`,
       copiedMiaiOpen: (seat, wind, name) => `tenhou.net/6 JSONをコピーしてMiai (riichi.miai.moe) を開きました！貼り付け後、視点 = ${wind} (#${seat} · ${name})を選択してください。`,
@@ -183,13 +203,17 @@
       copiedCli: 'mjai-reviewer CLIコマンドをコピーしました。',
       mortalGuideUrl: (seat, wind, name) => `天鳳Webビューア(tenhou.net/6)で直接開くURLです（視点: ${wind} #${seat} · ${name}）。AI解析には「tenhou.net/6 JSON」を使用してください。`,
       mortalGuideTenhou: (seat, wind, name) => `Mortal・Gokujan・Miai 共通の tenhou.net/6 JSONです。貼り付け後に視点「${seat}」(${wind} · ${name})を選択してください。`,
+      mortalGuideTenhouSanma: (seat, wind, name) => `三人麻雀（PF3・抜きドラ f44 対応）の tenhou.net/6 JSONです。Gokujan (gokujan.com) に貼り付け、視点「${seat}」(${wind} · ${name})を選択してください。`,
       mortalGuideMjai: (lines) => `Equim-chan/mjai-reviewer (convlog) 互換のMJAI JSONL (${lines}イベント)です。ローカルのMortalやMJAI対応ツールにそのまま渡せます。`,
+      mortalGuideMjaiSanma: (lines) => `三人麻雀（nukidora対応）のMJAI JSONL (${lines}イベント)です。mjai-reviewer3p・mortal-sanma 互換ツールにそのまま渡せます。`,
       copyFallback: '自動コピーが制限されています。下の欄を全選択してコピーしてください。',
       emptySelection: '局が選択されていません。',
       loadedMsg: (n, id) => `牌譜 ${id} (${n}局) の変換が完了しました`,
       rankSuffix: r => `${r}位`,
       gameTitleHanchan: 'ホロじゃん 四人南喰赤',
       gameTitleTonpu: 'ホロじゃん 四人東喰赤',
+      gameTitleSanmaHanchan: 'ホロじゃん 三人南喰赤',
+      gameTitleSanmaTonpu: 'ホロじゃん 三人東喰赤',
       errors: {
         EMPTY_INPUT: () => '牌譜IDを入力してください。',
         INVALID_INPUT: () => '有効なホロじゃん牌譜IDを入力してください。',
@@ -202,8 +226,8 @@
         UPSTREAM_UNREACHABLE: () => '牌譜サーバーに接続できませんでした。',
         EMPTY_REPLAY: () => '牌譜データが空です。',
         INVALID_RECORD: () => '有効なホロじゃん牌譜（.rec）形式ではありません。',
-        UNSUPPORTED_PLAYER_COUNT: p => `Tenhou/6・NAGA変換は四人麻雀のみ対応しています（現在 ${p?.count ?? '?'}人麻雀）。`,
-        INVALID_PLAYER_INFO: p => `四人麻雀のプレイヤー情報が不足しています（${p?.count ?? '?'}人）。`,
+        UNSUPPORTED_PLAYER_COUNT: p => `Tenhou/6変換は三人麻雀または四人麻雀のみ対応しています（現在 ${p?.count ?? '?'}人麻雀）。`,
+        INVALID_PLAYER_INFO: p => `${p?.expected ?? 4}人麻雀のプレイヤー情報が不足しています（${p?.count ?? '?'}人）。`,
         NO_ROUNDS: () => '牌譜から局データが見つかりませんでした。',
         DECODE_FAILED: () => '.rec 牌譜データをデコードできませんでした。ファイルが破損している可能性があります。',
         FETCH_FAILED: () => '牌譜を読み込めませんでした。',
@@ -230,14 +254,19 @@
       quickOpenMortal: 'Copy All & Open Mortal',
       quickOpenGokujan: 'Copy All & Open Gokujan',
       quickOpenMiai: 'Copy All & Open Miai',
+      quickOpenTenhou6: 'Open in Tenhou/6 Viewer',
+      sanmaNotice: 'Converted as a 3-player (Sanma) replay. Compatible with Gokujan, Tenhou/6 Viewer, and mjai-reviewer3p (mortal-sanma). (NAGA, Mortal Web, and Miai support 4-player only.)',
       playersHint: 'Click any player card to set your POV and target player index (0–3).',
+      playersHintSanma: 'Click any player card to set your POV and target player index (0–2).',
       roundsTitle: 'Select Rounds',
       selAll: 'All',
       selEast: 'East',
       selSouth: 'South',
       selNone: 'None',
       anonLabel: 'Anonymize (A–D)',
+      anonLabelSanma: 'Anonymize (A–C)',
       batchWarning: 'NAGA custom analysis accepts up to 30 rounds per submission. Please split larger batches.',
+      nagaSanmaWarning: 'NAGA supports 4-player only. Use these per-round URLs for the Tenhou/5 viewer, or use Gokujan / MJAI (mjai-reviewer3p) for 3P AI analysis.',
       tabNaga: 'NAGA (Per-round URLs)',
       tabMortal: 'Mortal · Gokujan · Miai (tenhou.net/6)',
       mortalFmtUrl: 'tenhou.net/6 Viewer URL',
@@ -246,8 +275,10 @@
       mortalPartialWarn: 'For accurate placement/All-Last evaluation, submit the full game.',
       copyCli: 'Copy CLI',
       exportTitleNaga: 'NAGA Submission URLs',
+      exportTitleNagaSanma: 'Tenhou/5 Per-Round Viewer URLs (3P Sanma)',
       exportTitleMortalUrl: 'Tenhou/6 Web Viewer URL (with ?tw)',
       exportTitleMortalJson: 'Mortal · Gokujan · Miai tenhou.net/6 JSON',
+      exportTitleMortalJsonSanma: 'Gokujan · 3P Sanma tenhou.net/6 JSON (PF3)',
       exportTitleMortalMjai: 'MJAI JSONL Event Stream (.mjson)',
       copyOpenNaga: 'Copy & Open NAGA',
       copyOpenMortal: 'Copy & Open Mortal',
@@ -272,6 +303,7 @@
       copiedNagaOpen: n => `Copied ${n} NAGA URL(s) and opened NAGA. Paste directly into the form!`,
       copiedMortalUrl: (seat, wind, name) => `Copied Tenhou/6 viewer URL (tw=${seat} · ${wind} ${name}).`,
       copiedMortal: (seat, wind, name) => `Copied tenhou.net/6 JSON. Paste into Mortal, Gokujan, or Miai and select ${wind} (#${seat} · ${name}).`,
+      copiedMortalSanma: (seat, wind, name) => `Copied 3-player tenhou.net/6 JSON. Paste into Gokujan and select ${wind} (#${seat} · ${name}).`,
       copiedMortalOpen: (seat, wind, name) => `Copied tenhou.net/6 JSON and opened Mortal! Paste and select Target player = ${seat} (${wind} · ${name}).`,
       copiedGokujanOpen: (seat, wind, name) => `Copied tenhou.net/6 JSON and opened Gokujan! Paste and select perspective = ${wind} (#${seat} · ${name}).`,
       copiedMiaiOpen: (seat, wind, name) => `Copied tenhou.net/6 JSON and opened Miai (riichi.miai.moe)! Paste and select ${wind} (#${seat} · ${name}).`,
@@ -280,13 +312,17 @@
       copiedCli: 'Copied mjai-reviewer CLI command.',
       mortalGuideUrl: (seat, wind, name) => `Direct Tenhou/6 web viewer URL (POV: ${wind} #${seat} · ${name}). For AI reviews, use "tenhou.net/6 JSON".`,
       mortalGuideTenhou: (seat, wind, name) => `Raw tenhou.net/6 JSON for Mortal, Gokujan, and Miai. Pick Target Player "${seat}" (${wind} · ${name}) once after pasting.`,
+      mortalGuideTenhouSanma: (seat, wind, name) => `3-player Sanma (PF3, kita f44) tenhou.net/6 JSON for Gokujan (gokujan.com). Select perspective "${seat}" (${wind} · ${name}) after pasting.`,
       mortalGuideMjai: (lines) => `Standard MJAI JSONL (${lines} events, compatible with Equim-chan/mjai-reviewer & local Mortal engines).`,
+      mortalGuideMjaiSanma: (lines) => `3-player MJAI JSONL (${lines} events, includes nukidora; compatible with mjai-reviewer3p & mortal-sanma).`,
       copyFallback: 'Auto-copy unavailable here. Select all in the box below and copy manually.',
       emptySelection: 'No rounds selected.',
       loadedMsg: (n, id) => `Converted replay ${id} (${n} rounds)`,
       rankSuffix: r => `#${r}`,
       gameTitleHanchan: 'HoloMahjong 4P Hanchan',
       gameTitleTonpu: 'HoloMahjong 4P Tonpuusen',
+      gameTitleSanmaHanchan: 'HoloMahjong 3P Hanchan',
+      gameTitleSanmaTonpu: 'HoloMahjong 3P Tonpuusen',
       errors: {
         EMPTY_INPUT: () => 'Please enter a Replay ID.',
         INVALID_INPUT: () => 'Please enter a valid HoloMahjong Replay ID.',
@@ -299,8 +335,8 @@
         UPSTREAM_UNREACHABLE: () => 'Could not connect to the replay server.',
         EMPTY_REPLAY: () => 'Replay data is empty.',
         INVALID_RECORD: () => 'Not a valid HoloMahjong replay (.rec) format.',
-        UNSUPPORTED_PLAYER_COUNT: p => `Only 4-player mahjong is supported for Tenhou/6 & NAGA conversion (got ${p?.count ?? '?'}-player).`,
-        INVALID_PLAYER_INFO: p => `Incomplete 4-player information (found ${p?.count ?? '?'}).`,
+        UNSUPPORTED_PLAYER_COUNT: p => `Only 3-player or 4-player mahjong is supported for Tenhou/6 conversion (got ${p?.count ?? '?'}-player).`,
+        INVALID_PLAYER_INFO: p => `Incomplete ${p?.expected ?? 4}-player information (found ${p?.count ?? '?'}).`,
         NO_ROUNDS: () => 'No round data found in the replay.',
         DECODE_FAILED: () => 'Failed to decode .rec replay data. The file may be corrupted.',
         FETCH_FAILED: () => 'Failed to load replay.',
@@ -330,6 +366,7 @@
     mortalFmt: 'tenhou', // 'tenhou' | 'url' | 'mjai'
     rawRecord: null,
     tenhou: null,
+    playerCount: 4,
     players: [],
     finalScores: null,
     finalRanks: null,
@@ -351,20 +388,24 @@
     recFile: $('rec-file'),
     statusBox: $('status-box'),
     resultSection: $('result-section'),
+    sanmaNotice: $('sanma-notice'),
     quickMeta: $('quick-meta'),
     quickNagaBtn: $('quick-naga-btn'),
     quickMortalBtn: $('quick-mortal-btn'),
     quickGokujanBtn: $('quick-gokujan-btn'),
     quickMiaiBtn: $('quick-miai-btn'),
+    quickTenhou6Btn: $('quick-tenhou6-btn'),
     quickFeedback: $('quick-feedback'),
     ruleBadge: $('rule-badge'),
     gameTitle: $('game-title'),
     gameMeta: $('game-meta'),
     playersGrid: $('players-grid'),
+    playersHint: $('players-hint'),
     selectedCount: $('selected-count'),
     batchWarning: $('batch-warning'),
     roundsList: $('rounds-list'),
     anonToggle: $('anon-toggle'),
+    anonLabel: $('anon-label'),
     mortalPanel: $('mortal-panel'),
     mortalSeatBar: $('mortal-seat-bar'),
     mortalPartialWarn: $('mortal-partial-warn'),
@@ -481,8 +522,13 @@
     const rawTitle = tenhou.title?.[0] || '';
     if (rawTitle === 'ホロじゃん 四人南喰赤') return t('gameTitleHanchan');
     if (rawTitle === 'ホロじゃん 四人東喰赤') return t('gameTitleTonpu');
+    if (rawTitle === 'ホロじゃん 三人南喰赤') return t('gameTitleSanmaHanchan');
+    if (rawTitle === 'ホロじゃん 三人東喰赤') return t('gameTitleSanmaTonpu');
+    const isSanma = state.playerCount === 3 || tenhou.ratingc === 'PF3' || (tenhou.rule?.disp || '').includes('三');
+    const isEast = (tenhou.rule?.disp || rawTitle).includes('東');
+    if (isSanma) return isEast ? t('gameTitleSanmaTonpu') : t('gameTitleSanmaHanchan');
     if (rawTitle) return rawTitle;
-    return tenhou.rule?.disp?.includes('東') ? t('gameTitleTonpu') : t('gameTitleHanchan');
+    return isEast ? t('gameTitleTonpu') : t('gameTitleHanchan');
   }
 
   function applyI18n() {
@@ -520,12 +566,20 @@
   function loadRecBytes(bytes, paipuId, lookSeat = null) {
     const rawRecord = HoloPaipu.decodeReplayBytes(bytes);
     const converted = HoloPaipu.convertReplayToTenhou(rawRecord, paipuId);
+    const playerCount = converted.playerCount || converted.players.length || 4;
     state.rawRecord = rawRecord;
     state.tenhou = converted.tenhou;
+    state.playerCount = playerCount;
     state.players = converted.players;
     state.finalScores = converted.finalScores;
     state.finalRanks = converted.finalRanks;
-    state.lookSeat = lookSeat !== null ? (lookSeat - converted.qijia + 4) % 4 : 0;
+    state.lookSeat = lookSeat !== null && lookSeat >= 0 && lookSeat < playerCount
+      ? (lookSeat - converted.qijia + playerCount) % playerCount
+      : 0;
+    if (playerCount === 3) {
+      state.mode = 'mortal';
+      state.mortalFmt = 'tenhou';
+    }
     state.rounds = HoloPaipu.buildNagaRounds(converted.tenhou, state.lang);
     state.selected = new Set(state.rounds.map(r => r.index));
 
@@ -546,12 +600,20 @@
   }
 
   function renderSummary() {
-    el.ruleBadge.textContent = state.tenhou.rule?.disp || '四南喰赤';
+    const isSanma = state.playerCount === 3;
+    el.ruleBadge.textContent = state.tenhou.rule?.disp || (isSanma ? '三南喰赤' : '四南喰赤');
     el.gameTitle.textContent = localizeGameTitle(state.tenhou);
     const timeStr = state.tenhou.title?.[1] ? ` · ${state.tenhou.title[1]}` : '';
     el.gameMeta.textContent = `${state.tenhou.ref}${timeStr}`;
 
     el.playersGrid.innerHTML = '';
+    el.playersGrid.classList.toggle('sanma', isSanma);
+    if (el.playersHint) {
+      el.playersHint.textContent = isSanma ? t('playersHintSanma') : t('playersHint');
+    }
+    if (el.anonLabel) {
+      el.anonLabel.textContent = isSanma ? t('anonLabelSanma') : t('anonLabel');
+    }
     const seats = t('seatLabel');
     state.players.forEach((p, idx) => {
       const card = document.createElement('div');
@@ -687,8 +749,15 @@
       btn.classList.toggle('active', btn.dataset.mortalFmt === state.mortalFmt);
     });
 
+    const isSanma = state.playerCount === 3;
     const isMortal = state.mode === 'mortal';
-    const showTenhouExtras = isMortal && state.mortalFmt === 'tenhou';
+    const showTenhouExtras = isMortal && state.mortalFmt === 'tenhou' && !isSanma;
+    if (el.sanmaNotice) el.sanmaNotice.classList.toggle('hidden', !isSanma);
+    el.quickNagaBtn.classList.toggle('hidden', isSanma);
+    el.quickMortalBtn.classList.toggle('hidden', isSanma);
+    el.quickMiaiBtn.classList.toggle('hidden', isSanma);
+    if (el.quickTenhou6Btn) el.quickTenhou6Btn.classList.toggle('hidden', !isSanma);
+
     el.mortalPanel.classList.toggle('hidden', !isMortal);
     el.copyOpenGokujanBtn.classList.toggle('hidden', !showTenhouExtras);
     el.copyOpenMiaiBtn.classList.toggle('hidden', !showTenhouExtras);
@@ -696,22 +765,26 @@
     el.copyOpenMiaiBtn.textContent = t('copyOpenMiai');
 
     if (!isMortal) {
-      el.exportTitle.textContent = t('exportTitleNaga');
+      el.exportTitle.textContent = isSanma ? t('exportTitleNagaSanma') : t('exportTitleNaga');
+      el.copyOpenBtn.classList.toggle('hidden', isSanma);
       el.copyOpenBtn.textContent = t('copyOpenNaga');
       el.copyBtn.textContent = t('copyBtnNaga');
       el.dlExportBtn.textContent = t('dlTxt');
     } else if (state.mortalFmt === 'url') {
       el.exportTitle.textContent = t('exportTitleMortalUrl');
+      el.copyOpenBtn.classList.remove('hidden');
       el.copyOpenBtn.textContent = t('copyOpenTenhou6');
       el.copyBtn.textContent = t('copyBtnUrl');
       el.dlExportBtn.textContent = t('dlTxt');
     } else if (state.mortalFmt === 'tenhou') {
-      el.exportTitle.textContent = t('exportTitleMortalJson');
-      el.copyOpenBtn.textContent = t('copyOpenMortal');
+      el.exportTitle.textContent = isSanma ? t('exportTitleMortalJsonSanma') : t('exportTitleMortalJson');
+      el.copyOpenBtn.classList.remove('hidden');
+      el.copyOpenBtn.textContent = isSanma ? t('copyOpenGokujan') : t('copyOpenMortal');
       el.copyBtn.textContent = t('copyBtnJson');
       el.dlExportBtn.textContent = t('dlMortalJson');
     } else {
       el.exportTitle.textContent = t('exportTitleMortalMjai');
+      el.copyOpenBtn.classList.remove('hidden');
       el.copyOpenBtn.textContent = t('copyOpenRepo');
       el.copyBtn.textContent = t('copyBtnMjai');
       el.dlExportBtn.textContent = t('dlMjson');
@@ -720,10 +793,17 @@
 
   function renderOutput() {
     updateExportChrome();
+    const isSanma = state.playerCount === 3;
     const count = state.selected.size;
     const total = state.rounds.length;
     el.selectedCount.textContent = `${count} / ${total}`;
-    el.batchWarning.classList.toggle('hidden', state.mode !== 'naga' || count <= 30);
+    if (isSanma && state.mode === 'naga') {
+      el.batchWarning.textContent = t('nagaSanmaWarning');
+      el.batchWarning.classList.remove('hidden');
+    } else {
+      el.batchWarning.textContent = t('batchWarning');
+      el.batchWarning.classList.toggle('hidden', state.mode !== 'naga' || count <= 30);
+    }
 
     const text = currentExportText();
     el.outputUrls.value = text;
@@ -736,6 +816,7 @@
     el.quickMortalBtn.disabled = total === 0;
     el.quickGokujanBtn.disabled = total === 0;
     el.quickMiaiBtn.disabled = total === 0;
+    if (el.quickTenhou6Btn) el.quickTenhou6Btn.disabled = total === 0;
 
     if (state.tenhou) {
       el.quickMeta.textContent = t('quickMeta')(total, activeTargetSeat(), activeTargetWind(), activeTargetName());
@@ -747,15 +828,20 @@
       const seat = activeTargetSeat();
       const wind = activeTargetWind();
       const name = activeTargetName();
+      const reviewerBin = isSanma ? 'mjai-reviewer3p' : 'mjai-reviewer';
       if (state.mortalFmt === 'url') {
         el.mortalGuide.textContent = t('mortalGuideUrl')(seat, wind, name);
-        el.mortalCliCmd.textContent = `mjai-reviewer -e mortal -i ${state.tenhou.ref}.mortal.json -a ${seat}`;
+        el.mortalCliCmd.textContent = `${reviewerBin} -e mortal -i ${state.tenhou.ref}.mortal.json -a ${seat}`;
       } else if (state.mortalFmt === 'tenhou') {
-        el.mortalGuide.textContent = t('mortalGuideTenhou')(seat, wind, name);
-        el.mortalCliCmd.textContent = `mjai-reviewer -e mortal -i ${state.tenhou.ref}.mortal.json -a ${seat}`;
+        el.mortalGuide.textContent = isSanma
+          ? t('mortalGuideTenhouSanma')(seat, wind, name)
+          : t('mortalGuideTenhou')(seat, wind, name);
+        el.mortalCliCmd.textContent = `${reviewerBin} -e mortal -i ${state.tenhou.ref}.mortal.json -a ${seat}`;
       } else {
         const lineCount = text ? text.split('\n').length : 0;
-        el.mortalGuide.textContent = t('mortalGuideMjai')(lineCount);
+        el.mortalGuide.textContent = isSanma
+          ? t('mortalGuideMjaiSanma')(lineCount)
+          : t('mortalGuideMjai')(lineCount);
         el.mortalCliCmd.textContent = `python3 -m holo_paipu ${state.tenhou.ref} --format mjai -o ${state.tenhou.ref}.mjson`;
       }
     }
@@ -881,15 +967,17 @@
     } else if (state.mortalFmt === 'tenhou') {
       const seat = activeTargetSeat();
       const name = activeTargetName();
-      if (destination === 'gokujan') {
+      const isSanma = state.playerCount === 3;
+      const effectiveDest = isSanma && destination === 'default' ? 'gokujan' : destination;
+      if (effectiveDest === 'gokujan') {
         targetUrl = GOKUJAN_URL;
-        feedbackObj = { key: 'copiedGokujanOpen', seat, name };
-      } else if (destination === 'miai') {
+        feedbackObj = { key: andOpen ? 'copiedGokujanOpen' : 'copiedMortalSanma', seat, name };
+      } else if (effectiveDest === 'miai') {
         targetUrl = MIAI_URL;
         feedbackObj = { key: 'copiedMiaiOpen', seat, name };
       } else {
         targetUrl = MORTAL_URL;
-        feedbackObj = { key: andOpen ? 'copiedMortalOpen' : 'copiedMortal', seat, name };
+        feedbackObj = { key: andOpen ? 'copiedMortalOpen' : (isSanma ? 'copiedMortalSanma' : 'copiedMortal'), seat, name };
       }
     } else {
       const lines = text.split('\n').length;
@@ -922,6 +1010,10 @@
         .join('\n');
       targetUrl = NAGA_URL;
       feedbackObj = { key: 'copiedNagaOpen', count: state.rounds.length };
+    } else if (kind === 'tenhou6') {
+      text = HoloPaipu.buildMortalTenhouUrl(state.tenhou, seat, null, state.anonymous, 0);
+      targetUrl = text;
+      feedbackObj = { key: 'copiedMortalUrl', seat, name };
     } else {
       // Raw tenhou.net/6 JSON works reliably on Mortal, Gokujan, and Miai
       text = HoloPaipu.formatMortalTenhouJson(state.tenhou, null, state.anonymous, false);
@@ -1055,6 +1147,7 @@
   el.quickMortalBtn.addEventListener('click', () => handleQuickCopyOpen('mortal'));
   el.quickGokujanBtn.addEventListener('click', () => handleQuickCopyOpen('gokujan'));
   el.quickMiaiBtn.addEventListener('click', () => handleQuickCopyOpen('miai'));
+  if (el.quickTenhou6Btn) el.quickTenhou6Btn.addEventListener('click', () => handleQuickCopyOpen('tenhou6'));
   el.copyOpenBtn.addEventListener('click', () => handleCopy(true, 'default'));
   el.copyOpenGokujanBtn.addEventListener('click', () => handleCopy(true, 'gokujan'));
   el.copyOpenMiaiBtn.addEventListener('click', () => handleCopy(true, 'miai'));

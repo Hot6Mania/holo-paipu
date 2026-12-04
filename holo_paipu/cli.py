@@ -11,7 +11,7 @@ from typing import Sequence
 from .fetcher import DEFAULT_REPLAY_BASE_URL, decode_replay_bytes, fetch_replay_bytes
 from .mortal import build_mortal_tenhou_url, format_mjai_jsonl, format_mortal_tenhou_json
 from .naga import build_naga_rounds, format_naga_urls
-from .tenhou import convert_replay_to_tenhou
+from .tenhou import convert_replay_to_tenhou, detect_player_count
 
 
 def _parse_round_indices(spec: str | None, total: int) -> set[int] | None:
@@ -143,9 +143,14 @@ def main(argv: Sequence[str] | None = None) -> int:
             elif args.format == "mjai":
                 text = format_mjai_jsonl(tenhou, selected_indices=selected)
             elif args.format == "summary":
+                player_count = detect_player_count(tenhou)
+                active_names = tenhou["name"][:player_count]
+                seat_info = ""
+                if look_seat is not None and 0 <= look_seat < player_count:
+                    seat_info = f" (시점 좌석: {look_seat} / {active_names[look_seat]})"
                 header = [
-                    f"Paipu ID: {tenhou['ref']}" + (f" (시점 좌석: {look_seat} / {tenhou['name'][look_seat]})" if look_seat is not None else ""),
-                    f"Rule: {tenhou['rule']['disp']} | Players: {', '.join(tenhou['name'])}",
+                    f"Paipu ID: {tenhou['ref']}{seat_info}",
+                    f"Rule: {tenhou['rule']['disp']} | Players: {', '.join(active_names)}",
                     f"Rounds ({len(rounds)}):",
                 ]
                 for item in rounds:
