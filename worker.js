@@ -13,11 +13,13 @@ const API_CSP = "default-src 'none'; frame-ancestors 'none'";
 const PERMISSIONS_POLICY =
   'camera=(), microphone=(), geolocation=(), payment=(), usb=(), interest-cohort=()';
 
+const NO_CACHE_STATIC_PATHS = new Set(['/', '/index.html', '/app.js', '/decoder.js', '/styles.css']);
+
 function isLocalHostname(hostname) {
   return hostname === 'localhost' || hostname === '127.0.0.1' || hostname === '::1' || hostname === '[::1]';
 }
 
-export function withSecurityHeaders(response, { isHttps = true, isApi = false } = {}) {
+export function withSecurityHeaders(response, { isHttps = true, isApi = false, cacheControl = null } = {}) {
   const headers = new Headers(response.headers);
   const csp = isApi
     ? API_CSP
@@ -32,6 +34,10 @@ export function withSecurityHeaders(response, { isHttps = true, isApi = false } 
   headers.set('Permissions-Policy', PERMISSIONS_POLICY);
   headers.set('Cross-Origin-Opener-Policy', 'same-origin');
   headers.set('Cross-Origin-Resource-Policy', 'same-origin');
+
+  if (cacheControl) {
+    headers.set('Cache-Control', cacheControl);
+  }
 
   if (isHttps) {
     headers.set('Strict-Transport-Security', 'max-age=31536000; includeSubDomains');
@@ -80,7 +86,11 @@ export default {
 
     if (env.ASSETS) {
       const assetResp = await env.ASSETS.fetch(request);
-      return withSecurityHeaders(assetResp, { isHttps, isApi: false });
+      const cacheControl =
+        assetResp.status === 200 && NO_CACHE_STATIC_PATHS.has(url.pathname)
+          ? 'no-cache, must-revalidate'
+          : null;
+      return withSecurityHeaders(assetResp, { isHttps, isApi: false, cacheControl });
     }
 
     return withSecurityHeaders(

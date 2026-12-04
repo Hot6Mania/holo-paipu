@@ -52,6 +52,15 @@ for (const requiredHeader of [
 ]) {
   assert.ok(headersFile.includes(requiredHeader), `public/_headers missing ${requiredHeader}`);
 }
+for (const cachedAssetPath of ['/', '/index.html', '/app.js', '/decoder.js', '/styles.css']) {
+  assert.ok(
+    headersFile.includes(`${cachedAssetPath}\n  Cache-Control: no-cache, must-revalidate`),
+    `public/_headers missing no-cache rule for ${cachedAssetPath}`
+  );
+}
+assert.match(indexHtml, /<link rel="stylesheet" href="\/styles\.css\?v=[^"]+"\s*\/>/);
+assert.match(indexHtml, /<script src="\/decoder\.js\?v=[^"]+"><\/script>/);
+assert.match(indexHtml, /<script src="\/app\.js\?v=[^"]+"><\/script>/);
 assert.match(indexHtml, /<meta name="referrer" content="no-referrer"\s*\/>/);
 assert.match(indexHtml, /<link rel="canonical" href="https:\/\/holo-paipu\.cnabe\.stream\/"\s*\/>/);
 assert.match(indexHtml, /href="https:\/\/github\.com\/Hot6Mania\/holo-paipu"/);
@@ -92,7 +101,14 @@ assert.match(securityTxt, /Canonical:\s*https:\/\/holo-paipu\.cnabe\.stream\/\.w
   const req = new Request('https://holo-paipu.cnabe.stream/');
   const resp = await worker.fetch(req, mockEnv, {});
   assert.equal(resp.status, 200);
+  assert.equal(resp.headers.get('cache-control'), 'no-cache, must-revalidate');
   assertCommonSecurityHeaders(resp.headers, { expectHsts: true, isApi: false });
+
+  const jsReq = new Request('https://holo-paipu.cnabe.stream/decoder.js?v=test');
+  const jsResp = await worker.fetch(jsReq, mockEnv, {});
+  assert.equal(jsResp.status, 200);
+  assert.equal(jsResp.headers.get('cache-control'), 'no-cache, must-revalidate');
+  assertCommonSecurityHeaders(jsResp.headers, { expectHsts: true, isApi: false });
 }
 
 // 5. Worker rejects POST /api/rec with 405 + security headers
