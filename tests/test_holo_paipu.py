@@ -18,12 +18,14 @@ from holo_paipu import (
     build_mortal_tenhou_doc,
     build_mortal_tenhou_url,
     build_naga_rounds,
+    convert_east_to_south_for_mortal,
     convert_replay_to_tenhou,
     convert_tenhou_to_mjai,
     decode_replay_bytes,
     format_mjai_jsonl,
     format_mortal_tenhou_json,
     format_naga_urls,
+    is_four_player_east_game,
     loads_msgpack_lz4,
     parse_paipu_input,
     tenhou_tile_to_mjai,
@@ -571,6 +573,90 @@ class TestConverterAndNaga(unittest.TestCase):
             {"type": "daiminkan", "actor": 2, "target": 1, "pai": "9m", "consumed": ["9m", "9m", "9m"]},
         )
         self.assertEqual(mjai[7], {"type": "dora", "dora_marker": "9s"})
+
+    def test_mortal_east_to_south_conversion_and_edge_cases(self) -> None:
+        # 4P East-only match with:
+        # 0: East 1 0h (normal win -> shifts to South 1, then collides with South-entry #3 -> rolled back to East 1!)
+        # 1: East 2 0h (double-ron both with 場風 東 -> stays East 2, NEVER negative!)
+        # 2: East 3 0h (normal ryukyoku -> shifts to South 3 = 6)
+        # 3: South 1 0h (South-entry win with 場風 南 -> stays South 1 = 4, triggering collision with #0!)
+        east_tenhou = {
+            "ver": 2.3,
+            "ref": "east-test",
+            "ratingc": "PF4",
+            "title": ["ホロじゃん 四人東喰赤", "2026-12-06 00:00 UTC"],
+            "name": ["P0", "P1", "P2", "P3"],
+            "rule": {"disp": "四東喰赤", "aka": 1, "aka51": 1, "aka52": 1, "aka53": 1},
+            "log": [
+                [
+                    [0, 0, 0],
+                    [25000, 25000, 25000, 25000],
+                    [11], [], [], [], [], [], [], [], [], [], [], [], [], [],
+                    ["和了", [2000, -2000, 0, 0], [0, 1, 0, "30符2飜2000点", "立直(1飜)", "断幺九(1飜)"]],
+                ],
+                [
+                    [1, 0, 0],
+                    [27000, 23000, 25000, 25000],
+                    [12], [], [], [], [], [], [], [], [], [], [], [], [], [],
+                    [
+                        "和了",
+                        [2000, -2000, 0, 0],
+                        [0, 1, 0, "30符2飜2000点", "場風 東(1飜)", "ドラ(1飜)"],
+                        [0, -2000, 2000, 0],
+                        [2, 1, 2, "30符2飜2000点", "場風 東(1飜)", "赤ドラ(1飜)"],
+                    ],
+                ],
+                [
+                    [2, 0, 0],
+                    [29000, 19000, 27000, 25000],
+                    [13], [], [], [], [], [], [], [], [], [], [], [], [], [],
+                    ["流局", [1500, 1500, -1500, -1500]],
+                ],
+                [
+                    [4, 0, 0],
+                    [30500, 20500, 25500, 23500],
+                    [14], [], [], [], [], [], [], [], [], [], [], [], [], [],
+                    ["和了", [0, 2000, -2000, 0], [1, 2, 1, "30符2飜2000点", "場風 南(1飜)", "自風 南(1飜)"]],
+                ],
+            ],
+        }
+        self.assertTrue(is_four_player_east_game(east_tenhou))
+
+        # Default (Gokujan/Miai) keeps original East-only format untouched
+        raw_doc = build_mortal_tenhou_doc(east_tenhou)
+        self.assertEqual(raw_doc["rule"]["disp"], "四東喰赤")
+        self.assertEqual([h[0][0] for h in raw_doc["log"]], [0, 1, 2, 4])
+
+        # Mortal-only East->South conversion
+        conv_doc, stats = convert_east_to_south_for_mortal(raw_doc)
+        self.assertTrue(stats["applied"])
+        self.assertEqual(conv_doc["rule"]["disp"], "四南喰赤")
+        self.assertEqual(conv_doc["title"][0], "ホロじゃん 四人南喰赤")
+        self.assertEqual([h[0][0] for h in conv_doc["log"]], [0, 1, 6, 4])
+        self.assertEqual(stats["shifted_count"], 1)
+        self.assertEqual(stats["round_wind_rollback_count"], 2)
+        self.assertEqual(stats["collision_rollback_count"], 1)
+        # Original payload must NEVER be mutated
+        self.assertEqual([h[0][0] for h in east_tenhou["log"]], [0, 1, 2, 4])
+
+        # MJAI parity when east_to_south=True
+        mjai_evts = convert_tenhou_to_mjai(east_tenhou, east_to_south=True)
+        bakazes = [e["bakaze"] for e in mjai_evts if e["type"] == "start_kyoku"]
+        self.assertEqual(bakazes, ["E", "E", "S", "S"])
+
+        # Hanchan and 3P East-only must NOT be converted
+        hanchan = json.loads(json.dumps(east_tenhou))
+        hanchan["rule"]["disp"] = "四南喰赤"
+        hanchan["title"][0] = "ホロじゃん 四人南喰赤"
+        self.assertFalse(is_four_player_east_game(hanchan))
+        _, h_stats = convert_east_to_south_for_mortal(hanchan)
+        self.assertFalse(h_stats["applied"])
+
+        sanma_east = json.loads(json.dumps(east_tenhou))
+        sanma_east["ratingc"] = "PF3"
+        sanma_east["rule"]["disp"] = "三東喰赤"
+        sanma_east["name"][3] = ""
+        self.assertFalse(is_four_player_east_game(sanma_east))
 
     def test_local_http_server_endpoints(self) -> None:
         srv = web_server.ThreadingHTTPServer(("127.0.0.1", 0), web_server.HoloPaipuHandler)

@@ -9,9 +9,11 @@ from .mortal import (
     TENHOU6_EDITOR_PREFIX,
     build_mortal_tenhou_doc,
     build_mortal_tenhou_url,
+    convert_east_to_south_for_mortal,
     convert_tenhou_to_mjai,
     format_mjai_jsonl,
     format_mortal_tenhou_json,
+    is_four_player_east_game,
     tenhou_tile_to_mjai,
 )
 from .msgpack_lz4 import DecodeError, loads_msgpack_lz4
@@ -34,6 +36,7 @@ __all__ = [
     "build_mortal_tenhou_url",
     "build_naga_rounds",
     "build_naga_url",
+    "convert_east_to_south_for_mortal",
     "convert_replay_to_tenhou",
     "convert_tenhou_to_mjai",
     "decode_replay_bytes",
@@ -42,6 +45,7 @@ __all__ = [
     "format_mjai_jsonl",
     "format_mortal_tenhou_json",
     "format_naga_urls",
+    "is_four_player_east_game",
     "loads_msgpack_lz4",
     "parse_paipu_input",
     "tenhou_tile_to_mjai",

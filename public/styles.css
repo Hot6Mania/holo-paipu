@@ -497,6 +497,37 @@ body {
   margin-bottom: 12px;
 }
 
+.east-notice {
+  margin-top: 10px;
+  margin-bottom: 10px;
+  line-height: 1.5;
+}
+
+.east-notice-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-bottom: 6px;
+}
+
+.east-toggle {
+  margin-left: 0;
+  color: var(--warn-text);
+}
+
+.east-stats {
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--warn-text);
+}
+
+.east-notice-body {
+  margin: 0;
+  font-size: 12.5px;
+}
+
 .info-banner {
   padding: 10px 14px;
   border-radius: 12px;

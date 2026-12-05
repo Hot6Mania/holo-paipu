@@ -83,6 +83,11 @@ def build_parser() -> argparse.ArgumentParser:
         action="store_true",
         help="JSON 출력 시 들여쓰기 적용",
     )
+    parser.add_argument(
+        "--east-to-south",
+        action="store_true",
+        help="4인 동풍전을 Mortal(반장전 모델)용 남장으로 변환 (--format mortal / mjai 전용)",
+    )
     return parser
 
 
@@ -132,6 +137,7 @@ def main(argv: Sequence[str] | None = None) -> int:
                     selected_indices=selected,
                     anonymous=args.anonymous,
                     pretty=args.pretty,
+                    east_to_south=args.east_to_south,
                 )
             elif args.format == "mortal-url":
                 text = build_mortal_tenhou_url(
@@ -141,7 +147,11 @@ def main(argv: Sequence[str] | None = None) -> int:
                     anonymous=args.anonymous,
                 )
             elif args.format == "mjai":
-                text = format_mjai_jsonl(tenhou, selected_indices=selected)
+                text = format_mjai_jsonl(
+                    tenhou,
+                    selected_indices=selected,
+                    east_to_south=args.east_to_south,
+                )
             elif args.format == "summary":
                 player_count = detect_player_count(tenhou)
                 active_names = tenhou["name"][:player_count]

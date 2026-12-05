@@ -354,6 +354,84 @@ assert.equal(roundsEn[1].scoreSummary, 'Exhaustive Draw');
   assert.throws(() => HoloPaipu.decodeReplayBytes(hugeArray), err => err.code === 'DECODE_FAILED');
 }
 
+// 1.7. Mortal-only 4P East-to-South conversion (with double-ron 場風 & collision safety)
+{
+  const east4p = {
+    ver: 2.3,
+    ref: 'east-4p-test',
+    ratingc: 'PF4',
+    title: ['ホロじゃん 四人東喰赤', '2026-12-06 00:00 UTC'],
+    name: ['P0', 'P1', 'P2', 'P3'],
+    rule: { disp: '四東喰赤', aka: 1, aka51: 1, aka52: 1, aka53: 1 },
+    log: [
+      [
+        [0, 0, 0],
+        [25000, 25000, 25000, 25000],
+        [11], [], [], [], [], [], [], [], [], [], [], [], [], [],
+        ['和了', [2000, -2000, 0, 0], [0, 1, 0, '30符2飜2000点', '立直(1飜)', '断幺九(1飜)']],
+      ],
+      [
+        [1, 0, 0],
+        [27000, 23000, 25000, 25000],
+        [12], [], [], [], [], [], [], [], [], [], [], [], [], [],
+        [
+          '和了',
+          [2000, -2000, 0, 0],
+          [0, 1, 0, '30符2飜2000点', '場風 東(1飜)', 'ドラ(1飜)'],
+          [0, -2000, 2000, 0],
+          [2, 1, 2, '30符2飜2000点', '場風 東(1飜)', '赤ドラ(1飜)'],
+        ],
+      ],
+      [
+        [2, 0, 0],
+        [29000, 19000, 27000, 25000],
+        [13], [], [], [], [], [], [], [], [], [], [], [], [], [],
+        ['流局', [1500, 1500, -1500, -1500]],
+      ],
+      [
+        [4, 0, 0],
+        [30500, 20500, 25500, 23500],
+        [14], [], [], [], [], [], [], [], [], [], [], [], [], [],
+        ['和了', [0, 2000, -2000, 0], [1, 2, 1, '30符2飜2000点', '場風 南(1飜)', '自風 南(1飜)']],
+      ],
+    ],
+  };
+
+  assert.equal(HoloPaipu.isFourPlayerEastGame(east4p), true);
+
+  // Default buildMortalTenhouDoc (used by Gokujan/Miai) keeps East-only untouched
+  const rawDoc = HoloPaipu.buildMortalTenhouDoc(east4p, null, false);
+  assert.equal(rawDoc.rule.disp, '四東喰赤');
+  assert.deepEqual(rawDoc.log.map(h => h[0][0]), [0, 1, 2, 4]);
+
+  // Mortal-only eastToSouth conversion
+  const { doc: convDoc, stats } = HoloPaipu.convertEastToSouthForMortal(rawDoc);
+  assert.equal(stats.applied, true);
+  assert.equal(convDoc.rule.disp, '四南喰赤');
+  assert.equal(convDoc.title[0], 'ホロじゃん 四人南喰赤');
+  assert.deepEqual(convDoc.log.map(h => h[0][0]), [0, 1, 6, 4]);
+  assert.equal(stats.shiftedCount, 1);
+  assert.equal(stats.roundWindRollbackCount, 2);
+  assert.equal(stats.collisionRollbackCount, 1);
+  // Original input must never be mutated
+  assert.deepEqual(east4p.log.map(h => h[0][0]), [0, 1, 2, 4]);
+
+  // formatMortalTenhouJson & convertTenhouToMjai with { eastToSouth: true }
+  const mortalJson = JSON.parse(HoloPaipu.formatMortalTenhouJson(east4p, null, false, false, { eastToSouth: true }));
+  assert.equal(mortalJson.rule.disp, '四南喰赤');
+  assert.deepEqual(mortalJson.log.map(h => h[0][0]), [0, 1, 6, 4]);
+  const mjaiEvts = HoloPaipu.convertTenhouToMjai(east4p, null, { eastToSouth: true });
+  assert.deepEqual(
+    mjaiEvts.filter(e => e.type === 'start_kyoku').map(e => e.bakaze),
+    ['E', 'E', 'S', 'S']
+  );
+
+  // Hanchan & 3P East must return false
+  assert.equal(HoloPaipu.isFourPlayerEastGame(synthTenhou), false);
+  const sanmaEast = { ...east4p, ratingc: 'PF3', rule: { disp: '三東喰赤', aka51: 0, aka52: 1, aka53: 1 } };
+  assert.equal(HoloPaipu.isFourPlayerEastGame(sanmaEast), false);
+}
+
 // 2. Optional real .rec parity check via HOLO_SAMPLE_REC env var
 const sampleRecPath = process.env.HOLO_SAMPLE_REC || '';
 const samplePyJsonPath = process.env.HOLO_SAMPLE_TENHOU_JSON || '';

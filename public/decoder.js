@@ -1017,7 +1017,127 @@
     return null;
   }
 
-  function buildMortalTenhouDoc(tenhou, selectedIndices = null, anonymous = false) {
+  const SOUTH_RULE_RE = /南喰赤|半荘|南戦|\bSouth\b/i;
+  const EAST_RULE_RE = /東喰赤|東風|東戦|\bEast\b/i;
+
+  function toSouthRuleText(str) {
+    if (typeof str !== 'string') return str;
+    return str
+      .replace(/東喰赤/g, '南喰赤')
+      .replace(/東風/g, '半荘')
+      .replace(/東戦/g, '南戦')
+      .replace(/東$/g, '南')
+      .replace(/\bEast\b/g, 'South');
+  }
+
+  function isFourPlayerEastGame(tenhou) {
+    if (!tenhou || typeof tenhou !== 'object') return false;
+    if (detectPlayerCount(tenhou) !== 4) return false;
+    const disp = tenhou.rule && typeof tenhou.rule === 'object' ? String(tenhou.rule.disp || '') : '';
+    const title0 = Array.isArray(tenhou.title)
+      ? String(Array.isArray(tenhou.title[0]) ? tenhou.title[0][0] || '' : tenhou.title[0] || '')
+      : '';
+    const combined = `${disp} ${title0}`;
+    if (SOUTH_RULE_RE.test(combined)) return false;
+    return disp.includes('東') || EAST_RULE_RE.test(combined);
+  }
+
+  function hasRoundWindYaku(hand) {
+    if (!Array.isArray(hand)) return false;
+    const outcome = hand[16];
+    if (!Array.isArray(outcome) || outcome[0] !== '和了') return false;
+    for (let i = 1; i + 1 < outcome.length; i += 2) {
+      const details = outcome[i + 1];
+      if (!Array.isArray(details)) continue;
+      for (let j = 4; j < details.length; j++) {
+        const yaku = details[j];
+        if (typeof yaku === 'string' && (yaku.includes('場風') || /prevalent\s*wind|round\s*wind/i.test(yaku))) {
+          return true;
+        }
+      }
+    }
+    return false;
+  }
+
+  function convertEastToSouthForMortal(doc) {
+    const cloned = JSON.parse(JSON.stringify(doc));
+    const logs = Array.isArray(cloned.log) ? cloned.log : [];
+    const totalRounds = logs.length;
+    if (!isFourPlayerEastGame(cloned) || totalRounds === 0) {
+      return {
+        doc: cloned,
+        stats: {
+          applied: false,
+          totalRounds,
+          shiftedCount: 0,
+          roundWindRollbackCount: 0,
+          collisionRollbackCount: 0,
+        },
+      };
+    }
+
+    if (cloned.rule && typeof cloned.rule === 'object' && typeof cloned.rule.disp === 'string') {
+      cloned.rule.disp = toSouthRuleText(cloned.rule.disp);
+    }
+    if (Array.isArray(cloned.title) && cloned.title.length > 0) {
+      if (Array.isArray(cloned.title[0]) && typeof cloned.title[0][0] === 'string') {
+        cloned.title[0][0] = toSouthRuleText(cloned.title[0][0]);
+      } else if (typeof cloned.title[0] === 'string') {
+        cloned.title[0] = toSouthRuleText(cloned.title[0]);
+      }
+    }
+
+    // Pass 1: Shift East-game hands by +4 (East->South, South-entry->West),
+    // keeping hands won with round-wind yaku (場風) in their original round to avoid yaku mismatch.
+    const items = logs.map(hand => {
+      if (!Array.isArray(hand) || !Array.isArray(hand[0]) || typeof hand[0][0] !== 'number') {
+        return { hand, origRound: 0, honba: 0, shifted: false, reason: 'invalid' };
+      }
+      const origRound = Number(hand[0][0]);
+      const honba = Number(hand[0][1] || 0);
+      if (!hasRoundWindYaku(hand)) {
+        hand[0][0] = origRound + 4;
+        return { hand, origRound, honba, shifted: true, reason: '' };
+      }
+      return { hand, origRound, honba, shifted: false, reason: 'round_wind' };
+    });
+
+    // Pass 2: Resolve any (round, honba) collision between shifted and unshifted hands.
+    let changed = true;
+    let guard = 0;
+    while (changed && guard < 16) {
+      changed = false;
+      guard += 1;
+      const fixedKeys = new Set(
+        items.filter(it => !it.shifted && it.reason !== 'invalid').map(it => `${it.hand[0][0]}:${it.honba}`)
+      );
+      for (const it of items) {
+        if (it.shifted && fixedKeys.has(`${it.hand[0][0]}:${it.honba}`)) {
+          it.hand[0][0] = it.origRound;
+          it.shifted = false;
+          it.reason = 'collision';
+          changed = true;
+        }
+      }
+    }
+
+    const shiftedCount = items.filter(it => it.shifted).length;
+    const roundWindRollbackCount = items.filter(it => it.reason === 'round_wind').length;
+    const collisionRollbackCount = items.filter(it => it.reason === 'collision').length;
+
+    return {
+      doc: cloned,
+      stats: {
+        applied: true,
+        totalRounds,
+        shiftedCount,
+        roundWindRollbackCount,
+        collisionRollbackCount,
+      },
+    };
+  }
+
+  function buildMortalTenhouDoc(tenhou, selectedIndices = null, anonymous = false, options = null) {
     const playerCount = detectPlayerCount(tenhou);
     const anonDefaults = playerCount === 3 ? ANON_NAMES_3P : ANON_NAMES;
     let names;
@@ -1046,7 +1166,9 @@
       ? [String(tenhou.title[0]), String(tenhou.title[1])]
       : [playerCount === 3 ? 'ホロじゃん 三人南喰赤' : 'ホロじゃん 四人南喰赤', ''];
 
-    const logs = (tenhou.log || []).filter((_, idx) => !selectedIndices || selectedIndices.has(idx));
+    const logs = (tenhou.log || [])
+      .filter((_, idx) => !selectedIndices || selectedIndices.has(idx))
+      .map(entry => JSON.parse(JSON.stringify(entry)));
 
     const doc = {
       title,
@@ -1055,11 +1177,14 @@
       log: logs,
     };
     if (playerCount === 3) doc.ratingc = 'PF3';
+    if (options && options.eastToSouth) {
+      return convertEastToSouthForMortal(doc).doc;
+    }
     return doc;
   }
 
-  function formatMortalTenhouJson(tenhou, selectedIndices = null, anonymous = false, pretty = false) {
-    const doc = buildMortalTenhouDoc(tenhou, selectedIndices, anonymous);
+  function formatMortalTenhouJson(tenhou, selectedIndices = null, anonymous = false, pretty = false, options = null) {
+    const doc = buildMortalTenhouDoc(tenhou, selectedIndices, anonymous, options);
     return JSON.stringify(doc, null, pretty ? 2 : 0);
   }
 
@@ -1070,13 +1195,19 @@
     return `https://tenhou.net/6/?tw=${seat}#json=${encodeURIComponent(compact)}&tw=${seat}&ts=${Number(ts) || 0}`;
   }
 
-  function convertTenhouToMjai(tenhou, selectedIndices = null) {
-    const playerCount = detectPlayerCount(tenhou);
+  function convertTenhouToMjai(tenhou, selectedIndices = null, options = null) {
+    let source = tenhou;
+    let activeSelected = selectedIndices;
+    if (options && options.eastToSouth && isFourPlayerEastGame(tenhou)) {
+      source = buildMortalTenhouDoc(tenhou, selectedIndices, false, { eastToSouth: true });
+      activeSelected = null;
+    }
+    const playerCount = detectPlayerCount(source);
     const events = [{ type: 'start_game' }];
-    const logs = tenhou.log || [];
+    const logs = source.log || [];
 
     for (let idx = 0; idx < logs.length; idx++) {
-      if (selectedIndices && !selectedIndices.has(idx)) continue;
+      if (activeSelected && !activeSelected.has(idx)) continue;
       const r = logs[idx];
       const roundNo = Number(r[0][0]);
       const honba = Number(r[0][1] || 0);
@@ -1270,8 +1401,8 @@
     return events;
   }
 
-  function formatMjaiJsonl(tenhou, selectedIndices = null) {
-    return convertTenhouToMjai(tenhou, selectedIndices).map(evt => JSON.stringify(evt)).join('\n');
+  function formatMjaiJsonl(tenhou, selectedIndices = null, options = null) {
+    return convertTenhouToMjai(tenhou, selectedIndices, options).map(evt => JSON.stringify(evt)).join('\n');
   }
 
   const api = Object.freeze({
@@ -1279,6 +1410,8 @@
     lz4DecompressBlock,
     decodeReplayBytes,
     detectPlayerCount,
+    isFourPlayerEastGame,
+    convertEastToSouthForMortal,
     convertReplayToTenhou,
     buildNagaUrl,
     buildNagaRounds,

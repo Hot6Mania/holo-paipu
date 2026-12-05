@@ -13,7 +13,7 @@
   <link rel="canonical" href="https://holo-paipu.cnabe.stream/" />
   <title>HOLO PAIPU · ホロじゃん牌譜 → NAGA・Mortal・Gokujan・Miai 変換ツール</title>
   <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
-  <link rel="stylesheet" href="/styles.css?v=20261204-sanma" />
+  <link rel="stylesheet" href="/styles.css?v=20261206-mortal-east" />
 </head>
 <body>
   <div class="shell">
@@ -82,6 +82,9 @@
             <button id="quick-gokujan-btn" type="button" class="btn btn-teal" data-i18n="quickOpenGokujan">全局コピーしてGokujanを開く</button>
             <button id="quick-miai-btn" type="button" class="btn btn-violet" data-i18n="quickOpenMiai">全局コピーしてMiaiを開く</button>
             <button id="quick-tenhou6-btn" type="button" class="btn btn-primary hidden" data-i18n="quickOpenTenhou6">Tenhou/6ビューアで開く</button>
+          </div>
+          <div id="mortal-east-quick-notice" class="warn-banner east-notice hidden" role="note" data-i18n="mortalEastNotice">
+            四人東風戦の牌譜です。Mortal提出時のみ東場→南場へ自動変換されます（NAGA・Gokujan・Miaiは東風戦のまま）。場風牌（東/南）の判断基準に歪みが生じ、場風牌での和了局や局番号が重複する局はエラー防止のため元の場風を維持します。
           </div>
           <p id="quick-feedback" class="copy-feedback" role="status" aria-live="polite"></p>
         </section>
@@ -179,6 +182,18 @@
             <div id="mortal-partial-warn" class="warn-banner hidden" data-i18n="mortalPartialWarn">
               Mortal・Gokujan・Miaiは全局を含めるとオーラスの順位条件まで正確に解析できます。
             </div>
+            <div id="mortal-east-box" class="warn-banner east-notice hidden" role="note">
+              <div class="east-notice-head">
+                <label class="toggle east-toggle">
+                  <input id="mortal-east-toggle" type="checkbox" checked />
+                  <span data-i18n="mortalEastToggleLabel">Mortal用 東風→南場変換を適用</span>
+                </label>
+                <span id="mortal-east-stats" class="east-stats"></span>
+              </div>
+              <p class="east-notice-body" data-i18n="mortalEastWarnDetail">
+                Mortalは半荘戦モデルのため、東場→南場へ変換して提出します。場風牌（東/南）の判断基準に歪みが生じます。場風牌での和了局および変換後に局番号が重複する局はバグ防止のため元の場風を維持します。（Gokujan・Miaiボタンは常に元の東風戦のままコピーします）
+              </p>
+            </div>
             <p id="mortal-guide" class="mortal-guide"></p>
             <div class="cli-row">
               <code id="mortal-cli-cmd" class="cli-code"></code>
@@ -225,7 +240,7 @@
     </footer>
   </div>
 
-  <script src="/decoder.js?v=20261204-sanma"></script>
-  <script src="/app.js?v=20261204-sanma"></script>
+  <script src="/decoder.js?v=20261206-mortal-east"></script>
+  <script src="/app.js?v=20261206-mortal-east"></script>
 </body>
 </html>

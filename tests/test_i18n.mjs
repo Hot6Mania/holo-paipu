@@ -135,9 +135,9 @@ function buildDomEnv({ browserLang = 'ko', search = '', savedLang = null, fetchI
   const idList = [
     'fetch-form', 'paipu-input', 'fetch-btn', 'drop-zone', 'rec-file', 'status-box',
     'result-section', 'sanma-notice', 'quick-meta', 'quick-naga-btn', 'quick-mortal-btn', 'quick-gokujan-btn',
-    'quick-miai-btn', 'quick-tenhou6-btn', 'quick-feedback', 'rule-badge', 'game-title', 'game-meta',
+    'quick-miai-btn', 'quick-tenhou6-btn', 'mortal-east-quick-notice', 'quick-feedback', 'rule-badge', 'game-title', 'game-meta',
     'players-grid', 'players-hint', 'selected-count', 'batch-warning', 'rounds-list', 'anon-toggle', 'anon-label',
-    'mortal-panel', 'mortal-seat-bar', 'mortal-partial-warn', 'mortal-guide', 'mortal-cli-cmd', 'copy-cli-btn',
+    'mortal-panel', 'mortal-seat-bar', 'mortal-partial-warn', 'mortal-east-box', 'mortal-east-toggle', 'mortal-east-stats', 'mortal-guide', 'mortal-cli-cmd', 'copy-cli-btn',
     'export-title', 'output-urls', 'copy-open-btn', 'copy-open-gokujan-btn', 'copy-open-miai-btn',
     'copy-btn', 'dl-export-btn', 'copy-feedback', 'dl-tenhou-btn', 'dl-mjai-btn', 'dl-raw-btn',
     'sel-all', 'sel-east', 'sel-south', 'sel-none',
@@ -158,6 +158,7 @@ function buildDomEnv({ browserLang = 'ko', search = '', savedLang = null, fetchI
   }
 
   const storage = new Map();
+  let lastCopied = '';
   if (savedLang) storage.set('holo_paipu_lang', savedLang);
   const document = {
     documentElement: { lang: 'ja' },
@@ -189,7 +190,7 @@ function buildDomEnv({ browserLang = 'ko', search = '', savedLang = null, fetchI
     navigator: {
       languages: [browserLang],
       language: browserLang,
-      clipboard: { writeText: async () => {} },
+      clipboard: { writeText: async txt => { lastCopied = String(txt); } },
     },
     URLSearchParams,
     Uint8Array,
@@ -238,7 +239,7 @@ function buildDomEnv({ browserLang = 'ko', search = '', savedLang = null, fetchI
   };
 
   vm.runInNewContext(appJs, sandbox);
-  return { byId, langBtns, modeTabs, document };
+  return { byId, langBtns, modeTabs, document, getLastCopied: () => lastCopied };
 }
 
 // Scenario A: Default language is Japanese even on ko-KR browser; switching to ko/ja/en updates everything live
@@ -409,6 +410,105 @@ function buildDomEnv({ browserLang = 'ko', search = '', savedLang = null, fetchI
   assert.equal(env.byId.get('game-title').textContent, 'HoloMahjong 3P Tonpuusen');
   assert.ok(!HANGUL_RE.test(env.byId.get('mortal-guide').textContent));
   assert.ok(!HANGUL_RE.test(env.byId.get('export-title').textContent));
+  assert.equal(env.byId.get('mortal-east-quick-notice').classList.contains('hidden'), true);
+}
+
+// Scenario D: 4P East-only replay applies East->South ONLY for Mortal, never for Gokujan/Miai/NAGA
+{
+  const env = buildDomEnv({
+    browserLang: 'ko-KR',
+    savedLang: 'ko',
+    fetchImpl: async () => ({
+      ok: true,
+      status: 200,
+      arrayBuffer: async () => new Uint8Array([1, 2, 3]).buffer,
+    }),
+    convertOverride: (_rec, paipuId) => ({
+      tenhou: {
+        ver: 2.3,
+        ref: paipuId,
+        ratingc: 'PF4',
+        title: ['ホロじゃん 四人東喰赤', '2026-12-06 00:00 UTC'],
+        name: ['Alice', 'Bob', 'Carol', 'Dave'],
+        rule: { disp: '四東喰赤', aka: 1, aka51: 1, aka52: 1, aka53: 1 },
+        log: [
+          [
+            [0, 0, 0],
+            [25000, 25000, 25000, 25000],
+            [11], [], [], [], [], [], [], [], [], [], [], [], [], [],
+            ['和了', [3900, -3900, 0, 0], [0, 1, 0, '40符2飜3900点', '立直(1飜)']],
+          ],
+          [
+            [1, 0, 0],
+            [28900, 21100, 25000, 25000],
+            [12], [], [], [], [], [], [], [], [], [], [], [], [], [],
+            ['和了', [2000, -2000, 0, 0], [0, 1, 0, '30符2飜2000点', '場風 東(1飜)']],
+          ],
+        ],
+      },
+      players: [
+        { seat: 0, uid: '0', name: 'Alice', isAI: false },
+        { seat: 1, uid: '1', name: 'Bob', isAI: false },
+        { seat: 2, uid: '2', name: 'Carol', isAI: false },
+        { seat: 3, uid: '3', name: 'Dave', isAI: false },
+      ],
+      finalScores: [30900, 19100, 25000, 25000],
+      finalRanks: [1, 4, 2, 3],
+      qijia: 0,
+      playerCount: 4,
+    }),
+  });
+
+  env.byId.get('paipu-input').value = '3f3e6b17-d8d9-4f14-b6d9-75e44a9eb55e@0';
+  env.byId.get('fetch-form').dispatchEvent({ type: 'submit', preventDefault() {} });
+  await new Promise(r => setImmediate(r));
+
+  // Quick warning banner is visible for 4P East-only
+  assert.equal(env.byId.get('mortal-east-quick-notice').classList.contains('hidden'), false);
+
+  // Quick Mortal copies converted East->South JSON
+  env.byId.get('quick-mortal-btn').click();
+  await new Promise(r => setImmediate(r));
+  const quickMortalParsed = JSON.parse(env.getLastCopied());
+  assert.equal(quickMortalParsed.rule.disp, '四南喰赤');
+  assert.deepEqual(quickMortalParsed.log.map(h => h[0][0]), [4, 1]);
+  assert.match(env.byId.get('quick-feedback').textContent, /동풍전→남장/);
+
+  // Quick Gokujan & Miai MUST copy original unconverted East-only JSON
+  env.byId.get('quick-gokujan-btn').click();
+  await new Promise(r => setImmediate(r));
+  const quickGokujanParsed = JSON.parse(env.getLastCopied());
+  assert.equal(quickGokujanParsed.rule.disp, '四東喰赤');
+  assert.deepEqual(quickGokujanParsed.log.map(h => h[0][0]), [0, 1]);
+
+  env.byId.get('quick-miai-btn').click();
+  await new Promise(r => setImmediate(r));
+  const quickMiaiParsed = JSON.parse(env.getLastCopied());
+  assert.equal(quickMiaiParsed.rule.disp, '四東喰赤');
+  assert.deepEqual(quickMiaiParsed.log.map(h => h[0][0]), [0, 1]);
+
+  // Switch to Mortal tab: east box & stats visible, textarea shows converted by default
+  env.modeTabs[1].click();
+  assert.equal(env.byId.get('mortal-east-box').classList.contains('hidden'), false);
+  assert.match(env.byId.get('mortal-east-stats').textContent, /1\/2국/);
+  assert.match(env.byId.get('mortal-east-stats').textContent, /장풍패 유지 1국/);
+  assert.equal(JSON.parse(env.byId.get('output-urls').value).rule.disp, '四南喰赤');
+
+  // Unchecking toggle shows original East-only in textarea, while copy-open Mortal still forces converted!
+  env.byId.get('mortal-east-toggle').checked = false;
+  env.byId.get('mortal-east-toggle').dispatchEvent({ type: 'change' });
+  assert.equal(JSON.parse(env.byId.get('output-urls').value).rule.disp, '四東喰赤');
+
+  env.byId.get('copy-open-btn').click();
+  await new Promise(r => setImmediate(r));
+  assert.equal(JSON.parse(env.getLastCopied()).rule.disp, '四南喰赤');
+
+  // Re-check toggle, then verify copy-open Gokujan still copies original unconverted JSON!
+  env.byId.get('mortal-east-toggle').checked = true;
+  env.byId.get('mortal-east-toggle').dispatchEvent({ type: 'change' });
+  env.byId.get('copy-open-gokujan-btn').click();
+  await new Promise(r => setImmediate(r));
+  assert.equal(JSON.parse(env.getLastCopied()).rule.disp, '四東喰赤');
 }
 
 console.log('ALL i18n checks PASSED!');

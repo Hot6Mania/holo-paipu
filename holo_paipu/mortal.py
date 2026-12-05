@@ -143,11 +143,123 @@ def _parse_tenhou_self_kan(raw: str, actor: int) -> dict[str, Any] | None:
     return None
 
 
+_SOUTH_RULE_RE = re.compile(r"南喰赤|半荘|南戦|\bSouth\b", re.IGNORECASE)
+_EAST_RULE_RE = re.compile(r"東喰赤|東風|東戦|\bEast\b", re.IGNORECASE)
+_EN_ROUND_WIND_RE = re.compile(r"prevalent\s*wind|round\s*wind", re.IGNORECASE)
+
+
+def _to_south_rule_text(text: str) -> str:
+    text = text.replace("東喰赤", "南喰赤").replace("東風", "半荘").replace("東戦", "南戦")
+    text = re.sub(r"東$", "南", text)
+    return re.sub(r"\bEast\b", "South", text)
+
+
+def is_four_player_east_game(tenhou_payload: dict[str, Any]) -> bool:
+    """Return True when the Tenhou/6 payload represents a 4-player East-only (Tonpuusen) match."""
+    if not isinstance(tenhou_payload, dict) or detect_player_count(tenhou_payload) != 4:
+        return False
+    rule = tenhou_payload.get("rule")
+    disp = str(rule.get("disp") or "") if isinstance(rule, dict) else ""
+    title = tenhou_payload.get("title")
+    title0 = ""
+    if isinstance(title, list) and title:
+        title0 = str(title[0][0] if isinstance(title[0], list) and title[0] else (title[0] or ""))
+    combined = f"{disp} {title0}"
+    if _SOUTH_RULE_RE.search(combined):
+        return False
+    return ("東" in disp) or bool(_EAST_RULE_RE.search(combined))
+
+
+def _has_round_wind_yaku(hand: Any) -> bool:
+    if not isinstance(hand, list) or len(hand) <= 16:
+        return False
+    outcome = hand[16]
+    if not isinstance(outcome, list) or not outcome or outcome[0] != "和了":
+        return False
+    for i in range(1, len(outcome) - 1, 2):
+        details = outcome[i + 1]
+        if not isinstance(details, list):
+            continue
+        for yaku in details[4:]:
+            if isinstance(yaku, str) and ("場風" in yaku or _EN_ROUND_WIND_RE.search(yaku)):
+                return True
+    return False
+
+
+def convert_east_to_south_for_mortal(doc: dict[str, Any]) -> tuple[dict[str, Any], dict[str, Any]]:
+    """Convert a 4P East-only Tenhou/6 doc to South round for Mortal (Hanchan-only) review.
+
+    Shifts round numbers by +4 so East 1..4 become South 1..4 (preserving All-Last pressure),
+    while keeping hands won with round-wind yaku (`場風`) and any colliding (round, honba)
+    hands in their original round to prevent validator errors.
+    """
+    cloned = copy.deepcopy(doc)
+    logs = cloned.get("log") if isinstance(cloned.get("log"), list) else []
+    total_rounds = len(logs)
+    if not is_four_player_east_game(cloned) or total_rounds == 0:
+        return cloned, {
+            "applied": False,
+            "total_rounds": total_rounds,
+            "shifted_count": 0,
+            "round_wind_rollback_count": 0,
+            "collision_rollback_count": 0,
+        }
+
+    rule = cloned.get("rule")
+    if isinstance(rule, dict) and isinstance(rule.get("disp"), str):
+        rule["disp"] = _to_south_rule_text(rule["disp"])
+    title = cloned.get("title")
+    if isinstance(title, list) and title:
+        if isinstance(title[0], list) and title[0] and isinstance(title[0][0], str):
+            title[0][0] = _to_south_rule_text(title[0][0])
+        elif isinstance(title[0], str):
+            title[0] = _to_south_rule_text(title[0])
+
+    items: list[dict[str, Any]] = []
+    for hand in logs:
+        if not isinstance(hand, list) or not hand or not isinstance(hand[0], list) or not hand[0]:
+            items.append({"hand": hand, "orig_round": 0, "honba": 0, "shifted": False, "reason": "invalid"})
+            continue
+        orig_round = int(hand[0][0])
+        honba = int(hand[0][1]) if len(hand[0]) > 1 else 0
+        if not _has_round_wind_yaku(hand):
+            hand[0][0] = orig_round + 4
+            items.append({"hand": hand, "orig_round": orig_round, "honba": honba, "shifted": True, "reason": ""})
+        else:
+            items.append({"hand": hand, "orig_round": orig_round, "honba": honba, "shifted": False, "reason": "round_wind"})
+
+    changed = True
+    guard = 0
+    while changed and guard < 16:
+        changed = False
+        guard += 1
+        fixed_keys = {
+            (int(it["hand"][0][0]), it["honba"])
+            for it in items
+            if not it["shifted"] and it["reason"] != "invalid"
+        }
+        for it in items:
+            if it["shifted"] and (int(it["hand"][0][0]), it["honba"]) in fixed_keys:
+                it["hand"][0][0] = it["orig_round"]
+                it["shifted"] = False
+                it["reason"] = "collision"
+                changed = True
+
+    return cloned, {
+        "applied": True,
+        "total_rounds": total_rounds,
+        "shifted_count": sum(1 for it in items if it["shifted"]),
+        "round_wind_rollback_count": sum(1 for it in items if it["reason"] == "round_wind"),
+        "collision_rollback_count": sum(1 for it in items if it["reason"] == "collision"),
+    }
+
+
 def build_mortal_tenhou_doc(
     tenhou_payload: dict[str, Any],
     *,
     selected_indices: set[int] | None = None,
     anonymous: bool = False,
+    east_to_south: bool = False,
 ) -> dict[str, Any]:
     """Build a `mjai-reviewer` / `mjai.ekyu.moe` / `gokujan.com` compatible Tenhou/6 JSON dict."""
     player_count = detect_player_count(tenhou_payload)
@@ -195,6 +307,8 @@ def build_mortal_tenhou_doc(
     }
     if player_count == 3:
         doc["ratingc"] = "PF3"
+    if east_to_south:
+        doc, _ = convert_east_to_south_for_mortal(doc)
     return doc
 
 
@@ -204,12 +318,14 @@ def format_mortal_tenhou_json(
     selected_indices: set[int] | None = None,
     anonymous: bool = False,
     pretty: bool = False,
+    east_to_south: bool = False,
 ) -> str:
     """Serialize a Mortal / `mjai.ekyu.moe` / `gokujan.com` compatible Tenhou/6 JSON string."""
     doc = build_mortal_tenhou_doc(
         tenhou_payload,
         selected_indices=selected_indices,
         anonymous=anonymous,
+        east_to_south=east_to_south,
     )
     return json.dumps(
         doc,
@@ -243,14 +359,25 @@ def convert_tenhou_to_mjai(
     tenhou_payload: dict[str, Any],
     *,
     selected_indices: set[int] | None = None,
+    east_to_south: bool = False,
 ) -> list[dict[str, Any]]:
     """Convert a Tenhou/6 payload (4P or 3P Sanma) into an MJAI event stream."""
-    player_count = detect_player_count(tenhou_payload)
-    logs = tenhou_payload.get("log") or []
+    source = tenhou_payload
+    active_selected = selected_indices
+    if east_to_south and is_four_player_east_game(tenhou_payload):
+        source = build_mortal_tenhou_doc(
+            tenhou_payload,
+            selected_indices=selected_indices,
+            anonymous=False,
+            east_to_south=True,
+        )
+        active_selected = None
+    player_count = detect_player_count(source)
+    logs = source.get("log") or []
     events: list[dict[str, Any]] = [{"type": "start_game"}]
 
     for idx, r in enumerate(logs):
-        if selected_indices is not None and idx not in selected_indices:
+        if active_selected is not None and idx not in active_selected:
             continue
 
         round_no = int(r[0][0])
@@ -452,7 +579,12 @@ def format_mjai_jsonl(
     tenhou_payload: dict[str, Any],
     *,
     selected_indices: set[int] | None = None,
+    east_to_south: bool = False,
 ) -> str:
     """Serialize MJAI events as newline-delimited JSON (`.mjson`)."""
-    events = convert_tenhou_to_mjai(tenhou_payload, selected_indices=selected_indices)
+    events = convert_tenhou_to_mjai(
+        tenhou_payload,
+        selected_indices=selected_indices,
+        east_to_south=east_to_south,
+    )
     return "\n".join(json.dumps(evt, ensure_ascii=False, separators=(",", ":")) for evt in events)

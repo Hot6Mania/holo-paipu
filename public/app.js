@@ -55,6 +55,15 @@
       mortalFmtTenhou: 'tenhou.net/6 JSON (Mortal · Gokujan · Miai)',
       mortalFmtMjai: 'MJAI JSONL (.mjson)',
       mortalPartialWarn: 'Mortal · Gokujan · Miai는 전체 국을 넣어야 오라스 순위 조건까지 정확히 분석합니다. (국 선택에서 "전체" 추천)',
+      mortalEastNotice: '4인 동풍전 패보입니다. Mortal 복기 시에만 동장→남장으로 자동 변환됩니다 (NAGA · Gokujan · Miai는 원본 동풍전 유지). ⚠️ 동장→남장 변환 특성상 장풍패(東/南) 판단 기준에 왜곡이 생기며, 장풍패 화료 국 및 국 번호 충돌 국은 오류 방지를 위해 원래 장풍을 유지합니다.',
+      mortalEastToggleLabel: 'Mortal용 동풍전 → 남장 변환 적용',
+      mortalEastWarnDetail: 'Mortal은 반장전 모델이므로 동장→남장으로 변환해 제출합니다. 장풍패(東/南) 판단 기준에 왜곡이 발생할 수 있으며, 장풍패(場風)로 화료한 국과 변환 후 국 번호가 겹치는 국은 오류 방지를 위해 원래 장풍을 유지합니다. (Gokujan · Miai 버튼은 항상 원본 동풍전 그대로 복사합니다.)',
+      mortalEastStats: (shifted, rw, col, total) => {
+        const parts = [`남장 변환 ${shifted}/${total}국`];
+        if (rw > 0) parts.push(`장풍패 유지 ${rw}국`);
+        if (col > 0) parts.push(`충돌 유지 ${col}국`);
+        return parts.join(' · ');
+      },
       copyCli: 'CLI 복사',
       exportTitleNaga: 'NAGA 제출용 URL',
       exportTitleNagaSanma: 'Tenhou/5 국별 뷰어 URL (3인 마작)',
@@ -85,8 +94,10 @@
       copiedNagaOpen: n => `${n}개 국의 NAGA URL을 복사하고 NAGA 페이지를 열었습니다. 바로 붙여넣으세요!`,
       copiedMortalUrl: (seat, wind, name) => `Tenhou/6 뷰어 URL(tw=${seat} · ${wind} ${name})을 복사했습니다.`,
       copiedMortal: (seat, wind, name) => `tenhou.net/6 JSON을 복사했습니다. Mortal · Gokujan · Miai에 붙여넣고 ${wind} (#${seat} · ${name})를 선택하세요.`,
+      copiedMortalEast: (seat, wind, name) => `Mortal용 동풍전→남장 변환 JSON을 복사했습니다. Mortal에 붙여넣고 ${wind} (#${seat} · ${name})를 선택하세요. (장풍패 판단 왜곡 주의)`,
       copiedMortalSanma: (seat, wind, name) => `3인 마작 tenhou.net/6 JSON을 복사했습니다. Gokujan 등에 붙여넣고 ${wind} (#${seat} · ${name})를 선택하세요.`,
       copiedMortalOpen: (seat, wind, name) => `tenhou.net/6 JSON을 복사하고 Mortal(mjai.ekyu.moe)을 열었습니다! 붙여넣기 후 Target player = ${seat} (${wind} · ${name})를 선택하세요.`,
+      copiedMortalEastOpen: (seat, wind, name) => `동풍전→남장 변환 JSON을 복사하고 Mortal(mjai.ekyu.moe)을 열었습니다! Target player = ${seat} (${wind} · ${name}) 선택 · 장풍패(東/南) 왜곡 주의`,
       copiedGokujanOpen: (seat, wind, name) => `tenhou.net/6 JSON을 복사하고 Gokujan(gokujan.com)을 열었습니다! 붙여넣기 후 관점 = ${wind} (#${seat} · ${name})를 선택하세요.`,
       copiedMiaiOpen: (seat, wind, name) => `tenhou.net/6 JSON을 복사하고 Miai(riichi.miai.moe)를 열었습니다! 붙여넣기 후 본인 자리 = ${wind} (#${seat} · ${name})를 선택하세요.`,
       copiedMjai: lines => `MJAI JSONL (${lines}줄)을 복사했습니다.`,
@@ -164,6 +175,15 @@
       mortalFmtTenhou: 'tenhou.net/6 JSON (Mortal・Gokujan・Miai)',
       mortalFmtMjai: 'MJAI JSONL (.mjson)',
       mortalPartialWarn: 'Mortal・Gokujan・Miaiは全局を含めるとオーラスの順位条件まで正確に解析できます。',
+      mortalEastNotice: '四人東風戦の牌譜です。Mortal提出時のみ東場→南場へ自動変換されます（NAGA・Gokujan・Miaiは東風戦のまま）。⚠️ 場風牌（東/南）の判断基準に歪みが生じ、場風牌での和了局や局番号が重複する局はエラー防止のため元の場風を維持します。',
+      mortalEastToggleLabel: 'Mortal用 東風→南場変換を適用',
+      mortalEastWarnDetail: 'Mortalは半荘戦モデルのため、東場→南場へ変換して提出します。場風牌（東/南）の判断基準に歪みが生じます。場風牌での和了局および変換後に局番号が重複する局はバグ防止のため元の場風を維持します。（Gokujan・Miaiボタンは常に元の東風戦のままコピーします）',
+      mortalEastStats: (shifted, rw, col, total) => {
+        const parts = [`南場変換 ${shifted}/${total}局`];
+        if (rw > 0) parts.push(`場風維持 ${rw}局`);
+        if (col > 0) parts.push(`重複維持 ${col}局`);
+        return parts.join(' · ');
+      },
       copyCli: 'CLIコピー',
       exportTitleNaga: 'NAGA 提出用 URL',
       exportTitleNagaSanma: 'Tenhou/5 局別ビューア URL（三人麻雀）',
@@ -194,8 +214,10 @@
       copiedNagaOpen: n => `${n}局分のNAGA URLをコピーしてNAGAを開きました。そのまま貼り付けてください！`,
       copiedMortalUrl: (seat, wind, name) => `Tenhou/6ビューアURL(tw=${seat} · ${wind} ${name})をコピーしました。`,
       copiedMortal: (seat, wind, name) => `tenhou.net/6 JSONをコピーしました。Mortal・Gokujan・Miaiに貼り付け、${wind} (#${seat} · ${name})を選択してください。`,
+      copiedMortalEast: (seat, wind, name) => `Mortal用 東風→南場変換JSONをコピーしました。Mortalに貼り付け、${wind} (#${seat} · ${name})を選択してください。（場風牌の判断歪みに注意）`,
       copiedMortalSanma: (seat, wind, name) => `三人麻雀用 tenhou.net/6 JSONをコピーしました。Gokujan等に貼り付け、${wind} (#${seat} · ${name})を選択してください。`,
       copiedMortalOpen: (seat, wind, name) => `tenhou.net/6 JSONをコピーしてMortalを開きました！貼り付け後、Target player = ${seat} (${wind} · ${name})を選択してください。`,
+      copiedMortalEastOpen: (seat, wind, name) => `東風→南場変換JSONをコピーしてMortalを開きました！Target player = ${seat} (${wind} · ${name}) を選択（場風牌の歪みに注意）`,
       copiedGokujanOpen: (seat, wind, name) => `tenhou.net/6 JSONをコピーしてGokujanを開きました！貼り付け後、視点 = ${wind} (#${seat} · ${name})を選択してください。`,
       copiedMiaiOpen: (seat, wind, name) => `tenhou.net/6 JSONをコピーしてMiai (riichi.miai.moe) を開きました！貼り付け後、視点 = ${wind} (#${seat} · ${name})を選択してください。`,
       copiedMjai: lines => `MJAI JSONL (${lines}行)をコピーしました。`,
@@ -273,6 +295,15 @@
       mortalFmtTenhou: 'tenhou.net/6 JSON (Mortal · Gokujan · Miai)',
       mortalFmtMjai: 'MJAI JSONL (.mjson)',
       mortalPartialWarn: 'For accurate placement/All-Last evaluation, submit the full game.',
+      mortalEastNotice: '4-player East-only replay. Automatically converted to South round ONLY for Mortal (NAGA, Gokujan, and Miai keep the original East format). ⚠️ Round-wind (East/South) judgment is distorted; hands won with prevalent wind or colliding round numbers stay in their original round to prevent errors.',
+      mortalEastToggleLabel: 'Apply East→South conversion for Mortal',
+      mortalEastWarnDetail: 'Mortal expects Hanchan (South) logs, so East rounds are shifted to South rounds. Round-wind (East/South) judgment will be distorted; hands won with prevalent wind or colliding round numbers stay unchanged to prevent errors. (Gokujan & Miai buttons always copy the original East log.)',
+      mortalEastStats: (shifted, rw, col, total) => {
+        const parts = [`Shifted ${shifted}/${total}`];
+        if (rw > 0) parts.push(`Wind kept ${rw}`);
+        if (col > 0) parts.push(`Collision kept ${col}`);
+        return parts.join(' · ');
+      },
       copyCli: 'Copy CLI',
       exportTitleNaga: 'NAGA Submission URLs',
       exportTitleNagaSanma: 'Tenhou/5 Per-Round Viewer URLs (3P Sanma)',
@@ -303,8 +334,10 @@
       copiedNagaOpen: n => `Copied ${n} NAGA URL(s) and opened NAGA. Paste directly into the form!`,
       copiedMortalUrl: (seat, wind, name) => `Copied Tenhou/6 viewer URL (tw=${seat} · ${wind} ${name}).`,
       copiedMortal: (seat, wind, name) => `Copied tenhou.net/6 JSON. Paste into Mortal, Gokujan, or Miai and select ${wind} (#${seat} · ${name}).`,
+      copiedMortalEast: (seat, wind, name) => `Copied East→South converted JSON for Mortal. Select ${wind} (#${seat} · ${name}). (Note: round-wind judgment is distorted.)`,
       copiedMortalSanma: (seat, wind, name) => `Copied 3-player tenhou.net/6 JSON. Paste into Gokujan and select ${wind} (#${seat} · ${name}).`,
       copiedMortalOpen: (seat, wind, name) => `Copied tenhou.net/6 JSON and opened Mortal! Paste and select Target player = ${seat} (${wind} · ${name}).`,
+      copiedMortalEastOpen: (seat, wind, name) => `Copied East→South converted JSON and opened Mortal! Select Target player = ${seat} (${wind} · ${name}). (Round-wind distortion applies.)`,
       copiedGokujanOpen: (seat, wind, name) => `Copied tenhou.net/6 JSON and opened Gokujan! Paste and select perspective = ${wind} (#${seat} · ${name}).`,
       copiedMiaiOpen: (seat, wind, name) => `Copied tenhou.net/6 JSON and opened Miai (riichi.miai.moe)! Paste and select ${wind} (#${seat} · ${name}).`,
       copiedMjai: lines => `Copied MJAI JSONL (${lines} lines).`,
@@ -374,6 +407,7 @@
     rounds: [],
     selected: new Set(),
     anonymous: false,
+    mortalEastToSouth: true,
     status: null,        // null | { kind: 'loading' } | { kind: 'loaded', count, ref } | { kind: 'error', code, params, fallback }
     copyFeedback: null,  // null | { key, args }
     quickFeedback: null, // null | { key, args }
@@ -395,6 +429,7 @@
     quickGokujanBtn: $('quick-gokujan-btn'),
     quickMiaiBtn: $('quick-miai-btn'),
     quickTenhou6Btn: $('quick-tenhou6-btn'),
+    mortalEastQuickNotice: $('mortal-east-quick-notice'),
     quickFeedback: $('quick-feedback'),
     ruleBadge: $('rule-badge'),
     gameTitle: $('game-title'),
@@ -409,6 +444,9 @@
     mortalPanel: $('mortal-panel'),
     mortalSeatBar: $('mortal-seat-bar'),
     mortalPartialWarn: $('mortal-partial-warn'),
+    mortalEastBox: $('mortal-east-box'),
+    mortalEastToggle: $('mortal-east-toggle'),
+    mortalEastStats: $('mortal-east-stats'),
     mortalGuide: $('mortal-guide'),
     mortalCliCmd: $('mortal-cli-cmd'),
     copyCliBtn: $('copy-cli-btn'),
@@ -580,6 +618,8 @@
       state.mode = 'mortal';
       state.mortalFmt = 'tenhou';
     }
+    state.mortalEastToSouth = true;
+    if (el.mortalEastToggle) el.mortalEastToggle.checked = true;
     state.rounds = HoloPaipu.buildNagaRounds(converted.tenhou, state.lang);
     state.selected = new Set(state.rounds.map(r => r.index));
 
@@ -722,6 +762,14 @@
     });
   }
 
+  function isMortalEastReplay() {
+    return Boolean(state.tenhou && HoloPaipu.isFourPlayerEastGame(state.tenhou));
+  }
+
+  function shouldApplyMortalEastInExport() {
+    return isMortalEastReplay() && state.mortalEastToSouth && state.mode === 'mortal' && state.mortalFmt !== 'url';
+  }
+
   function currentExportText() {
     if (!state.tenhou || state.selected.size === 0) return '';
     if (state.mode === 'naga') {
@@ -730,13 +778,14 @@
         .map(r => (state.anonymous ? r.anonymousUrl : r.url))
         .join('\n');
     }
+    const eastOpts = { eastToSouth: shouldApplyMortalEastInExport() };
     if (state.mortalFmt === 'mjai') {
-      return HoloPaipu.formatMjaiJsonl(state.tenhou, state.selected);
+      return HoloPaipu.formatMjaiJsonl(state.tenhou, state.selected, eastOpts);
     }
     if (state.mortalFmt === 'url') {
       return HoloPaipu.buildMortalTenhouUrl(state.tenhou, activeTargetSeat(), state.selected, state.anonymous, 0);
     }
-    return HoloPaipu.formatMortalTenhouJson(state.tenhou, state.selected, state.anonymous, false);
+    return HoloPaipu.formatMortalTenhouJson(state.tenhou, state.selected, state.anonymous, false, eastOpts);
   }
 
   function updateExportChrome() {
@@ -751,8 +800,10 @@
 
     const isSanma = state.playerCount === 3;
     const isMortal = state.mode === 'mortal';
+    const isEast4p = isMortalEastReplay();
     const showTenhouExtras = isMortal && state.mortalFmt === 'tenhou' && !isSanma;
     if (el.sanmaNotice) el.sanmaNotice.classList.toggle('hidden', !isSanma);
+    if (el.mortalEastQuickNotice) el.mortalEastQuickNotice.classList.toggle('hidden', !isEast4p);
     el.quickNagaBtn.classList.toggle('hidden', isSanma);
     el.quickMortalBtn.classList.toggle('hidden', isSanma);
     el.quickMiaiBtn.classList.toggle('hidden', isSanma);
@@ -825,10 +876,27 @@
     if (state.mode === 'mortal' && state.tenhou) {
       renderMortalSeatPicker();
       el.mortalPartialWarn.classList.toggle('hidden', count === 0 || count === total);
+      const showEastBox = isMortalEastReplay() && state.mortalFmt !== 'url';
+      if (el.mortalEastBox) el.mortalEastBox.classList.toggle('hidden', !showEastBox);
+      if (showEastBox && el.mortalEastStats) {
+        if (count > 0 && state.mortalEastToSouth) {
+          const baseDoc = HoloPaipu.buildMortalTenhouDoc(state.tenhou, state.selected, false);
+          const { stats } = HoloPaipu.convertEastToSouthForMortal(baseDoc);
+          el.mortalEastStats.textContent = t('mortalEastStats')(
+            stats.shiftedCount,
+            stats.roundWindRollbackCount,
+            stats.collisionRollbackCount,
+            stats.totalRounds
+          );
+        } else {
+          el.mortalEastStats.textContent = '';
+        }
+      }
       const seat = activeTargetSeat();
       const wind = activeTargetWind();
       const name = activeTargetName();
       const reviewerBin = isSanma ? 'mjai-reviewer3p' : 'mjai-reviewer';
+      const cliEastFlag = shouldApplyMortalEastInExport() ? ' --east-to-south' : '';
       if (state.mortalFmt === 'url') {
         el.mortalGuide.textContent = t('mortalGuideUrl')(seat, wind, name);
         el.mortalCliCmd.textContent = `${reviewerBin} -e mortal -i ${state.tenhou.ref}.mortal.json -a ${seat}`;
@@ -842,7 +910,7 @@
         el.mortalGuide.textContent = isSanma
           ? t('mortalGuideMjaiSanma')(lineCount)
           : t('mortalGuideMjai')(lineCount);
-        el.mortalCliCmd.textContent = `python3 -m holo_paipu ${state.tenhou.ref} --format mjai -o ${state.tenhou.ref}.mjson`;
+        el.mortalCliCmd.textContent = `python3 -m holo_paipu ${state.tenhou.ref} --format mjai${cliEastFlag} -o ${state.tenhou.ref}.mjson`;
       }
     }
   }
@@ -945,13 +1013,12 @@
   }
 
   async function handleCopy(andOpen = false, destination = null) {
-    const text = currentExportText();
+    let text = currentExportText();
     if (!text) {
       setCopyFeedback({ key: 'emptySelection' });
       return;
     }
 
-    const ok = await copyTextToClipboard(text, el.outputUrls);
     let targetUrl = NAGA_URL;
     let feedbackObj = null;
 
@@ -968,16 +1035,31 @@
       const seat = activeTargetSeat();
       const name = activeTargetName();
       const isSanma = state.playerCount === 3;
+      const isEast4p = isMortalEastReplay();
       const effectiveDest = isSanma && destination === 'default' ? 'gokujan' : destination;
       if (effectiveDest === 'gokujan') {
+        // Gokujan natively supports East-only; always copy unconverted original JSON.
+        text = HoloPaipu.formatMortalTenhouJson(state.tenhou, state.selected, state.anonymous, false, { eastToSouth: false });
         targetUrl = GOKUJAN_URL;
         feedbackObj = { key: andOpen ? 'copiedGokujanOpen' : 'copiedMortalSanma', seat, name };
       } else if (effectiveDest === 'miai') {
+        // Miai natively supports East-only; always copy unconverted original JSON.
+        text = HoloPaipu.formatMortalTenhouJson(state.tenhou, state.selected, state.anonymous, false, { eastToSouth: false });
         targetUrl = MIAI_URL;
         feedbackObj = { key: 'copiedMiaiOpen', seat, name };
       } else {
         targetUrl = MORTAL_URL;
-        feedbackObj = { key: andOpen ? 'copiedMortalOpen' : (isSanma ? 'copiedMortalSanma' : 'copiedMortal'), seat, name };
+        const appliedEast = andOpen ? isEast4p : shouldApplyMortalEastInExport();
+        if (andOpen && isEast4p) {
+          text = HoloPaipu.formatMortalTenhouJson(state.tenhou, state.selected, state.anonymous, false, { eastToSouth: true });
+        }
+        feedbackObj = {
+          key: andOpen
+            ? (appliedEast ? 'copiedMortalEastOpen' : 'copiedMortalOpen')
+            : (isSanma ? 'copiedMortalSanma' : (appliedEast ? 'copiedMortalEast' : 'copiedMortal')),
+          seat,
+          name,
+        };
       }
     } else {
       const lines = text.split('\n').length;
@@ -985,6 +1067,7 @@
       feedbackObj = { key: andOpen ? 'copiedMjaiOpen' : 'copiedMjai', lines };
     }
 
+    const ok = await copyTextToClipboard(text, el.outputUrls);
     setCopyFeedback(ok ? feedbackObj : { key: 'copyFallback' });
     if (andOpen) {
       openExternalUrl(targetUrl);
@@ -1014,19 +1097,19 @@
       text = HoloPaipu.buildMortalTenhouUrl(state.tenhou, seat, null, state.anonymous, 0);
       targetUrl = text;
       feedbackObj = { key: 'copiedMortalUrl', seat, name };
+    } else if (kind === 'gokujan') {
+      text = HoloPaipu.formatMortalTenhouJson(state.tenhou, null, state.anonymous, false, { eastToSouth: false });
+      targetUrl = GOKUJAN_URL;
+      feedbackObj = { key: 'copiedGokujanOpen', seat, name };
+    } else if (kind === 'miai') {
+      text = HoloPaipu.formatMortalTenhouJson(state.tenhou, null, state.anonymous, false, { eastToSouth: false });
+      targetUrl = MIAI_URL;
+      feedbackObj = { key: 'copiedMiaiOpen', seat, name };
     } else {
-      // Raw tenhou.net/6 JSON works reliably on Mortal, Gokujan, and Miai
-      text = HoloPaipu.formatMortalTenhouJson(state.tenhou, null, state.anonymous, false);
-      if (kind === 'gokujan') {
-        targetUrl = GOKUJAN_URL;
-        feedbackObj = { key: 'copiedGokujanOpen', seat, name };
-      } else if (kind === 'miai') {
-        targetUrl = MIAI_URL;
-        feedbackObj = { key: 'copiedMiaiOpen', seat, name };
-      } else {
-        targetUrl = MORTAL_URL;
-        feedbackObj = { key: 'copiedMortalOpen', seat, name };
-      }
+      const eastConv = isMortalEastReplay();
+      text = HoloPaipu.formatMortalTenhouJson(state.tenhou, null, state.anonymous, false, { eastToSouth: eastConv });
+      targetUrl = MORTAL_URL;
+      feedbackObj = { key: eastConv ? 'copiedMortalEastOpen' : 'copiedMortalOpen', seat, name };
     }
 
     const ok = await copyTextToClipboard(text, el.outputUrls);
@@ -1126,6 +1209,14 @@
     state.anonymous = el.anonToggle.checked;
     renderOutput();
   });
+
+  if (el.mortalEastToggle) {
+    el.mortalEastToggle.addEventListener('change', () => {
+      state.mortalEastToSouth = el.mortalEastToggle.checked;
+      setCopyFeedback(null);
+      renderOutput();
+    });
+  }
 
   document.querySelectorAll('.mode-tab').forEach(tab => {
     tab.addEventListener('click', () => {
