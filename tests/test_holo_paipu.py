@@ -20,8 +20,11 @@ from holo_paipu import (
     build_naga_rounds,
     convert_east_to_south_for_mortal,
     convert_replay_to_tenhou,
+    convert_tenhou_to_epsilon_mjai,
     convert_tenhou_to_mjai,
     decode_replay_bytes,
+    extract_replay_round_meta,
+    format_epsilon_mjai_jsonl,
     format_mjai_jsonl,
     format_mortal_tenhou_json,
     format_naga_urls,
@@ -657,6 +660,161 @@ class TestConverterAndNaga(unittest.TestCase):
         sanma_east["rule"]["disp"] = "三東喰赤"
         sanma_east["name"][3] = ""
         self.assertFalse(is_four_player_east_game(sanma_east))
+
+    def test_epsilon_mjai_3p_kiriage_four_kans_and_closing_round(self) -> None:
+        # 1. 4P East-only game with Kiriage Mangan (4han 30fu child Ron 8000 -> 7700)
+        #    and 4-Kan immediate abort (四槓散了) right after ankan
+        events = [
+            [
+                2,
+                {
+                    "zhuangfeng": 0,
+                    "jushu": 0,
+                    "changbang": 0,
+                    "lizhibang": [0, 0, 0, 0, 0],
+                    "defen": ["25000", "25000", "25000", "25000"],
+                    "baopai": "m1",
+                    "shoupai": [
+                        "m123p456s789z1122",
+                        "m234p567s234m55p88",
+                        "m456p789s123z3344",
+                        "m789p123s456z5566",
+                    ],
+                },
+            ],
+            [3, {"l": 0, "p": "m5"}],
+            [6, {"l": 0, "p": "m5_", "lizhiflag": 0}],
+            [
+                9,
+                {
+                    "hules": [
+                        {
+                            "l": 1,
+                            "fangzhongjia": 0,
+                            "fu": 30,
+                            "fanshu": 4,
+                            "manguantype": 1,
+                            "damanguan": None,
+                            "defen": "8000",
+                            "baopai": ["m1"],
+                            "fubaopai": [],
+                            "hupai": [
+                                {"name": "平和", "fanshu": "1", "baojia": None},
+                                {"name": "ドラ", "fanshu": "3", "baojia": None},
+                            ],
+                            "fenpei": ["-8000", "8000", "0", "0"],
+                        }
+                    ]
+                },
+            ],
+            # Round 2: East 2, scores after HoloMahjong 8000 ron: [17000, 33000, 25000, 25000]
+            # Seat 1 (menfeng 0) does ankan and round aborts immediately with 四槓散了
+            [
+                2,
+                {
+                    "zhuangfeng": 0,
+                    "jushu": 1,
+                    "changbang": 0,
+                    "lizhibang": [0, 0, 0, 0, 0],
+                    "defen": ["33000", "25000", "25000", "17000"],
+                    "baopai": "p1",
+                    "shoupai": [
+                        "m111p456s789z1122",
+                        "m234p567s234m55p88",
+                        "m456p789s123z3344",
+                        "m789p123s456z5566",
+                    ],
+                },
+            ],
+            [3, {"l": 0, "p": "m1"}],
+            [8, [123456, [], 0, "m1111"]],
+            [17, {"pingjutype": 5, "shoupai": ["", "", "", ""], "fenpei": ["0", "0", "0", "0"]}],
+        ]
+        rec = _make_minimal_record(round_events=events)
+        tenhou = convert_replay_to_tenhou(rec)
+        rmeta = extract_replay_round_meta(rec)
+        eps_evts, stats = convert_tenhou_to_epsilon_mjai(tenhou, round_meta=rmeta)
+
+        self.assertEqual(eps_evts[0], {"type": "start_game", "names": ["Player0", "Player1", "Player2", "Player3"]})
+        self.assertEqual(stats["kiriage_count"], 1)
+        self.assertEqual(stats["four_kans_healed_count"], 1)
+        self.assertTrue(stats["closing_round_appended"])
+
+        # Round 1 hora adjusted from 8000 -> 7700
+        horas = [e for e in eps_evts if e["type"] == "hora"]
+        self.assertEqual(horas[0]["deltas"], [-7700, 7700, 0, 0])
+        # Round 2 start_kyoku scores shifted by [+300, -300, 0, 0] -> [17300, 32700, 25000, 25000]
+        sks = [e for e in eps_evts if e["type"] == "start_kyoku"]
+        self.assertEqual(sks[1]["scores"], [17300, 32700, 25000, 25000])
+        # Round 2 healed with synthetic kan dora + rinshan tsumo + dahai before ryukyoku(sukaikan)
+        ryu = [e for e in eps_evts if e["type"] == "ryukyoku"]
+        self.assertEqual(ryu[0], {"type": "ryukyoku", "reason": "sukaikan", "deltas": [0, 0, 0, 0]})
+        # Synthetic closing bust round appended at East 2 1-honba (round 1 repeated after 四槓散了)
+        self.assertEqual(len(sks), 3)
+        self.assertEqual(sks[2]["bakaze"], "E")
+        self.assertEqual(sks[2]["kyoku"], 2)
+        self.assertEqual(sks[2]["honba"], 1)
+        self.assertEqual(sks[2]["scores"], [17300, 32700, 25000, 25000])
+
+        # Anonymous mode replaces player names
+        anon_evts, _ = convert_tenhou_to_epsilon_mjai(tenhou, anonymous=True, round_meta=rmeta)
+        self.assertEqual(anon_evts[0]["names"], ["Aさん", "Bさん", "Cさん", "Dさん"])
+
+        # 2. 3P Sanma uses 3-element arrays, `kita`, and kan dora before replacement draw
+        players3 = [
+            [0, [seat, f"UID{seat}", [f"UID{seat}", f"Sanma{seat}"], False, False]]
+            for seat in range(3)
+        ]
+        rule3 = [None] * 54
+        rule3[1] = 3
+        rule3[6] = 200
+        rule3[14] = 2
+        rule3[35] = [0, 1, 1]
+        rule3[51] = True
+        rec3 = [
+            ["1.0"],
+            ["sanma-eps-id", "2026-12-08T00:00:00Z", "2026-12-08T00:00:05Z"],
+            [players3],
+            [102, rule3],
+            [["35000", "35000", "35000"], ["0", "0", "0"], [1, 2, 3]],
+            {
+                "recordbeginindex": 0,
+                "messagelogs": [
+                    [
+                        2,
+                        {
+                            "zhuangfeng": 0,
+                            "jushu": 0,
+                            "changbang": 0,
+                            "lizhibang": [0, 0, 0, 0, 0],
+                            "defen": ["35000", "35000", "35000"],
+                            "baopai": "s7",
+                            "shoupai": [
+                                "m19p123456s123z44",
+                                "m19p234567s234z55",
+                                "m19p345678s345z66",
+                            ],
+                        },
+                    ],
+                    [3, {"l": 0, "p": "z4"}],
+                    [19, {"l": 0, "m": "z4_"}],
+                    [5, {"l": 0, "p": "s9"}],
+                    [6, {"l": 0, "p": "s9_", "lizhiflag": 0}],
+                    [17, {"pingjutype": 1, "shoupai": ["", "", ""], "fenpei": ["0", "0", "0"]}],
+                ],
+            },
+        ]
+        tenhou3 = convert_replay_to_tenhou(rec3)
+        rmeta3 = extract_replay_round_meta(rec3)
+        eps3, stats3 = convert_tenhou_to_epsilon_mjai(tenhou3, round_meta=rmeta3)
+        self.assertEqual(eps3[0], {"type": "start_game", "names": ["Sanma0", "Sanma1", "Sanma2"]})
+        self.assertEqual(len(eps3[1]["scores"]), 3)
+        self.assertEqual(len(eps3[1]["tehais"]), 3)
+        self.assertIn({"type": "kita", "actor": 0, "pai": "N"}, eps3)
+        self.assertFalse(any(e["type"] == "nukidora" for e in eps3))
+        self.assertTrue(stats3["closing_round_appended"])
+        eps3_jsonl = format_epsilon_mjai_jsonl(tenhou3, round_meta=rmeta3)
+        self.assertEqual(len(eps3_jsonl.splitlines()), len(eps3))
 
     def test_local_http_server_endpoints(self) -> None:
         srv = web_server.ThreadingHTTPServer(("127.0.0.1", 0), web_server.HoloPaipuHandler)

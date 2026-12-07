@@ -432,6 +432,158 @@ assert.equal(roundsEn[1].scoreSummary, 'Exhaustive Draw');
   assert.equal(HoloPaipu.isFourPlayerEastGame(sanmaEast), false);
 }
 
+// 1.8. Epsilon AI Reviewer MJAI conversion (3P kita + 3-seat arrays, Kiriage Mangan, 4-Kan abort, closing bust round)
+{
+  const players = [0, 1, 2, 3].map(s => [0, [s, `UID${s}`, [`UID${s}`, `Player${s}`], false, false]]);
+  const rule = Array(54).fill(null);
+  rule[1] = 4;
+  rule[14] = 1;
+  rule[35] = [1, 1, 1];
+  rule[51] = true;
+  const rec = [
+    ['1.0'],
+    ['eps-4p-test', '2026-12-08T00:00:00Z', '2026-12-08T00:00:05Z'],
+    [players],
+    [13, rule],
+    [['17000', '33000', '25000', '25000'], ['0', '0', '0', '0'], [4, 1, 2, 3]],
+    {
+      recordbeginindex: 0,
+      messagelogs: [
+        [
+          2,
+          {
+            zhuangfeng: 0,
+            jushu: 0,
+            changbang: 0,
+            lizhibang: [0, 0, 0, 0, 0],
+            defen: ['25000', '25000', '25000', '25000'],
+            baopai: 'm1',
+            shoupai: [
+              'm123p456s789z1122',
+              'm234p567s234m55p88',
+              'm456p789s123z3344',
+              'm789p123s456z5566',
+            ],
+          },
+        ],
+        [3, { l: 0, p: 'm5' }],
+        [6, { l: 0, p: 'm5_', lizhiflag: 0 }],
+        [
+          9,
+          {
+            hules: [
+              {
+                l: 1,
+                fangzhongjia: 0,
+                fu: 30,
+                fanshu: 4,
+                manguantype: 1,
+                damanguan: null,
+                defen: '8000',
+                baopai: ['m1'],
+                fubaopai: [],
+                hupai: [
+                  { name: '平和', fanshu: '1', baojia: null },
+                  { name: 'ドラ', fanshu: '3', baojia: null },
+                ],
+                fenpei: ['-8000', '8000', '0', '0'],
+              },
+            ],
+          },
+        ],
+        [
+          2,
+          {
+            zhuangfeng: 0,
+            jushu: 1,
+            changbang: 0,
+            lizhibang: [0, 0, 0, 0, 0],
+            defen: ['33000', '25000', '25000', '17000'],
+            baopai: 'p1',
+            shoupai: [
+              'm111p456s789z1122',
+              'm234p567s234m55p88',
+              'm456p789s123z3344',
+              'm789p123s456z5566',
+            ],
+          },
+        ],
+        [3, { l: 0, p: 'm1' }],
+        [8, [123456, [], 0, 'm1111']],
+        [17, { pingjutype: 5, shoupai: ['', '', '', ''], fenpei: ['0', '0', '0', '0'] }],
+      ],
+    },
+  ];
+  const { tenhou, roundMeta } = HoloPaipu.convertReplayToTenhou(rec, 'eps-4p-test');
+  const { events: epsEvts, stats } = HoloPaipu.convertTenhouToEpsilonMjai(tenhou, null, { roundMeta });
+  assert.deepEqual(epsEvts[0], { type: 'start_game', names: ['Player0', 'Player1', 'Player2', 'Player3'] });
+  assert.equal(stats.kiriageCount, 1);
+  assert.equal(stats.fourKansHealedCount, 1);
+  assert.equal(stats.closingRoundAppended, true);
+  const horas = epsEvts.filter(e => e.type === 'hora');
+  assert.deepEqual(horas[0].deltas, [-7700, 7700, 0, 0]);
+  const sks = epsEvts.filter(e => e.type === 'start_kyoku');
+  assert.deepEqual(sks[1].scores, [17300, 32700, 25000, 25000]);
+  assert.equal(sks.length, 3);
+  assert.deepEqual(epsEvts.find(e => e.type === 'ryukyoku'), {
+    type: 'ryukyoku',
+    reason: 'sukaikan',
+    deltas: [0, 0, 0, 0],
+  });
+
+  // 3P Sanma Epsilon MJAI
+  const players3 = [0, 1, 2].map(s => [0, [s, `UID${s}`, [`UID${s}`, `Sanma${s}`], false, false]]);
+  const rule3 = Array(54).fill(null);
+  rule3[1] = 3;
+  rule3[6] = 200;
+  rule3[14] = 2;
+  rule3[35] = [0, 1, 1];
+  rule3[51] = true;
+  const rec3 = [
+    ['1.0'],
+    ['eps-3p-test', '2026-12-08T00:00:00Z', '2026-12-08T00:00:05Z'],
+    [players3],
+    [102, rule3],
+    [['35000', '35000', '35000'], ['0', '0', '0'], [1, 2, 3]],
+    {
+      recordbeginindex: 0,
+      messagelogs: [
+        [
+          2,
+          {
+            zhuangfeng: 0,
+            jushu: 0,
+            changbang: 0,
+            lizhibang: [0, 0, 0, 0, 0],
+            defen: ['35000', '35000', '35000'],
+            baopai: 's7',
+            shoupai: ['m19p123456s123z44', 'm19p234567s234z55', 'm19p345678s345z66'],
+          },
+        ],
+        [3, { l: 0, p: 'z4' }],
+        [19, { l: 0, m: 'z4_' }],
+        [5, { l: 0, p: 's9' }],
+        [6, { l: 0, p: 's9_', lizhiflag: 0 }],
+        [17, { pingjutype: 1, shoupai: ['', '', ''], fenpei: ['0', '0', '0'] }],
+      ],
+    },
+  ];
+  const conv3 = HoloPaipu.convertReplayToTenhou(rec3, 'eps-3p-test');
+  const { events: eps3, stats: stats3 } = HoloPaipu.convertTenhouToEpsilonMjai(conv3.tenhou, null, {
+    roundMeta: conv3.roundMeta,
+  });
+  assert.deepEqual(eps3[0], { type: 'start_game', names: ['Sanma0', 'Sanma1', 'Sanma2'] });
+  assert.equal(eps3[1].scores.length, 3);
+  assert.equal(eps3[1].tehais.length, 3);
+  assert.ok(eps3.some(e => e.type === 'kita' && e.actor === 0 && e.pai === 'N'));
+  assert.ok(!eps3.some(e => e.type === 'nukidora'));
+  assert.equal(stats3.closingRoundAppended, true);
+  assert.equal(
+    HoloPaipu.formatEpsilonMjaiJsonl(conv3.tenhou, null, { roundMeta: conv3.roundMeta }).split('\n').length,
+    eps3.length
+  );
+}
+
 // 2. Optional real .rec parity check via HOLO_SAMPLE_REC env var
 const sampleRecPath = process.env.HOLO_SAMPLE_REC || '';
 const samplePyJsonPath = process.env.HOLO_SAMPLE_TENHOU_JSON || '';

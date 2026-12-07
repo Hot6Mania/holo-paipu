@@ -5,15 +5,15 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <meta name="color-scheme" content="light" />
   <meta name="referrer" content="no-referrer" />
-  <meta name="description" content="ホロライブ麻雀(ホロじゃん)の牌譜をブラウザ内でNAGA・Mortal・Gokujan・Miai形式へ変換する非公式オープンソースファンツール。ログイン不要。" />
+  <meta name="description" content="ホロライブ麻雀(ホロじゃん)の牌譜をブラウザ内でNAGA・Mortal・Gokujan・Miai・Epsilon AI Reviewer形式へ変換する非公式オープンソースファンツール。ログイン不要。" />
   <meta property="og:type" content="website" />
   <meta property="og:url" content="https://holo-paipu.cnabe.stream/" />
   <meta property="og:title" content="HOLO PAIPU · ホロじゃん牌譜変換ツール" />
-  <meta property="og:description" content="ホロライブ麻雀(ホロじゃん)の牌譜をNAGA・Mortal・Gokujan・Miai形式へ変換。ログイン不要・ブラウザ完結。" />
+  <meta property="og:description" content="ホロライブ麻雀(ホロじゃん)の牌譜をNAGA・Mortal・Gokujan・Miai・Epsilon形式へ変換。ログイン不要・ブラウザ完結。" />
   <link rel="canonical" href="https://holo-paipu.cnabe.stream/" />
-  <title>HOLO PAIPU · ホロじゃん牌譜 → NAGA・Mortal・Gokujan・Miai 変換ツール</title>
+  <title>HOLO PAIPU · ホロじゃん牌譜 → NAGA・Mortal・Gokujan・Miai・Epsilon 変換ツール</title>
   <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
-  <link rel="stylesheet" href="/styles.css?v=20261206-mortal-east" />
+  <link rel="stylesheet" href="/styles.css?v=20261208-epsilon" />
 </head>
 <body>
   <div class="shell">
@@ -26,7 +26,7 @@
         </span>
         <div>
           <h1 class="brand-title">HOLO PAIPU</h1>
-          <p class="brand-sub" data-i18n="subtitle">ホロライブ麻雀(ホロじゃん) 牌譜 → NAGA・Mortal・Gokujan・Miai 変換ツール</p>
+          <p class="brand-sub" data-i18n="subtitle">ホロライブ麻雀(ホロじゃん) 牌譜 → NAGA・Mortal・Gokujan・Miai・Epsilon 変換ツール</p>
         </div>
       </div>
       <div class="lang-switch" role="group" aria-label="Language">
@@ -69,7 +69,7 @@
 
       <section id="result-section" class="hidden">
         <div id="sanma-notice" class="info-banner hidden" role="note" data-i18n="sanmaNotice">
-          三人麻雀（三麻）牌譜として変換しました。Gokujan・Tenhou/6ビューア・mjai-reviewer3p（mortal-sanma）で利用できます（NAGA・Mortal Web・Miaiは四人麻雀専用）。
+          三人麻雀（三麻）牌譜として変換しました。Epsilon AI Reviewer（.mjson）・Gokujan・Tenhou/6ビューア・mjai-reviewer3p（mortal-sanma）で利用できます（NAGA・Mortal Web・Miaiは四人麻雀専用）。
         </div>
         <section class="card quick-card">
           <div class="quick-head">
@@ -82,9 +82,10 @@
             <button id="quick-gokujan-btn" type="button" class="btn btn-teal" data-i18n="quickOpenGokujan">全局コピーしてGokujanを開く</button>
             <button id="quick-miai-btn" type="button" class="btn btn-violet" data-i18n="quickOpenMiai">全局コピーしてMiaiを開く</button>
             <button id="quick-tenhou6-btn" type="button" class="btn btn-primary hidden" data-i18n="quickOpenTenhou6">Tenhou/6ビューアで開く</button>
+            <button id="quick-epsilon-btn" type="button" class="btn btn-indigo" data-i18n="quickDlEpsilon">Epsilon (.mjson) を保存</button>
           </div>
           <div id="mortal-east-quick-notice" class="warn-banner east-notice hidden" role="note" data-i18n="mortalEastNotice">
-            四人東風戦の牌譜です。Mortal提出時のみ東場→南場へ自動変換されます（NAGA・Gokujan・Miaiは東風戦のまま）。場風牌（東/南）の判断基準に歪みが生じ、場風牌での和了局や局番号が重複する局はエラー防止のため元の場風を維持します。
+            四人東風戦の牌譜です。Mortal提出時のみ東場→南場へ自動変換されます（NAGA・Gokujan・Miaiは東風戦のまま、Epsilonは終了用ダミー局を自動付与）。場風牌（東/南）の判断基準に歪みが生じ、場風牌での和了局や局番号が重複する局はエラー防止のため元の場風を維持します。
           </div>
           <p id="quick-feedback" class="copy-feedback" role="status" aria-live="polite"></p>
         </section>
@@ -97,6 +98,7 @@
               <p id="game-meta" class="summary-meta"></p>
             </div>
             <div class="download-group">
+              <button id="dl-epsilon-btn" type="button" class="btn btn-ghost" data-i18n="dlEpsilon">Epsilon (.mjson)</button>
               <button id="dl-tenhou-btn" type="button" class="btn btn-ghost" data-i18n="dlTenhou">Tenhou/6 JSON</button>
               <button id="dl-mjai-btn" type="button" class="btn btn-ghost" data-i18n="dlMjai">MJAI (.mjson)</button>
               <button id="dl-raw-btn" type="button" class="btn btn-ghost" data-i18n="dlRaw">生データ JSON</button>
@@ -152,7 +154,7 @@
               class="mode-tab"
               data-mode="mortal"
               data-i18n="tabMortal"
-            >Mortal・Gokujan・Miai (tenhou.net/6)</button>
+            >Mortal・Gokujan・Miai・Epsilon</button>
           </div>
 
           <div id="mortal-panel" class="mortal-panel hidden">
@@ -173,6 +175,12 @@
                 <button
                   type="button"
                   class="submode-btn"
+                  data-mortal-fmt="epsilon"
+                  data-i18n="mortalFmtEpsilon"
+                >Epsilon (.mjson)</button>
+                <button
+                  type="button"
+                  class="submode-btn"
                   data-mortal-fmt="mjai"
                   data-i18n="mortalFmtMjai"
                 >MJAI JSONL (.mjson)</button>
@@ -180,8 +188,9 @@
               <div id="mortal-seat-bar" class="seat-picker"></div>
             </div>
             <div id="mortal-partial-warn" class="warn-banner hidden" data-i18n="mortalPartialWarn">
-              Mortal・Gokujan・Miaiは全局を含めるとオーラスの順位条件まで正確に解析できます。
+              Mortal・Gokujan・Miai・Epsilonは全局を含めると順位条件・連続性まで正確に解析できます。
             </div>
+            <div id="epsilon-adjust-box" class="info-banner epsilon-notice hidden" role="note"></div>
             <div id="mortal-east-box" class="warn-banner east-notice hidden" role="note">
               <div class="east-notice-head">
                 <label class="toggle east-toggle">
@@ -240,7 +249,7 @@
     </footer>
   </div>
 
-  <script src="/decoder.js?v=20261206-mortal-east"></script>
-  <script src="/app.js?v=20261206-mortal-east"></script>
+  <script src="/decoder.js?v=20261208-epsilon"></script>
+  <script src="/app.js?v=20261208-epsilon"></script>
 </body>
 </html>

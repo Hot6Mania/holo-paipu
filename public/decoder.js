@@ -639,13 +639,17 @@
     }
     if (!roundsRaw.length) throw makeError('NO_ROUNDS', '패보에서 국(Qipai) 데이터를 찾지 못했습니다.');
 
+    let startingTotal = null;
+    const roundMeta = [];
     const logs = roundsRaw.map(events => {
       const qipai = events[0][1];
       const zf = Number(qipai.zhuangfeng || 0);
       const js = Number(qipai.jushu || 0);
       const cb = Number(qipai.changbang || 0);
       const lb = qipai.lizhibang;
-      const carryRiichi = Array.isArray(lb) && lb.length > 2 ? Number(lb[2] || 0) : Number(lb || 0);
+      let carryRiichi = Array.isArray(lb) && lb.length > 2
+        ? Number(lb[2] || 0)
+        : (Array.isArray(lb) && lb.length ? Number(lb[lb.length - 1] || 0) : Number(lb || 0));
       const roundNo = zf * 4 + js;
       const toSeat = mf => (mf + js) % playerCount;
       const unrotate = arr => {
@@ -655,6 +659,14 @@
       };
 
       const startScores = unrotate(qipai.defen);
+      let scoreSum = 0;
+      for (let s = 0; s < playerCount; s++) scoreSum += startScores[s];
+      if (startingTotal === null) {
+        startingTotal = scoreSum + carryRiichi * 1000;
+      } else if (scoreSum + carryRiichi * 1000 !== startingTotal) {
+        const rem = startingTotal - scoreSum;
+        if (rem >= 0 && rem % 1000 === 0) carryRiichi = rem / 1000;
+      }
       const hands = [[], [], [], []];
       for (let mf = 0; mf < playerCount; mf++) hands[toSeat(mf)] = parseShoupai(qipai.shoupai[mf]);
 
@@ -666,6 +678,8 @@
       const prevalent = WINDS_JA[zf % 4];
       let lastDiscardSeat = null;
       const ponDirs = new Map();
+      let hulesMeta = [];
+      let pingjuMeta = null;
 
       for (let idx = 1; idx < events.length; idx++) {
         const [tag, body] = events[idx];
@@ -716,6 +730,7 @@
         } else if (tag === 9) {
           const hules = body.hules || [];
           const res = ['和了'];
+          hulesMeta = [];
           for (const h of hules) {
             if (!h || typeof h !== 'object') continue;
             if (Array.isArray(h.baopai) && h.baopai.length > dora.length) {
@@ -729,10 +744,14 @@
             const isTsumo = h.fangzhongjia === null || h.fangzhongjia === undefined;
             const payerSeat = isTsumo ? winnerSeat : toSeat(Number(h.fangzhongjia));
             let liableSeat = winnerSeat;
+            let yakumanYakuCount = 0;
             for (const y of h.hupai || []) {
-              if (y && y.baojia !== null && y.baojia !== undefined) {
+              if (!y || typeof y !== 'object') continue;
+              if (y.baojia !== null && y.baojia !== undefined && liableSeat === winnerSeat) {
                 liableSeat = toSeat(Number(y.baojia));
-                break;
+              }
+              if (String(y.fanshu ?? '').trim().startsWith('*')) {
+                yakumanYakuCount += 1;
               }
             }
             const fenpeiMf = (h.fenpei || Array(playerCount).fill(0)).map(Number);
@@ -743,15 +762,34 @@
               .filter(y => y && typeof y === 'object')
               .flatMap(y => formatYaku(y, prevalent, seatWind));
             res.push(deltas, [winnerSeat, payerSeat, liableSeat, scoreDesc, ...yakuList]);
+            hulesMeta.push({
+              winnerSeat,
+              payerSeat,
+              liableSeat,
+              isTsumo,
+              isDealer: winnerMf === 0,
+              fu: Number(h.fu || 0),
+              han: Number(h.fanshu || 0),
+              manguantype: Number(h.manguantype || 0),
+              damanguan: Number(h.damanguan || 0),
+              yakumanYakuCount,
+              defen: Number(h.defen || 0),
+            });
           }
           outcome = res;
         } else if (tag === 17) {
           const ptype = Number(body.pingjutype || 1);
           const deltas = unrotate(body.fenpei || Array(playerCount).fill(0));
           const endHands = (body.shoupai || Array(playerCount).fill('')).slice(0, playerCount);
+          const tenpais = Array(playerCount).fill(false);
+          for (let mf = 0; mf < Math.min(playerCount, endHands.length); mf++) {
+            tenpais[toSeat(mf)] = Boolean(endHands[mf]);
+          }
+          const isNagashi = !PINGJU_LABEL[ptype] && deltas.some(v => Math.abs(v) >= 4000);
+          pingjuMeta = { pingjutype: ptype, tenpais, isNagashi };
           if (PINGJU_LABEL[ptype]) {
             outcome = [PINGJU_LABEL[ptype]];
-          } else if (deltas.some(v => Math.abs(v) >= 4000)) {
+          } else if (isNagashi) {
             outcome = ['流し満貫', deltas];
           } else if (endHands.every(Boolean)) {
             outcome = ['全員聴牌'];
@@ -762,6 +800,8 @@
           }
         }
       }
+
+      roundMeta.push({ hules: hulesMeta, pingju: pingjuMeta });
 
       return [
         [roundNo, cb, carryRiichi],
@@ -795,7 +835,7 @@
       log: logs,
     };
 
-    return { tenhou, players, finalScores, finalRanks, qijia, playerCount };
+    return { tenhou, roundMeta, players, finalScores, finalRanks, qijia, playerCount };
   }
 
   function normalizeName(s) {
@@ -1272,6 +1312,10 @@
         const discItem = discards[actor][discIdx[actor]++];
         if (typeof discItem === 'string' && discItem.startsWith('f')) {
           events.push({ type: 'nukidora', actor, pai: tenhouTileToMjai(Number(discItem.slice(1))) });
+          while (pendingDora > 0 && doraIdx < doraList.length) {
+            events.push({ type: 'dora', dora_marker: tenhouTileToMjai(doraList[doraIdx++]) });
+            pendingDora -= 1;
+          }
           continue;
         }
         if (typeof discItem === 'string' && (discItem.includes('a') || discItem.includes('k'))) {
@@ -1287,7 +1331,11 @@
               events.push({ type: 'dora', dora_marker: tenhouTileToMjai(doraList[doraIdx++]) });
             }
           } else {
-            pendingDora += 1;
+            while (pendingDora > 0 && doraIdx < doraList.length) {
+              events.push({ type: 'dora', dora_marker: tenhouTileToMjai(doraList[doraIdx++]) });
+              pendingDora -= 1;
+            }
+            pendingDora = 1;
           }
           continue;
         }
@@ -1372,7 +1420,7 @@
       }
 
       if (outcome[0] === '和了') {
-        const uraMjai = uradoraList.map(tenhouTileToMjai);
+        const uraMjai = uradoraList.slice(0, doraIdx).map(tenhouTileToMjai);
         for (let i = 1; i + 1 < outcome.length; i += 2) {
           const deltas = Array.isArray(outcome[i]) ? outcome[i].map(Number) : [0, 0, 0, 0];
           const detail = Array.isArray(outcome[i + 1]) ? outcome[i + 1] : [];
@@ -1405,6 +1453,900 @@
     return convertTenhouToMjai(tenhou, selectedIndices, options).map(evt => JSON.stringify(evt)).join('\n');
   }
 
+  const ABORTIVE_REASON_MJAI = {
+    '九種九牌': 'kyushukyuhai',
+    '四風連打': 'sufonrenta',
+    '四家立直': 'suchareach',
+    '四槓散了': 'sukaikan',
+    '三家和了': 'sanchaho',
+  };
+  const DOUBLE_YAKUMAN_NAMES = [
+    '国士無双十三面待ち',
+    '国士無双十三面',
+    '大四喜',
+    '四暗刻単騎',
+    '純正九蓮宝燈',
+  ];
+  const MJAI_BASE_RED = { '5mr': '5m', '5pr': '5p', '5sr': '5s' };
+  const MJAI_HONORS = ['E', 'S', 'W', 'N', 'P', 'F', 'C'];
+
+  function baseMjaiTile(tile) {
+    return MJAI_BASE_RED[tile] || tile;
+  }
+
+  function pickUnseenMjaiTile(usedCounts, playerCount) {
+    const pool = playerCount === 3
+      ? [
+          '1m', '9m',
+          '1p', '2p', '3p', '4p', '5p', '6p', '7p', '8p', '9p',
+          '1s', '2s', '3s', '4s', '5s', '6s', '7s', '8s', '9s',
+          ...MJAI_HONORS,
+        ]
+      : [
+          '1m', '2m', '3m', '4m', '5m', '6m', '7m', '8m', '9m',
+          '1p', '2p', '3p', '4p', '5p', '6p', '7p', '8p', '9p',
+          '1s', '2s', '3s', '4s', '5s', '6s', '7s', '8s', '9s',
+          ...MJAI_HONORS,
+        ];
+    const nonFives = pool.filter(t => t !== '5m' && t !== '5p' && t !== '5s' && (usedCounts[t] || 0) < 4);
+    if (nonFives.length) {
+      nonFives.sort((a, b) => (usedCounts[a] || 0) - (usedCounts[b] || 0));
+      const picked = nonFives[0];
+      usedCounts[picked] = (usedCounts[picked] || 0) + 1;
+      return picked;
+    }
+    const fives = ['5m', '5p', '5s'].filter(t => pool.includes(t) && (usedCounts[t] || 0) < 3);
+    if (fives.length) {
+      fives.sort((a, b) => (usedCounts[a] || 0) - (usedCounts[b] || 0));
+      const picked = fives[0];
+      usedCounts[picked] = (usedCounts[picked] || 0) + 1;
+      return picked;
+    }
+    return null;
+  }
+
+  function isKiriageManganWin(detail, huleMeta, isTsumo) {
+    if (huleMeta) {
+      const fu = Number(huleMeta.fu || 0);
+      const han = Number(huleMeta.han || 0);
+      const mt = Number(huleMeta.manguantype || 0);
+      return mt === 1 && ((han === 4 && fu === 30) || (han === 3 && fu === 60));
+    }
+    if (!Array.isArray(detail) || detail.length < 4 || typeof detail[3] !== 'string' || !detail[3].startsWith('満貫')) {
+      return false;
+    }
+    const yakuEntries = detail.slice(4).filter(y => typeof y === 'string');
+    let totalHan = 0;
+    for (const y of yakuEntries) {
+      const m = y.match(/\((\d+)飜\)/);
+      if (m) totalHan += Number(m[1]);
+    }
+    if (totalHan === 4) {
+      const hasPinfu = yakuEntries.some(y => y.startsWith('平和('));
+      if (hasPinfu && !isTsumo) return true;
+    }
+    return false;
+  }
+
+  function kiriageDeltaAdjustment(winner, payer, oya, playerCount) {
+    const adj = Array(playerCount).fill(0);
+    const isTsumo = winner === payer;
+    const isDealer = winner === oya;
+    if (!isTsumo) {
+      const diff = isDealer ? 400 : 300;
+      adj[winner] -= diff;
+      adj[payer] += diff;
+    } else if (isDealer) {
+      for (let s = 0; s < playerCount; s++) {
+        if (s !== winner) {
+          adj[s] += 100;
+          adj[winner] -= 100;
+        }
+      }
+    } else {
+      adj[oya] += 100;
+      adj[winner] -= 100;
+    }
+    return adj;
+  }
+
+  function doubleYakumanDiff(detail, huleMeta) {
+    if (huleMeta) {
+      const holoMult = Number(huleMeta.damanguan || 0);
+      const tenhouMult = Number(huleMeta.yakumanYakuCount || 0);
+      return holoMult > tenhouMult && tenhouMult >= 1 ? holoMult - tenhouMult : 0;
+    }
+    if (!Array.isArray(detail) || detail.length < 4 || typeof detail[3] !== 'string' || !detail[3].startsWith('役満')) {
+      return 0;
+    }
+    const yakuEntries = detail.slice(4).filter(y => typeof y === 'string');
+    let extra = 0;
+    for (const y of yakuEntries) {
+      if (DOUBLE_YAKUMAN_NAMES.some(name => y.startsWith(name))) extra += 1;
+    }
+    if (!extra) return 0;
+    const scoreDesc = detail[3];
+    const isDoublePaid = ['64000', '96000', '32000', '16000-32000', '32000点∀'].some(tok => scoreDesc.includes(tok));
+    return isDoublePaid ? extra : 0;
+  }
+
+  function yakumanDeltaAdjustment(diffMult, winner, payer, liable, oya, playerCount) {
+    const adj = Array(playerCount).fill(0);
+    const isTsumo = winner === payer;
+    const isDealer = winner === oya;
+    const hasPao = liable !== winner && liable >= 0 && liable < playerCount;
+    if (!isTsumo) {
+      const pts = (isDealer ? 48000 : 32000) * diffMult;
+      adj[winner] -= pts;
+      if (hasPao && liable !== payer) {
+        const half = Math.trunc(pts / 2);
+        adj[payer] += half;
+        adj[liable] += pts - half;
+      } else {
+        adj[payer] += pts;
+      }
+    } else if (isDealer) {
+      const each = 16000 * diffMult;
+      const total = each * (playerCount - 1);
+      adj[winner] -= total;
+      if (hasPao) {
+        adj[liable] += total;
+      } else {
+        for (let s = 0; s < playerCount; s++) {
+          if (s !== winner) adj[s] += each;
+        }
+      }
+    } else {
+      const dealerPay = 16000 * diffMult;
+      const childPay = 8000 * diffMult;
+      const total = dealerPay + childPay * (playerCount - 2);
+      adj[winner] -= total;
+      if (hasPao) {
+        adj[liable] += total;
+      } else {
+        for (let s = 0; s < playerCount; s++) {
+          if (s !== winner) adj[s] += s === oya ? dealerPay : childPay;
+        }
+      }
+    }
+    return adj;
+  }
+
+  function tenhouProgressionNext(epsRound, honba, kyotaku, scores, roundNetDeltas, riichiCount, dealerOutcome, winLike, playerCount) {
+    const returnPoints = playerCount === 3 ? 40000 : 30000;
+    const lastRound = 2 * playerCount - 1;
+    const finalRound = 3 * playerCount - 1;
+    const oya = epsRound % playerCount;
+
+    const judged = scores.map((sc, s) => sc + roundNetDeltas[s]);
+    const nextKyotaku = winLike ? 0 : kyotaku + riichiCount;
+
+    let gameOver = false;
+    if (judged.some(sc => sc < 0)) {
+      gameOver = true;
+    } else if (epsRound < lastRound) {
+      gameOver = false;
+    } else {
+      let topSeat = 0;
+      for (let s = 1; s < playerCount; s++) {
+        if (judged[s] > judged[topSeat]) topSeat = s;
+      }
+      const reached = judged[topSeat] >= returnPoints;
+      if (dealerOutcome === 'PASSES') {
+        gameOver = reached || epsRound === finalRound;
+      } else if (dealerOutcome === 'CONTINUES') {
+        gameOver = reached && topSeat === oya;
+      } else {
+        gameOver = false;
+      }
+    }
+
+    let nextRound = epsRound;
+    let nextHonba = honba;
+    if (!gameOver) {
+      if (dealerOutcome === 'PASSES') {
+        nextRound = epsRound + 1;
+        nextHonba = winLike ? 0 : honba + 1;
+      } else {
+        nextRound = epsRound;
+        nextHonba = honba + 1;
+      }
+    }
+    return {
+      epsRound: nextRound,
+      honba: nextHonba,
+      kyotaku: nextKyotaku,
+      scores: judged,
+      gameOver,
+    };
+  }
+
+  function buildSyntheticBridgeRound(epsRound, honba, kyotaku, scores, targetScores, playerCount) {
+    const bakaze = WINDS_MJAI[Math.min(3, Math.floor(Math.max(0, epsRound) / playerCount))];
+    const kyoku = (Math.max(0, epsRound) % playerCount) + 1;
+    const oya = Math.max(0, epsRound) % playerCount;
+    const pay = 1000 + Math.max(0, honba) * (100 * (playerCount - 1));
+
+    const seats = Array.from({ length: playerCount }, (_, i) => i);
+    let eligibleLosers = seats.filter(s => scores[s] >= pay);
+    if (!eligibleLosers.length) {
+      eligibleLosers = [seats.reduce((best, s) => (scores[s] > scores[best] ? s : best), 0)];
+    }
+    let loser = eligibleLosers.reduce((best, s) => {
+      const ds = targetScores[s] - scores[s];
+      const db = targetScores[best] - scores[best];
+      if (ds !== db) return ds < db ? s : best;
+      return scores[s] > scores[best] ? s : best;
+    }, eligibleLosers[0]);
+
+    let eligibleWinners = seats.filter(s => s !== oya && s !== loser);
+    if (!eligibleWinners.length) {
+      loser = oya;
+      eligibleWinners = seats.filter(s => s !== oya);
+    }
+    const winner = eligibleWinners.reduce((best, s) => {
+      const ds = targetScores[s] - scores[s];
+      const db = targetScores[best] - scores[best];
+      if (ds !== db) return ds > db ? s : best;
+      return scores[s] > scores[best] ? s : best;
+    }, eligibleWinners[0]);
+
+    const winnerHand = ['1p', '2p', '3p', '7p', '8p', '9p', '2s', '3s', '4s', '6s', '7s', '9s', '9s'];
+    const loserHand = ['8s', '1p', '1p', '2p', '2p', '3p', '3p', '4p', '4p', '6p', '6p', '7p', '7p'];
+    const fillerHands = [
+      ['1s', '1s', '5s', '5s', 'E', 'E', 'S', 'S', 'W', 'W', 'N', 'N', 'P'],
+      ['8p', '8p', '9p', '9p', '9m', '9m', 'F', 'F', 'C', 'C', '1m', '1m', 'P'],
+    ];
+    const tehais = Array(playerCount).fill(null);
+    tehais[winner] = [...winnerHand];
+    tehais[loser] = [...loserHand];
+    let fi = 0;
+    for (let s = 0; s < playerCount; s++) {
+      if (tehais[s] === null) tehais[s] = [...fillerHands[fi++]];
+    }
+
+    const evts = [
+      {
+        type: 'start_kyoku',
+        bakaze,
+        dora_marker: '1m',
+        kyoku,
+        honba: Math.max(0, honba),
+        kyotaku: Math.max(0, kyotaku),
+        oya,
+        scores: scores.map(Number),
+        tehais,
+      },
+    ];
+    const drawPool = ['5p', '5p', '5p', '5pr'];
+    let cur = oya;
+    for (let i = 0; i < playerCount; i++) {
+      const dt = drawPool[i];
+      evts.push({ type: 'tsumo', actor: cur, pai: dt });
+      if (cur === loser) {
+        evts.push({ type: 'dahai', actor: loser, pai: '8s', tsumogiri: false });
+        break;
+      }
+      evts.push({ type: 'dahai', actor: cur, pai: dt, tsumogiri: true });
+      cur = (cur + 1) % playerCount;
+    }
+    const deltas = Array(playerCount).fill(0);
+    deltas[winner] = pay + Math.max(0, kyotaku) * 1000;
+    deltas[loser] = -pay;
+    evts.push({ type: 'hora', actor: winner, target: loser, deltas });
+    evts.push({ type: 'end_kyoku' });
+    const postScores = scores.map((sc, s) => sc + deltas[s]);
+    return { evts, postScores };
+  }
+
+  function buildSyntheticClosingBustRound(epsRound, honba, kyotaku, scores, playerCount) {
+    const bakaze = WINDS_MJAI[Math.min(3, Math.floor(Math.max(0, epsRound) / playerCount))];
+    const kyoku = (Math.max(0, epsRound) % playerCount) + 1;
+    const oya = Math.max(0, epsRound) % playerCount;
+    const honbaPts = Math.max(0, honba) * (100 * (playerCount - 1));
+
+    let minSeat = 0;
+    for (let s = 1; s < playerCount; s++) {
+      if (scores[s] < scores[minSeat]) minSeat = s;
+    }
+
+    let winner;
+    let loser;
+    let basePts;
+    let winTile;
+    let winnerHand;
+    let loserHand;
+    let fillerHands;
+
+    if (minSeat !== oya && scores[minSeat] < 48000 + honbaPts) {
+      winner = oya;
+      loser = minSeat;
+      basePts = 48000;
+      winTile = '8s';
+      winnerHand = ['P', 'P', 'P', 'F', 'F', 'F', 'C', 'C', 'C', '2s', '3s', '4s', '8s'];
+      loserHand = ['8s', '1p', '1p', '2p', '2p', '3p', '3p', '4p', '4p', '6p', '6p', '7p', '7p'];
+      fillerHands = [
+        ['1s', '1s', '5s', '5s', '6s', '6s', '7s', '7s', '9s', '9s', 'E', 'E', 'S'],
+        ['8p', '8p', '9p', '9p', '9m', '9m', 'W', 'W', 'N', 'N', '1m', '1m', 'S'],
+      ];
+    } else {
+      loser = minSeat;
+      winner = Array.from({ length: playerCount }, (_, i) => i).find(s => s !== loser);
+      basePts = winner === oya ? 144000 : 96000;
+      winTile = 'S';
+      winnerHand = ['P', 'P', 'P', 'F', 'F', 'F', 'C', 'C', 'C', 'E', 'E', 'E', 'S'];
+      loserHand = ['S', '1p', '1p', '2p', '2p', '3p', '3p', '4p', '4p', '6p', '6p', '7p', '7p'];
+      fillerHands = [
+        ['1s', '1s', '2s', '2s', '3s', '3s', '4s', '4s', '6s', '6s', '7s', '7s', 'W'],
+        ['8p', '8p', '9p', '9p', '9m', '9m', '8s', '8s', '9s', '9s', '1m', '1m', 'W'],
+      ];
+    }
+
+    const tehais = Array(playerCount).fill(null);
+    tehais[winner] = [...winnerHand];
+    tehais[loser] = [...loserHand];
+    let fi = 0;
+    for (let s = 0; s < playerCount; s++) {
+      if (tehais[s] === null) tehais[s] = [...fillerHands[fi++]];
+    }
+
+    const evts = [
+      {
+        type: 'start_kyoku',
+        bakaze,
+        dora_marker: '1m',
+        kyoku,
+        honba: Math.max(0, honba),
+        kyotaku: Math.max(0, kyotaku),
+        oya,
+        scores: scores.map(Number),
+        tehais,
+      },
+    ];
+    const drawPool = ['5p', '5p', '5p', '5pr'];
+    let cur = oya;
+    for (let i = 0; i < playerCount; i++) {
+      const dt = drawPool[i];
+      evts.push({ type: 'tsumo', actor: cur, pai: dt });
+      if (cur === loser) {
+        evts.push({ type: 'dahai', actor: loser, pai: winTile, tsumogiri: false });
+        break;
+      }
+      evts.push({ type: 'dahai', actor: cur, pai: dt, tsumogiri: true });
+      cur = (cur + 1) % playerCount;
+    }
+    const deltas = Array(playerCount).fill(0);
+    deltas[winner] = basePts + honbaPts + Math.max(0, kyotaku) * 1000;
+    deltas[loser] = -(basePts + honbaPts);
+    evts.push({ type: 'hora', actor: winner, target: loser, deltas });
+    evts.push({ type: 'end_kyoku' });
+    return evts;
+  }
+
+  function convertTenhouToEpsilonMjai(tenhou, selectedIndices = null, options = null) {
+    const anonymous = Boolean(options && options.anonymous);
+    const roundMeta = Array.isArray(options && options.roundMeta) ? options.roundMeta : null;
+    const playerCount = detectPlayerCount(tenhou);
+    const startingTotal = playerCount === 3 ? 105000 : 100000;
+
+    const anonDefaults = ANON_NAMES.slice(0, playerCount);
+    const rawNames = tenhou && Array.isArray(tenhou.name) ? tenhou.name : null;
+    const names = anonymous || !rawNames || rawNames.length < playerCount
+      ? [...anonDefaults]
+      : rawNames.slice(0, playerCount).map(normalizeName);
+
+    const events = [{ type: 'start_game', names }];
+    const logs = (tenhou && Array.isArray(tenhou.log)) ? tenhou.log : [];
+
+    const stats = {
+      playerCount,
+      kiriageCount: 0,
+      doubleYakumanCount: 0,
+      fourKansHealedCount: 0,
+      nagashiAdjustedCount: 0,
+      tripleRonConvertedCount: 0,
+      bridgeRoundCount: 0,
+      closingRoundAppended: false,
+    };
+
+    let cumulativeShift = Array(playerCount).fill(0);
+    let honbaDiff = 0;
+    let kyotakuDiff = 0;
+    let prevExpected = null;
+
+    for (let idx = 0; idx < logs.length; idx++) {
+      if (selectedIndices && !selectedIndices.has(idx)) continue;
+      const r = logs[idx];
+      const rmeta = roundMeta && idx < roundMeta.length ? roundMeta[idx] : null;
+      const hulesMeta = rmeta && Array.isArray(rmeta.hules) ? rmeta.hules : [];
+      const pingjuMeta = rmeta && rmeta.pingju ? rmeta.pingju : null;
+
+      const roundNo = Number(r[0][0]);
+      const bakazeIdx = Math.floor(roundNo / 4) % 4;
+      const kyoku = (roundNo % 4) + 1;
+      const oya = roundNo % 4;
+      const epsRound = bakazeIdx * playerCount + (kyoku - 1);
+
+      let honba = Math.max(0, Number(r[0][1] || 0) + honbaDiff);
+      const defaultScores = playerCount === 3 ? [35000, 35000, 35000] : [25000, 25000, 25000, 25000];
+      const rawScores = (r[1] || defaultScores).slice(0, playerCount).map(Number);
+      let scores = rawScores.map((sc, s) => sc + cumulativeShift[s]);
+      let kyotaku = Math.max(0, Number(r[0][2] || 0) + kyotakuDiff);
+      const scoreSum = scores.reduce((a, b) => a + b, 0);
+      const rem = startingTotal - scoreSum;
+      if (rem >= 0 && rem % 1000 === 0) kyotaku = rem / 1000;
+
+      if (prevExpected && !prevExpected.gameOver) {
+        if (epsRound === prevExpected.epsRound + 1 && Number(r[0][1] || 0) === 0 && prevExpected.epsRound < epsRound) {
+          const { evts: bridgeEvts, postScores } = buildSyntheticBridgeRound(
+            prevExpected.epsRound,
+            prevExpected.honba,
+            prevExpected.kyotaku,
+            prevExpected.scores,
+            scores,
+            playerCount
+          );
+          events.push(...bridgeEvts);
+          stats.bridgeRoundCount += 1;
+          cumulativeShift = postScores.map((sc, s) => sc - rawScores[s]);
+          scores = [...postScores];
+          honbaDiff = 0;
+          kyotakuDiff = 0;
+          honba = 0;
+          kyotaku = 0;
+        } else if (epsRound === prevExpected.epsRound) {
+          const scoreMismatch = scores.some((sc, s) => sc !== prevExpected.scores[s]);
+          if (honba !== prevExpected.honba || scoreMismatch || kyotaku !== prevExpected.kyotaku) {
+            honbaDiff += prevExpected.honba - honba;
+            kyotakuDiff += prevExpected.kyotaku - kyotaku;
+            cumulativeShift = prevExpected.scores.map((sc, s) => sc - rawScores[s]);
+            honba = prevExpected.honba;
+            kyotaku = prevExpected.kyotaku;
+            scores = [...prevExpected.scores];
+          }
+        }
+      }
+
+      const doraList = (r[2] || []).map(Number);
+      const uradoraList = (r[3] || []).map(Number);
+      const hands = Array.from({ length: playerCount }, (_, p) => (r[4 + p * 3] || []).map(tenhouTileToMjai));
+      const draws = [0, 1, 2, 3].map(p => r[5 + p * 3] || []);
+      const discards = [0, 1, 2, 3].map(p => r[6 + p * 3] || []);
+      const outcome = Array.isArray(r[16]) ? r[16] : ['不明'];
+
+      const bakaze = WINDS_MJAI[bakazeIdx];
+      const firstDora = doraList.length ? tenhouTileToMjai(doraList[0]) : '1m';
+
+      const usedCounts = Object.create(null);
+      const btD0 = baseMjaiTile(firstDora);
+      usedCounts[btD0] = (usedCounts[btD0] || 0) + 1;
+      for (const h of hands) {
+        for (const ts of h) {
+          const bt = baseMjaiTile(ts);
+          usedCounts[bt] = (usedCounts[bt] || 0) + 1;
+        }
+      }
+
+      events.push({
+        type: 'start_kyoku',
+        bakaze,
+        dora_marker: firstDora,
+        kyoku,
+        honba,
+        kyotaku,
+        oya,
+        scores,
+        tehais: hands,
+      });
+
+      const drawIdx = [0, 0, 0, 0];
+      const discIdx = [0, 0, 0, 0];
+      let doraIdx = 1;
+      let revealedDoraCount = 1;
+      let pendingDora = 0;
+      let pendingReach = null;
+      const riichiActors = new Set();
+      let actor = oya;
+      let lastDraw = null;
+      let lastActionType = null;
+      let lastActionActor = null;
+
+      const emitDoraFromList = () => {
+        if (doraIdx < doraList.length) {
+          const dm = tenhouTileToMjai(doraList[doraIdx++]);
+          revealedDoraCount += 1;
+          const btm = baseMjaiTile(dm);
+          usedCounts[btm] = (usedCounts[btm] || 0) + 1;
+          events.push({ type: 'dora', dora_marker: dm });
+          return true;
+        }
+        return false;
+      };
+
+      for (let step = 0; step < 512; step++) {
+        if (drawIdx[actor] >= draws[actor].length) break;
+
+        const drawItem = draws[actor][drawIdx[actor]++];
+        if (typeof drawItem === 'number') {
+          lastDraw = tenhouTileToMjai(drawItem);
+          const btd = baseMjaiTile(lastDraw);
+          usedCounts[btd] = (usedCounts[btd] || 0) + 1;
+          events.push({ type: 'tsumo', actor, pai: lastDraw });
+          lastActionType = 'tsumo';
+          lastActionActor = actor;
+        } else {
+          const callEvt = parseTenhouDrawCall(String(drawItem), actor);
+          if (!callEvt) break;
+          events.push(callEvt);
+          lastActionType = callEvt.type;
+          lastActionActor = actor;
+          if (callEvt.type === 'daiminkan') {
+            if (discIdx[actor] < discards[actor].length && discards[actor][discIdx[actor]] === 0) {
+              discIdx[actor] += 1;
+            }
+            pendingDora += 1;
+            continue;
+          }
+        }
+
+        if (discIdx[actor] >= discards[actor].length) break;
+
+        const discItem = discards[actor][discIdx[actor]++];
+        if (typeof discItem === 'string' && discItem.startsWith('f')) {
+          events.push({ type: 'kita', actor, pai: tenhouTileToMjai(Number(discItem.slice(1))) });
+          lastActionType = 'kita';
+          lastActionActor = actor;
+          while (pendingDora > 0 && doraIdx < doraList.length) {
+            emitDoraFromList();
+            pendingDora -= 1;
+          }
+          continue;
+        }
+        if (typeof discItem === 'string' && (discItem.includes('a') || discItem.includes('k'))) {
+          const kanEvt = parseTenhouSelfKan(discItem, actor);
+          if (!kanEvt) break;
+          events.push(kanEvt);
+          lastActionType = kanEvt.type;
+          lastActionActor = actor;
+          if (kanEvt.type === 'ankan') {
+            while (pendingDora > 0 && doraIdx < doraList.length) {
+              emitDoraFromList();
+              pendingDora -= 1;
+            }
+            emitDoraFromList();
+          } else {
+            while (pendingDora > 0 && doraIdx < doraList.length) {
+              emitDoraFromList();
+              pendingDora -= 1;
+            }
+            pendingDora = 1;
+          }
+          continue;
+        }
+
+        const isRiichi = typeof discItem === 'string' && discItem.startsWith('r');
+        const rawNum = isRiichi ? Number(discItem.slice(1)) : Number(discItem);
+        const tsumogiri = rawNum === 60;
+        const pai = tsumogiri && lastDraw !== null ? lastDraw : tenhouTileToMjai(rawNum);
+
+        if (isRiichi) {
+          events.push({ type: 'reach', actor });
+          pendingReach = actor;
+        }
+
+        events.push({ type: 'dahai', actor, pai, tsumogiri });
+        lastActionType = 'dahai';
+        lastActionActor = actor;
+
+        while (pendingDora > 0 && doraIdx < doraList.length) {
+          emitDoraFromList();
+          pendingDora -= 1;
+        }
+
+        let caller = null;
+        let chiCaller = null;
+        for (let offset = 1; offset < playerCount; offset++) {
+          const other = (actor + offset) % playerCount;
+          if (drawIdx[other] >= draws[other].length) continue;
+          const nxt = draws[other][drawIdx[other]];
+          if (typeof nxt !== 'string') continue;
+          const parsedCall = parseTenhouDrawCall(nxt, other);
+          if (parsedCall && parsedCall.target === actor && parsedCall.pai === pai) {
+            if (parsedCall.type === 'pon' || parsedCall.type === 'daiminkan') {
+              caller = other;
+              break;
+            }
+            if (parsedCall.type === 'chi' && chiCaller === null) {
+              chiCaller = other;
+            }
+          }
+        }
+        if (caller === null) caller = chiCaller;
+
+        if (caller !== null) {
+          if (pendingReach !== null) {
+            events.push({ type: 'reach_accepted', actor: pendingReach });
+            riichiActors.add(pendingReach);
+            pendingReach = null;
+          }
+          actor = caller;
+          continue;
+        }
+
+        const nextActor = (actor + 1) % playerCount;
+        if (drawIdx[nextActor] < draws[nextActor].length) {
+          if (pendingReach !== null) {
+            events.push({ type: 'reach_accepted', actor: pendingReach });
+            riichiActors.add(pendingReach);
+            pendingReach = null;
+          }
+          actor = nextActor;
+        } else {
+          if (pendingReach !== null) {
+            let ronnedOnRiichi = false;
+            if (outcome[0] === '和了') {
+              for (let i = 1; i + 1 < outcome.length; i += 2) {
+                const detail = outcome[i + 1];
+                if (
+                  Array.isArray(detail) &&
+                  detail.length >= 2 &&
+                  Number(detail[1]) === pendingReach &&
+                  Number(detail[0]) !== pendingReach
+                ) {
+                  ronnedOnRiichi = true;
+                  break;
+                }
+              }
+            }
+            if (!ronnedOnRiichi) {
+              events.push({ type: 'reach_accepted', actor: pendingReach });
+              riichiActors.add(pendingReach);
+            }
+            pendingReach = null;
+          }
+          break;
+        }
+      }
+
+      // Heal 4-Kan abort timing for Tenhou/Epsilon
+      if (
+        outcome[0] === '四槓散了' &&
+        (lastActionType === 'ankan' || lastActionType === 'kakan' || lastActionType === 'daiminkan') &&
+        lastActionActor !== null
+      ) {
+        if (lastActionType === 'ankan' && events[events.length - 1].type !== 'dora' && revealedDoraCount < 5) {
+          const synDora = pickUnseenMjaiTile(usedCounts, playerCount);
+          if (synDora) {
+            events.push({ type: 'dora', dora_marker: synDora });
+            revealedDoraCount += 1;
+          }
+        }
+        const synRinshan = pickUnseenMjaiTile(usedCounts, playerCount);
+        if (synRinshan) {
+          events.push({ type: 'tsumo', actor: lastActionActor, pai: synRinshan });
+          events.push({ type: 'dahai', actor: lastActionActor, pai: synRinshan, tsumogiri: true });
+          while (pendingDora > 0 && revealedDoraCount < 5) {
+            if (!emitDoraFromList()) {
+              const synD = pickUnseenMjaiTile(usedCounts, playerCount);
+              if (synD) {
+                events.push({ type: 'dora', dora_marker: synD });
+                revealedDoraCount += 1;
+              }
+            }
+            pendingDora -= 1;
+          }
+          stats.fourKansHealedCount += 1;
+        }
+      }
+
+      let winLike = false;
+      let dealerOutcome = 'PASSES';
+      let roundNetDeltas = Array(playerCount).fill(0);
+
+      if (outcome[0] === '和了') {
+        const winPairs = [];
+        for (let i = 1; i + 1 < outcome.length; i += 2) {
+          const dArr = Array.isArray(outcome[i]) && outcome[i].length >= playerCount
+            ? outcome[i].slice(0, playerCount).map(Number)
+            : Array(playerCount).fill(0);
+          const det = Array.isArray(outcome[i + 1]) ? outcome[i + 1] : [];
+          if (det.length >= 2) winPairs.push({ dArr, det });
+        }
+
+        if (playerCount === 4 && winPairs.length >= 3) {
+          for (let s = 0; s < playerCount; s++) {
+            const holoSum = winPairs.reduce((acc, wp) => acc + wp.dArr[s], 0);
+            cumulativeShift[s] -= holoSum;
+          }
+          kyotakuDiff += kyotaku + riichiActors.size;
+          if (!winPairs.some(wp => Number(wp.det[0]) === oya)) {
+            honbaDiff = honba + 1;
+          }
+          events.push({ type: 'ryukyoku', reason: 'sanchaho', deltas: Array(playerCount).fill(0) });
+          stats.tripleRonConvertedCount += 1;
+          dealerOutcome = 'ABORTIVE';
+          winLike = false;
+          roundNetDeltas = Array.from({ length: playerCount }, (_, s) => (riichiActors.has(s) ? -1000 : 0));
+        } else {
+          const uraMjai = uradoraList.slice(0, revealedDoraCount).map(tenhouTileToMjai);
+          const winners = [];
+          const totalHoraDeltas = Array(playerCount).fill(0);
+
+          for (let wIdx = 0; wIdx < winPairs.length; wIdx++) {
+            const { dArr, det } = winPairs[wIdx];
+            const winner = Number(det[0]);
+            const payer = Number(det[1]);
+            const liable = det.length >= 3 ? Number(det[2]) : winner;
+            const isTsumo = winner === payer;
+            winners.push(winner);
+            const hmeta = wIdx < hulesMeta.length ? hulesMeta[wIdx] : null;
+
+            if (isKiriageManganWin(det, hmeta, isTsumo)) {
+              const adj = kiriageDeltaAdjustment(winner, payer, oya, playerCount);
+              for (let s = 0; s < playerCount; s++) {
+                dArr[s] += adj[s];
+                cumulativeShift[s] += adj[s];
+              }
+              stats.kiriageCount += 1;
+            }
+
+            const ykDiff = doubleYakumanDiff(det, hmeta);
+            if (ykDiff > 0) {
+              const adj = yakumanDeltaAdjustment(ykDiff, winner, payer, liable, oya, playerCount);
+              for (let s = 0; s < playerCount; s++) {
+                dArr[s] += adj[s];
+                cumulativeShift[s] += adj[s];
+              }
+              stats.doubleYakumanCount += 1;
+            }
+
+            if (wIdx === 0) {
+              if (kyotakuDiff !== 0) {
+                dArr[winner] += kyotakuDiff * 1000;
+                cumulativeShift[winner] += kyotakuDiff * 1000;
+                kyotakuDiff = 0;
+              }
+              if (honbaDiff !== 0) {
+                if (!isTsumo) {
+                  const hAdj = honbaDiff * 100 * (playerCount - 1);
+                  dArr[winner] += hAdj;
+                  dArr[payer] -= hAdj;
+                  cumulativeShift[winner] += hAdj;
+                  cumulativeShift[payer] -= hAdj;
+                } else {
+                  for (let s = 0; s < playerCount; s++) {
+                    if (s !== winner) {
+                      dArr[s] -= honbaDiff * 100;
+                      dArr[winner] += honbaDiff * 100;
+                      cumulativeShift[s] -= honbaDiff * 100;
+                      cumulativeShift[winner] += honbaDiff * 100;
+                    }
+                  }
+                }
+                if (winner !== oya) honbaDiff = 0;
+              }
+            }
+
+            const horaEvt = {
+              type: 'hora',
+              actor: winner,
+              target: payer,
+              deltas: dArr,
+            };
+            if (uraMjai.length) horaEvt.ura_markers = uraMjai;
+            events.push(horaEvt);
+            for (let s = 0; s < playerCount; s++) totalHoraDeltas[s] += dArr[s];
+          }
+
+          winLike = true;
+          dealerOutcome = winners.some(w => w === oya) ? 'CONTINUES' : 'PASSES';
+          roundNetDeltas = totalHoraDeltas.map((d, s) => d - (riichiActors.has(s) ? 1000 : 0));
+        }
+      } else {
+        const kindStr = String(outcome[0] || '不明');
+        if (kindStr in ABORTIVE_REASON_MJAI) {
+          events.push({
+            type: 'ryukyoku',
+            reason: ABORTIVE_REASON_MJAI[kindStr],
+            deltas: Array(playerCount).fill(0),
+          });
+          dealerOutcome = 'ABORTIVE';
+          winLike = false;
+          roundNetDeltas = Array.from({ length: playerCount }, (_, s) => (riichiActors.has(s) ? -1000 : 0));
+        } else if (kindStr === '流し満貫') {
+          const holoDeltas = Array.isArray(outcome[1]) && outcome[1].length >= playerCount
+            ? outcome[1].slice(0, playerCount).map(Number)
+            : Array(playerCount).fill(0);
+          const nagashiWinners = [];
+          for (let s = 0; s < playerCount; s++) {
+            if (holoDeltas[s] >= 4000) nagashiWinners.push(s);
+          }
+          const tenhouDeltas = Array(playerCount).fill(0);
+          for (const w of nagashiWinners) {
+            if (w === oya) {
+              for (let s = 0; s < playerCount; s++) {
+                if (s !== w) {
+                  tenhouDeltas[s] -= 4000;
+                  tenhouDeltas[w] += 4000;
+                }
+              }
+            } else {
+              for (let s = 0; s < playerCount; s++) {
+                if (s !== w) {
+                  const payAmt = s === oya ? 4000 : 2000;
+                  tenhouDeltas[s] -= payAmt;
+                  tenhouDeltas[w] += payAmt;
+                }
+              }
+            }
+          }
+          for (let s = 0; s < playerCount; s++) {
+            cumulativeShift[s] += tenhouDeltas[s] - holoDeltas[s];
+          }
+          kyotakuDiff += kyotaku + riichiActors.size;
+          if (!nagashiWinners.includes(oya)) honbaDiff = honba + 1;
+          events.push({ type: 'ryukyoku', deltas: tenhouDeltas });
+          stats.nagashiAdjustedCount += 1;
+          const tenpaisArr = pingjuMeta && Array.isArray(pingjuMeta.tenpais) ? pingjuMeta.tenpais : null;
+          const dealerTenpai = tenpaisArr && oya < tenpaisArr.length
+            ? Boolean(tenpaisArr[oya])
+            : nagashiWinners.includes(oya);
+          dealerOutcome = dealerTenpai ? 'CONTINUES' : 'PASSES';
+          winLike = false;
+          roundNetDeltas = tenhouDeltas.map((d, s) => d - (riichiActors.has(s) ? 1000 : 0));
+        } else {
+          const deltas = Array.isArray(outcome[1]) && outcome[1].length >= playerCount
+            ? outcome[1].slice(0, playerCount).map(Number)
+            : Array(playerCount).fill(0);
+          events.push({ type: 'ryukyoku', deltas });
+          const tenpaisArr = pingjuMeta && Array.isArray(pingjuMeta.tenpais) ? pingjuMeta.tenpais : null;
+          let dealerTenpai;
+          if (kindStr === '全員聴牌') dealerTenpai = true;
+          else if (kindStr === '全員不聴') dealerTenpai = false;
+          else if (tenpaisArr && oya < tenpaisArr.length) dealerTenpai = Boolean(tenpaisArr[oya]);
+          else dealerTenpai = deltas[oya] > 0;
+          dealerOutcome = dealerTenpai ? 'CONTINUES' : 'PASSES';
+          winLike = false;
+          roundNetDeltas = deltas.map((d, s) => d - (riichiActors.has(s) ? 1000 : 0));
+        }
+      }
+
+      events.push({ type: 'end_kyoku' });
+      prevExpected = tenhouProgressionNext(
+        epsRound,
+        honba,
+        kyotaku,
+        scores,
+        roundNetDeltas,
+        riichiActors.size,
+        dealerOutcome,
+        winLike,
+        playerCount
+      );
+    }
+
+    if (prevExpected && !prevExpected.gameOver) {
+      const closingEvts = buildSyntheticClosingBustRound(
+        prevExpected.epsRound,
+        prevExpected.honba,
+        prevExpected.kyotaku,
+        prevExpected.scores,
+        playerCount
+      );
+      events.push(...closingEvts);
+      stats.closingRoundAppended = true;
+    }
+
+    events.push({ type: 'end_game' });
+    return { events, stats };
+  }
+
+  function formatEpsilonMjaiJsonl(tenhou, selectedIndices = null, options = null) {
+    return convertTenhouToEpsilonMjai(tenhou, selectedIndices, options)
+      .events.map(evt => JSON.stringify(evt))
+      .join('\n');
+  }
+
   const api = Object.freeze({
     parsePaipuInput,
     lz4DecompressBlock,
@@ -1421,6 +2363,8 @@
     buildMortalTenhouUrl,
     convertTenhouToMjai,
     formatMjaiJsonl,
+    convertTenhouToEpsilonMjai,
+    formatEpsilonMjaiJsonl,
     TENHOU_EDITOR,
     TENHOU6_EDITOR,
     MORTAL_REVIEW_URL,

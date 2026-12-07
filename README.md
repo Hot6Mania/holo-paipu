@@ -1,6 +1,6 @@
 # holo-paipu
 
-**홀로라이브 마작 -홀로쟝- (`ホロライブ麻雀 -ホロじゃん-`, HoloMahjong)**의 패보 ID(`UUID@seat`) 또는 `.rec` 파일을 받아 **Tenhou/6 JSON (Mortal · Gokujan)**, **MJAI JSONL (`.mjson`)**, 그리고 **NAGA 커스텀 분석용 국별 URL (`https://tenhou.net/5/#json=...`)**로 변환하는 경량 CLI + 24시간 무료 웹 앱입니다.
+**홀로라이브 마작 -홀로쟝- (`ホロライブ麻雀 -ホロじゃん-`, HoloMahjong)**의 패보 ID(`UUID@seat`) 또는 `.rec` 파일을 받아 **Tenhou/6 JSON (Mortal · Gokujan · Miai)**, **Epsilon AI Reviewer용 MJAI JSONL (`.epsilon.mjson`)**, **MJAI JSONL (`.mjson`)**, 그리고 **NAGA 커스텀 분석용 국별 URL (`https://tenhou.net/5/#json=...`)**로 변환하는 경량 CLI + 24시간 무료 웹 앱입니다.
 
 ---
 
@@ -33,6 +33,9 @@ python3 -m holo_paipu 3f3e6b17-d8d9-4f14-b6d9-75e44a9eb55e@1 --anonymous --round
 
 # Tenhou/6 JSON 저장 (Mortal / Gokujan 공용)
 python3 -m holo_paipu 3f3e6b17-d8d9-4f14-b6d9-75e44a9eb55e@1 --format mortal -o game.mortal.json
+
+# Epsilon AI Reviewer 전용 MJAI JSONL (.epsilon.mjson) 저장 (4인/3인, 동풍/반장, 절상 만관 자동 보정)
+python3 -m holo_paipu 3f3e6b17-d8d9-4f14-b6d9-75e44a9eb55e@1 --format epsilon -o game.epsilon.mjson
 
 # MJAI JSONL (.mjson) 저장 (mjai-reviewer / 로컬 Mortal용)
 python3 -m holo_paipu 3f3e6b17-d8d9-4f14-b6d9-75e44a9eb55e@1 --format mjai -o game.mjson
@@ -92,9 +95,9 @@ npx wrangler deploy
 * URL 패턴: `https://jp-prd-replay.holo-jong.com/replay/{paipu_uuid}.rec`
 * 인코딩: MessagePack-CSharp `Lz4Block` (ext type `99`) 압축된 `Majiang.ReplayRecordObject`
 * 내부 마작 로그: `kobalab/Majiang` 호환 이벤트 시퀀스 (`Qipai`, `Zimo`, `GangZimo`, `NukidoraZimo`, `Dapai`, `Fulou`, `Gang`, `Kaigang`, `Kita`, `Lizhi`, `Hules`, `Pingju`, `Jieju`)
-* 지원 규칙: **4인 마작(PF4)** 및 **3인 마작/산마(PF3, 북빼기 `f44` / MJAI `nukidora`)** 모두 변환을 지원합니다.
-  * 4인 마작: NAGA · Mortal · Gokujan · Miai · Tenhou/6 뷰어 (NAGA 커스텀 분석은 회당 최대 30국 제한)
-  * 3인 마작: Gokujan · Tenhou/6 뷰어 · `mjai-reviewer3p` / `mortal-sanma` (NAGA · Mortal Web · Miai는 4인 마작 전용)
+* 지원 규칙: **4인 마작(PF4)** 및 **3인 마작/산마(PF3, 북빼기 `f44` / MJAI `kita`·`nukidora`)** 모두 변환을 지원합니다.
+  * 4인 마작: Epsilon AI Reviewer · NAGA · Mortal · Gokujan · Miai · Tenhou/6 뷰어 (NAGA 커스텀 분석은 회당 최대 30국 제한)
+  * 3인 마작: Epsilon AI Reviewer (`TENHOU_3P`, 3인 배열·`kita` 자동 변환) · Gokujan · Tenhou/6 뷰어 · `mjai-reviewer3p` / `mortal-sanma` (NAGA · Mortal Web · Miai는 4인 마작 전용)
 
 ---
 

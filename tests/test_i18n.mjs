@@ -135,18 +135,18 @@ function buildDomEnv({ browserLang = 'ko', search = '', savedLang = null, fetchI
   const idList = [
     'fetch-form', 'paipu-input', 'fetch-btn', 'drop-zone', 'rec-file', 'status-box',
     'result-section', 'sanma-notice', 'quick-meta', 'quick-naga-btn', 'quick-mortal-btn', 'quick-gokujan-btn',
-    'quick-miai-btn', 'quick-tenhou6-btn', 'mortal-east-quick-notice', 'quick-feedback', 'rule-badge', 'game-title', 'game-meta',
+    'quick-miai-btn', 'quick-tenhou6-btn', 'quick-epsilon-btn', 'mortal-east-quick-notice', 'quick-feedback', 'rule-badge', 'game-title', 'game-meta',
     'players-grid', 'players-hint', 'selected-count', 'batch-warning', 'rounds-list', 'anon-toggle', 'anon-label',
-    'mortal-panel', 'mortal-seat-bar', 'mortal-partial-warn', 'mortal-east-box', 'mortal-east-toggle', 'mortal-east-stats', 'mortal-guide', 'mortal-cli-cmd', 'copy-cli-btn',
+    'mortal-panel', 'mortal-seat-bar', 'mortal-partial-warn', 'epsilon-adjust-box', 'mortal-east-box', 'mortal-east-toggle', 'mortal-east-stats', 'mortal-guide', 'mortal-cli-cmd', 'copy-cli-btn',
     'export-title', 'output-urls', 'copy-open-btn', 'copy-open-gokujan-btn', 'copy-open-miai-btn',
-    'copy-btn', 'dl-export-btn', 'copy-feedback', 'dl-tenhou-btn', 'dl-mjai-btn', 'dl-raw-btn',
+    'copy-btn', 'dl-export-btn', 'copy-feedback', 'dl-epsilon-btn', 'dl-tenhou-btn', 'dl-mjai-btn', 'dl-raw-btn',
     'sel-all', 'sel-east', 'sel-south', 'sel-none',
   ];
   for (const id of idList) byId.set(id, createMockElement('div', { id }));
 
   const langBtns = ['ja', 'ko', 'en'].map(l => createMockElement('button', { 'data-lang': l, class: 'lang-btn' }));
   const modeTabs = ['naga', 'mortal'].map(m => createMockElement('button', { 'data-mode': m, class: 'mode-tab' }));
-  const submodeBtns = ['tenhou', 'url', 'mjai'].map(f => createMockElement('button', { 'data-mortal-fmt': f, class: 'submode-btn' }));
+  const submodeBtns = ['tenhou', 'url', 'epsilon', 'mjai'].map(f => createMockElement('button', { 'data-mortal-fmt': f, class: 'submode-btn' }));
 
   const i18nNodes = [];
   const placeholderNodes = [];
@@ -239,7 +239,7 @@ function buildDomEnv({ browserLang = 'ko', search = '', savedLang = null, fetchI
   };
 
   vm.runInNewContext(appJs, sandbox);
-  return { byId, langBtns, modeTabs, document, getLastCopied: () => lastCopied };
+  return { byId, langBtns, modeTabs, submodeBtns, document, getLastCopied: () => lastCopied };
 }
 
 // Scenario A: Default language is Japanese even on ko-KR browser; switching to ko/ja/en updates everything live
@@ -509,6 +509,24 @@ function buildDomEnv({ browserLang = 'ko', search = '', savedLang = null, fetchI
   env.byId.get('copy-open-gokujan-btn').click();
   await new Promise(r => setImmediate(r));
   assert.equal(JSON.parse(env.getLastCopied()).rule.disp, '四東喰赤');
+
+  // Switch to Epsilon submode: east box hidden, epsilon-adjust-box visible (closing round appended), copyOpenBtn hidden
+  env.submodeBtns[2].click(); // epsilon
+  assert.equal(env.byId.get('mortal-east-box').classList.contains('hidden'), true);
+  assert.equal(env.byId.get('copy-open-btn').classList.contains('hidden'), true);
+  assert.equal(env.byId.get('epsilon-adjust-box').classList.contains('hidden'), false);
+  assert.match(env.byId.get('epsilon-adjust-box').textContent, /마무리 1국/);
+  assert.match(env.byId.get('mortal-cli-cmd').textContent, /--format epsilon/);
+
+  // Click quick-epsilon-btn: sets downloadable feedback that live-translates across ko -> ja -> en
+  env.byId.get('quick-epsilon-btn').click();
+  assert.match(env.byId.get('quick-feedback').textContent, /\.epsilon\.mjson/);
+  env.langBtns[0].click(); // ja
+  assert.ok(!HANGUL_RE.test(env.byId.get('quick-feedback').textContent));
+  assert.ok(!HANGUL_RE.test(env.byId.get('epsilon-adjust-box').textContent));
+  env.langBtns[2].click(); // en
+  assert.ok(!HANGUL_RE.test(env.byId.get('quick-feedback').textContent));
+  assert.ok(!HANGUL_RE.test(env.byId.get('epsilon-adjust-box').textContent));
 }
 
 console.log('ALL i18n checks PASSED!');

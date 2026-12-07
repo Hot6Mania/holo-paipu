@@ -9,9 +9,14 @@ import sys
 from typing import Sequence
 
 from .fetcher import DEFAULT_REPLAY_BASE_URL, decode_replay_bytes, fetch_replay_bytes
-from .mortal import build_mortal_tenhou_url, format_mjai_jsonl, format_mortal_tenhou_json
+from .mortal import (
+    build_mortal_tenhou_url,
+    format_epsilon_mjai_jsonl,
+    format_mjai_jsonl,
+    format_mortal_tenhou_json,
+)
 from .naga import build_naga_rounds, format_naga_urls
-from .tenhou import convert_replay_to_tenhou, detect_player_count
+from .tenhou import convert_replay_to_tenhou, detect_player_count, extract_replay_round_meta
 
 
 def _parse_round_indices(spec: str | None, total: int) -> set[int] | None:
@@ -46,14 +51,14 @@ def build_parser() -> argparse.ArgumentParser:
     )
     parser.add_argument(
         "--format",
-        choices=("naga", "mortal", "mortal-url", "mjai", "tenhou", "raw", "summary"),
+        choices=("naga", "mortal", "mortal-url", "mjai", "epsilon", "tenhou", "raw", "summary"),
         default="naga",
-        help="출력 형식 (기본: naga = NAGA URL, mortal-url = tenhou.net/6/#json=...&tw=좌석&ts=0, mortal = Tenhou/6 JSON, mjai = MJAI JSONL)",
+        help="출력 형식 (기본: naga = NAGA URL, mortal-url = tenhou.net/6/#json=...&tw=좌석&ts=0, mortal = Tenhou/6 JSON, mjai = MJAI JSONL, epsilon = Epsilon AI Reviewer MJAI JSONL)",
     )
     parser.add_argument(
         "--anonymous",
         action="store_true",
-        help="플레이어 이름을 Aさん~Dさん으로 익명화 (naga / mortal 모드)",
+        help="플레이어 이름을 Aさん~Dさん으로 익명화 (naga / mortal / epsilon 모드)",
     )
     parser.add_argument(
         "--rounds",
@@ -151,6 +156,14 @@ def main(argv: Sequence[str] | None = None) -> int:
                     tenhou,
                     selected_indices=selected,
                     east_to_south=args.east_to_south,
+                )
+            elif args.format == "epsilon":
+                round_meta = extract_replay_round_meta(record)
+                text = format_epsilon_mjai_jsonl(
+                    tenhou,
+                    selected_indices=selected,
+                    anonymous=args.anonymous,
+                    round_meta=round_meta,
                 )
             elif args.format == "summary":
                 player_count = detect_player_count(tenhou)

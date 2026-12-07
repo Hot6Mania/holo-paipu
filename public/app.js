@@ -17,8 +17,8 @@
 
   const I18N = {
     ko: {
-      pageTitle: 'HOLO PAIPU · 홀로마작 패보 → NAGA · Mortal · Gokujan · Miai 변환기',
-      subtitle: '홀로라이브 마작(ホロじゃん) 패보 → NAGA · Mortal · Gokujan · Miai 변환기',
+      pageTitle: 'HOLO PAIPU · 홀로마작 패보 → NAGA · Mortal · Gokujan · Miai · Epsilon 변환기',
+      subtitle: '홀로라이브 마작(ホロじゃん) 패보 → NAGA · Mortal · Gokujan · Miai · Epsilon 변환기',
       inputLabel: '패보 ID 붙여넣기',
       inputPlaceholder: '예시: 3f3e6b17-d8d9-4f14-b6d9-75e44a9eb55e@1',
       fetchBtn: '불러오기',
@@ -27,6 +27,7 @@
       orDivider: '또는',
       dropTitle: '로컬 .rec 파일 열기 / 드래그 앤 드롭',
       dropSub: '브라우저 안에서 직접 디코딩되며 서버로 업로드되지 않습니다.',
+      dlEpsilon: 'Epsilon (.mjson)',
       dlTenhou: 'Tenhou/6 JSON',
       dlMjai: 'MJAI (.mjson)',
       dlRaw: '원본 JSON',
@@ -37,7 +38,8 @@
       quickOpenGokujan: '전체국 복사 후 Gokujan 열기',
       quickOpenMiai: '전체국 복사 후 Miai 열기',
       quickOpenTenhou6: 'Tenhou/6 뷰어로 열기',
-      sanmaNotice: '3인 마작(산마) 패보로 변환되었습니다. Gokujan · Tenhou/6 뷰어 · mjai-reviewer3p(mortal-sanma)에서 사용할 수 있습니다. (NAGA · Mortal Web · Miai는 4인 마작 전용)',
+      quickDlEpsilon: 'Epsilon (.mjson) 저장',
+      sanmaNotice: '3인 마작(산마) 패보로 변환되었습니다. Epsilon AI Reviewer(.mjson) · Gokujan · Tenhou/6 뷰어 · mjai-reviewer3p(mortal-sanma)에서 사용할 수 있습니다. (NAGA · Mortal Web · Miai는 4인 마작 전용)',
       playersHint: '플레이어 카드를 클릭하면 시점(POV) 및 Mortal · Gokujan · Miai 대상 플레이어 번호(0~3)를 변경할 수 있습니다.',
       playersHintSanma: '플레이어 카드를 클릭하면 시점(POV) 및 Gokujan · Tenhou/6 대상 플레이어 번호(0~2)를 변경할 수 있습니다.',
       roundsTitle: '국 선택',
@@ -48,14 +50,15 @@
       anonLabel: '익명화 (A~Dさん)',
       anonLabelSanma: '익명화 (A~Cさん)',
       batchWarning: 'NAGA 커스텀 분석은 한 번에 최대 30국까지 제출할 수 있습니다. 30국 이하로 나누어 제출해 주세요.',
-      nagaSanmaWarning: 'NAGA는 4인 마작 전용이므로 3인 마작 URL은 Tenhou/5 국별 뷰어 용도로만 사용하세요. AI 분석은 Gokujan 또는 MJAI(mjai-reviewer3p)를 이용해 주세요.',
+      nagaSanmaWarning: 'NAGA는 4인 마작 전용이므로 3인 마작 URL은 Tenhou/5 국별 뷰어 용도로만 사용하세요. AI 분석은 Epsilon(.mjson) · Gokujan · MJAI(mjai-reviewer3p)를 이용해 주세요.',
       tabNaga: 'NAGA (국별 URL)',
-      tabMortal: 'Mortal · Gokujan · Miai (tenhou.net/6)',
+      tabMortal: 'Mortal · Gokujan · Miai · Epsilon',
       mortalFmtUrl: 'tenhou.net/6 뷰어 URL',
       mortalFmtTenhou: 'tenhou.net/6 JSON (Mortal · Gokujan · Miai)',
+      mortalFmtEpsilon: 'Epsilon (.mjson)',
       mortalFmtMjai: 'MJAI JSONL (.mjson)',
-      mortalPartialWarn: 'Mortal · Gokujan · Miai는 전체 국을 넣어야 오라스 순위 조건까지 정확히 분석합니다. (국 선택에서 "전체" 추천)',
-      mortalEastNotice: '4인 동풍전 패보입니다. Mortal 복기 시에만 동장→남장으로 자동 변환됩니다 (NAGA · Gokujan · Miai는 원본 동풍전 유지). ⚠️ 동장→남장 변환 특성상 장풍패(東/南) 판단 기준에 왜곡이 생기며, 장풍패 화료 국 및 국 번호 충돌 국은 오류 방지를 위해 원래 장풍을 유지합니다.',
+      mortalPartialWarn: 'Mortal · Gokujan · Miai · Epsilon은 전체 국을 넣어야 순위 조건과 국 연속성까지 정확히 분석합니다. (국 선택에서 "전체" 추천)',
+      mortalEastNotice: '4인 동풍전 패보입니다. Mortal 복기 시에만 동장→남장으로 자동 변환됩니다 (NAGA · Gokujan · Miai는 원본 동풍전 유지, Epsilon은 종료용 더미 1국 자동 추가). ⚠️ 동장→남장 변환 특성상 장풍패(東/南) 판단 기준에 왜곡이 생기며, 장풍패 화료 국 및 국 번호 충돌 국은 오류 방지를 위해 원래 장풍을 유지합니다.',
       mortalEastToggleLabel: 'Mortal용 동풍전 → 남장 변환 적용',
       mortalEastWarnDetail: 'Mortal은 반장전 모델이므로 동장→남장으로 변환해 제출합니다. 장풍패(東/南) 판단 기준에 왜곡이 발생할 수 있으며, 장풍패(場風)로 화료한 국과 변환 후 국 번호가 겹치는 국은 오류 방지를 위해 원래 장풍을 유지합니다. (Gokujan · Miai 버튼은 항상 원본 동풍전 그대로 복사합니다.)',
       mortalEastStats: (shifted, rw, col, total) => {
@@ -64,12 +67,26 @@
         if (col > 0) parts.push(`충돌 유지 ${col}국`);
         return parts.join(' · ');
       },
+      epsilonAdjustSummary: stats => {
+        if (!stats || typeof stats !== 'object') return '';
+        const parts = [];
+        if (stats.kiriageCount > 0) parts.push(`절상 만관 천봉 점수 보정 ${stats.kiriageCount}회`);
+        if (stats.doubleYakumanCount > 0) parts.push(`더블 역만 1배 보정 ${stats.doubleYakumanCount}회`);
+        if (stats.fourKansHealedCount > 0) parts.push(`사깡산료 영상타패 보정 ${stats.fourKansHealedCount}국`);
+        if (stats.nagashiAdjustedCount > 0) parts.push(`유국만관 정산 보정 ${stats.nagashiAdjustedCount}국`);
+        if (stats.tripleRonConvertedCount > 0) parts.push(`삼가화료 유국 보정 ${stats.tripleRonConvertedCount}국`);
+        if (stats.bridgeRoundCount > 0) parts.push(`연장 브리지 ${stats.bridgeRoundCount}국`);
+        if (stats.closingRoundAppended) parts.push('동풍전/조기종료용 마무리 1국 추가');
+        return parts.length ? `Epsilon 호환 보정 적용됨: ${parts.join(' · ')}` : '';
+      },
       copyCli: 'CLI 복사',
       exportTitleNaga: 'NAGA 제출용 URL',
       exportTitleNagaSanma: 'Tenhou/5 국별 뷰어 URL (3인 마작)',
       exportTitleMortalUrl: 'Tenhou/6 웹 뷰어 URL (?tw 포함)',
       exportTitleMortalJson: 'Mortal · Gokujan · Miai 제출용 tenhou.net/6 JSON',
       exportTitleMortalJsonSanma: 'Gokujan · 3인 마작 tenhou.net/6 JSON (PF3)',
+      exportTitleMortalEpsilon: 'Epsilon AI Reviewer용 MJAI (.mjson)',
+      exportTitleMortalEpsilonSanma: 'Epsilon AI Reviewer용 3인 마작 MJAI (.mjson)',
       exportTitleMortalMjai: 'MJAI JSONL 이벤트 로그 (.mjson)',
       copyOpenNaga: '복사 후 NAGA 열기',
       copyOpenMortal: '복사 후 Mortal 열기',
@@ -83,6 +100,7 @@
       copyBtnMjai: 'MJAI 복사',
       dlTxt: 'TXT 저장',
       dlMortalJson: 'JSON 저장',
+      dlEpsilonFile: '.epsilon.mjson 저장',
       dlMjson: '.mjson 저장',
       footerNote: '비공식 팬 도구 · 모든 디코딩과 변환은 브라우저에서 수행되며 계정 정보나 쿠키를 수집하지 않습니다.',
       sourceLink: '소스 코드 (GitHub)',
@@ -100,14 +118,18 @@
       copiedMortalEastOpen: (seat, wind, name) => `동풍전→남장 변환 JSON을 복사하고 Mortal(mjai.ekyu.moe)을 열었습니다! Target player = ${seat} (${wind} · ${name}) 선택 · 장풍패(東/南) 왜곡 주의`,
       copiedGokujanOpen: (seat, wind, name) => `tenhou.net/6 JSON을 복사하고 Gokujan(gokujan.com)을 열었습니다! 붙여넣기 후 관점 = ${wind} (#${seat} · ${name})를 선택하세요.`,
       copiedMiaiOpen: (seat, wind, name) => `tenhou.net/6 JSON을 복사하고 Miai(riichi.miai.moe)를 열었습니다! 붙여넣기 후 본인 자리 = ${wind} (#${seat} · ${name})를 선택하세요.`,
+      downloadedEpsilon: (lines, adj) => `Epsilon용 .epsilon.mjson (${lines}줄)을 저장했습니다. Epsilon AI Reviewer의 [Choose a game record file]에서 바로 열어 분석하세요.${adj ? ` (${adj})` : ''}`,
+      copiedEpsilon: lines => `Epsilon AI Reviewer용 MJAI JSONL (${lines}줄)을 복사했습니다.`,
       copiedMjai: lines => `MJAI JSONL (${lines}줄)을 복사했습니다.`,
       copiedMjaiOpen: lines => `MJAI JSONL (${lines}줄)을 복사하고 mjai-reviewer 페이지를 열었습니다.`,
-      copiedCli: 'mjai-reviewer CLI 명령어를 복사했습니다.',
+      copiedCli: 'CLI 명령어를 복사했습니다.',
       mortalGuideUrl: (seat, wind, name) => `천봉 웹 뷰어(tenhou.net/6)에서 바로 재생하는 링크입니다 (시점: ${wind} #${seat} · ${name}). Mortal/Gokujan/Miai 분석은 "tenhou.net/6 JSON"을 사용하세요.`,
       mortalGuideTenhou: (seat, wind, name) => `Mortal(mjai.ekyu.moe) · Gokujan(gokujan.com) · Miai(riichi.miai.moe) 공용 tenhou.net/6 JSON입니다. 붙여넣기 후 대상 플레이어 "${seat}" (${wind} · ${name})를 선택하세요.`,
       mortalGuideTenhouSanma: (seat, wind, name) => `3인 마작(PF3 · 북빼기 f44 포함) tenhou.net/6 JSON입니다. Gokujan(gokujan.com)에 붙여넣고 관점 "${seat}" (${wind} · ${name})를 선택하세요.`,
+      mortalGuideEpsilon: lines => `Epsilon AI Reviewer 전용 MJAI JSONL (${lines}개 이벤트)입니다. 플레이어 이름·절상 만관(4판 30부/3판 60부)·동풍전 종료 조건 등을 천봉 규격에 맞게 자동 보정합니다. 저장 후 Epsilon의 [Choose a game record file]에서 여세요.`,
+      mortalGuideEpsilonSanma: lines => `Epsilon AI Reviewer 3인 마작(TENHOU_3P) 전용 MJAI JSONL (${lines}개 이벤트, 3인 배열·kita·도라 순서·절상 만관 자동 보정)입니다. 저장 후 Epsilon의 [Choose a game record file]에서 여세요.`,
       mortalGuideMjai: (lines) => `Equim-chan/mjai-reviewer (convlog) 규격 MJAI JSONL (${lines}개 이벤트)입니다. 로컬 Mortal / MJAI 호환 분석 도구에 바로 사용할 수 있습니다.`,
-      mortalGuideMjaiSanma: (lines) => `3인 마작(nukidora 포함) MJAI JSONL (${lines}개 이벤트)입니다. mjai-reviewer3p / mortal-sanma 호환 도구에 바로 사용할 수 있습니다.`,
+      mortalGuideMjaiSanma: (lines) => `3인 마작(nukidora 포함) MJAI JSONL (${lines}개 이벤트)입니다. mjai-reviewer3p / mortal-sanma 호환 도구에 바로 사용할 수 있습니다. (Epsilon AI Reviewer는 "Epsilon (.mjson)"을 사용하세요.)`,
       copyFallback: '자동 복사가 제한된 브라우저입니다. 아래 입력칸을 길게 눌러 전체 선택·복사해 주세요.',
       emptySelection: '선택된 국이 없습니다.',
       loadedMsg: (n, id) => `패보 ${id} (${n}국) 변환 완료`,
@@ -137,8 +159,8 @@
       },
     },
     ja: {
-      pageTitle: 'HOLO PAIPU · ホロじゃん牌譜 → NAGA・Mortal・Gokujan・Miai 変換ツール',
-      subtitle: 'ホロライブ麻雀(ホロじゃん) 牌譜 → NAGA・Mortal・Gokujan・Miai 変換ツール',
+      pageTitle: 'HOLO PAIPU · ホロじゃん牌譜 → NAGA・Mortal・Gokujan・Miai・Epsilon 変換ツール',
+      subtitle: 'ホロライブ麻雀(ホロじゃん) 牌譜 → NAGA・Mortal・Gokujan・Miai・Epsilon 変換ツール',
       inputLabel: '牌譜IDを貼り付け',
       inputPlaceholder: '例: 3f3e6b17-d8d9-4f14-b6d9-75e44a9eb55e@1',
       fetchBtn: '読み込む',
@@ -147,6 +169,7 @@
       orDivider: 'または',
       dropTitle: 'ローカル .rec ファイルを開く / ドロップ',
       dropSub: 'ブラウザ内で直接デコードされ、サーバーには送信されません。',
+      dlEpsilon: 'Epsilon (.mjson)',
       dlTenhou: 'Tenhou/6 JSON',
       dlMjai: 'MJAI (.mjson)',
       dlRaw: '生データ JSON',
@@ -157,7 +180,8 @@
       quickOpenGokujan: '全局コピーしてGokujanを開く',
       quickOpenMiai: '全局コピーしてMiaiを開く',
       quickOpenTenhou6: 'Tenhou/6ビューアで開く',
-      sanmaNotice: '三人麻雀（三麻）牌譜として変換しました。Gokujan・Tenhou/6ビューア・mjai-reviewer3p（mortal-sanma）で利用できます（NAGA・Mortal Web・Miaiは四人麻雀専用）。',
+      quickDlEpsilon: 'Epsilon (.mjson) を保存',
+      sanmaNotice: '三人麻雀（三麻）牌譜として変換しました。Epsilon AI Reviewer（.mjson）・Gokujan・Tenhou/6ビューア・mjai-reviewer3p（mortal-sanma）で利用できます（NAGA・Mortal Web・Miaiは四人麻雀専用）。',
       playersHint: 'プレイヤーカードをクリックすると視点(POV)と対象プレイヤー番号(0〜3)を切り替えられます。',
       playersHintSanma: 'プレイヤーカードをクリックすると視点(POV)と対象プレイヤー番号(0〜2)を切り替えられます。',
       roundsTitle: '局を選択',
@@ -168,14 +192,15 @@
       anonLabel: '匿名化 (A〜Dさん)',
       anonLabelSanma: '匿名化 (A〜Cさん)',
       batchWarning: 'NAGAカスタム解析は一度に最大30局までです。30局以下に分けて提出してください。',
-      nagaSanmaWarning: 'NAGAは四人麻雀専用のため、三人麻雀のURLはTenhou/5局別ビューア用としてご利用ください。AI解析にはGokujanまたはMJAI（mjai-reviewer3p）をご利用ください。',
+      nagaSanmaWarning: 'NAGAは四人麻雀専用のため、三人麻雀のURLはTenhou/5局別ビューア用としてご利用ください。AI解析にはEpsilon（.mjson）・Gokujan・MJAI（mjai-reviewer3p）をご利用ください。',
       tabNaga: 'NAGA (局別URL)',
-      tabMortal: 'Mortal・Gokujan・Miai (tenhou.net/6)',
+      tabMortal: 'Mortal・Gokujan・Miai・Epsilon',
       mortalFmtUrl: 'tenhou.net/6 ビューアURL',
       mortalFmtTenhou: 'tenhou.net/6 JSON (Mortal・Gokujan・Miai)',
+      mortalFmtEpsilon: 'Epsilon (.mjson)',
       mortalFmtMjai: 'MJAI JSONL (.mjson)',
-      mortalPartialWarn: 'Mortal・Gokujan・Miaiは全局を含めるとオーラスの順位条件まで正確に解析できます。',
-      mortalEastNotice: '四人東風戦の牌譜です。Mortal提出時のみ東場→南場へ自動変換されます（NAGA・Gokujan・Miaiは東風戦のまま）。⚠️ 場風牌（東/南）の判断基準に歪みが生じ、場風牌での和了局や局番号が重複する局はエラー防止のため元の場風を維持します。',
+      mortalPartialWarn: 'Mortal・Gokujan・Miai・Epsilonは全局を含めると順位条件・連続性まで正確に解析できます。',
+      mortalEastNotice: '四人東風戦の牌譜です。Mortal提出時のみ東場→南場へ自動変換されます（NAGA・Gokujan・Miaiは東風戦のまま、Epsilonは終了用ダミー局を自動付与）。⚠️ 場風牌（東/南）の判断基準に歪みが生じ、場風牌での和了局や局番号が重複する局はエラー防止のため元の場風を維持します。',
       mortalEastToggleLabel: 'Mortal用 東風→南場変換を適用',
       mortalEastWarnDetail: 'Mortalは半荘戦モデルのため、東場→南場へ変換して提出します。場風牌（東/南）の判断基準に歪みが生じます。場風牌での和了局および変換後に局番号が重複する局はバグ防止のため元の場風を維持します。（Gokujan・Miaiボタンは常に元の東風戦のままコピーします）',
       mortalEastStats: (shifted, rw, col, total) => {
@@ -184,12 +209,26 @@
         if (col > 0) parts.push(`重複維持 ${col}局`);
         return parts.join(' · ');
       },
+      epsilonAdjustSummary: stats => {
+        if (!stats || typeof stats !== 'object') return '';
+        const parts = [];
+        if (stats.kiriageCount > 0) parts.push(`切り上げ満貫を天鳳点数へ補正 ${stats.kiriageCount}回`);
+        if (stats.doubleYakumanCount > 0) parts.push(`単独ダブル役満を1倍へ補正 ${stats.doubleYakumanCount}回`);
+        if (stats.fourKansHealedCount > 0) parts.push(`四槓散了の嶺上打牌を補完 ${stats.fourKansHealedCount}局`);
+        if (stats.nagashiAdjustedCount > 0) parts.push(`流し満貫精算を補正 ${stats.nagashiAdjustedCount}局`);
+        if (stats.tripleRonConvertedCount > 0) parts.push(`三家和を途中流局へ補正 ${stats.tripleRonConvertedCount}局`);
+        if (stats.bridgeRoundCount > 0) parts.push(`連荘ブリッジ ${stats.bridgeRoundCount}局`);
+        if (stats.closingRoundAppended) parts.push('東風戦/早期終了用の終了ダミー1局を追加');
+        return parts.length ? `Epsilon互換補正を適用済み: ${parts.join(' · ')}` : '';
+      },
       copyCli: 'CLIコピー',
       exportTitleNaga: 'NAGA 提出用 URL',
       exportTitleNagaSanma: 'Tenhou/5 局別ビューア URL（三人麻雀）',
       exportTitleMortalUrl: 'Tenhou/6 ビューアURL (?tw付き)',
       exportTitleMortalJson: 'Mortal・Gokujan・Miai 提出用 tenhou.net/6 JSON',
       exportTitleMortalJsonSanma: 'Gokujan・三人麻雀用 tenhou.net/6 JSON (PF3)',
+      exportTitleMortalEpsilon: 'Epsilon AI Reviewer 用 MJAI (.mjson)',
+      exportTitleMortalEpsilonSanma: 'Epsilon AI Reviewer 用 三麻 MJAI (.mjson)',
       exportTitleMortalMjai: 'MJAI JSONL イベントログ (.mjson)',
       copyOpenNaga: 'コピーしてNAGAを開く',
       copyOpenMortal: 'コピーしてMortalを開く',
@@ -203,6 +242,7 @@
       copyBtnMjai: 'MJAI コピー',
       dlTxt: 'TXT 保存',
       dlMortalJson: 'JSON 保存',
+      dlEpsilonFile: '.epsilon.mjson 保存',
       dlMjson: '.mjson 保存',
       footerNote: '非公式ファンツール・デコードと変換はブラウザ内で完結し、アカウント情報は収集しません。',
       sourceLink: 'ソースコード (GitHub)',
@@ -220,14 +260,18 @@
       copiedMortalEastOpen: (seat, wind, name) => `東風→南場変換JSONをコピーしてMortalを開きました！Target player = ${seat} (${wind} · ${name}) を選択（場風牌の歪みに注意）`,
       copiedGokujanOpen: (seat, wind, name) => `tenhou.net/6 JSONをコピーしてGokujanを開きました！貼り付け後、視点 = ${wind} (#${seat} · ${name})を選択してください。`,
       copiedMiaiOpen: (seat, wind, name) => `tenhou.net/6 JSONをコピーしてMiai (riichi.miai.moe) を開きました！貼り付け後、視点 = ${wind} (#${seat} · ${name})を選択してください。`,
+      downloadedEpsilon: (lines, adj) => `Epsilon用 .epsilon.mjson (${lines}行)を保存しました。Epsilon AI Reviewer の「Choose a game record file」から読み込んでください。${adj ? ` (${adj})` : ''}`,
+      copiedEpsilon: lines => `Epsilon AI Reviewer 用 MJAI JSONL (${lines}行)をコピーしました。`,
       copiedMjai: lines => `MJAI JSONL (${lines}行)をコピーしました。`,
       copiedMjaiOpen: lines => `MJAI JSONL (${lines}行)をコピーしてmjai-reviewerを開きました。`,
-      copiedCli: 'mjai-reviewer CLIコマンドをコピーしました。',
+      copiedCli: 'CLIコマンドをコピーしました。',
       mortalGuideUrl: (seat, wind, name) => `天鳳Webビューア(tenhou.net/6)で直接開くURLです（視点: ${wind} #${seat} · ${name}）。AI解析には「tenhou.net/6 JSON」を使用してください。`,
       mortalGuideTenhou: (seat, wind, name) => `Mortal・Gokujan・Miai 共通の tenhou.net/6 JSONです。貼り付け後に視点「${seat}」(${wind} · ${name})を選択してください。`,
       mortalGuideTenhouSanma: (seat, wind, name) => `三人麻雀（PF3・抜きドラ f44 対応）の tenhou.net/6 JSONです。Gokujan (gokujan.com) に貼り付け、視点「${seat}」(${wind} · ${name})を選択してください。`,
+      mortalGuideEpsilon: lines => `Epsilon AI Reviewer 専用 MJAI JSONL (${lines}イベント)です。プレイヤー名・切り上げ満貫（4翻30符/3翻60符）・東風戦終了条件などを天鳳仕様に合わせて自動補正します。保存後、Epsilonの「Choose a game record file」から開いてください。`,
+      mortalGuideEpsilonSanma: lines => `Epsilon AI Reviewer 三人麻雀（TENHOU_3P）専用 MJAI JSONL (${lines}イベント・3人配列・kita・ドラ順・切り上げ満貫を自動補正)です。保存後、Epsilonの「Choose a game record file」から開いてください。`,
       mortalGuideMjai: (lines) => `Equim-chan/mjai-reviewer (convlog) 互換のMJAI JSONL (${lines}イベント)です。ローカルのMortalやMJAI対応ツールにそのまま渡せます。`,
-      mortalGuideMjaiSanma: (lines) => `三人麻雀（nukidora対応）のMJAI JSONL (${lines}イベント)です。mjai-reviewer3p・mortal-sanma 互換ツールにそのまま渡せます。`,
+      mortalGuideMjaiSanma: (lines) => `三人麻雀（nukidora対応）のMJAI JSONL (${lines}イベント)です。mjai-reviewer3p・mortal-sanma 互換ツールにそのまま渡せます。（Epsilon AI Reviewerには「Epsilon (.mjson)」をご利用ください。）`,
       copyFallback: '自動コピーが制限されています。下の欄を全選択してコピーしてください。',
       emptySelection: '局が選択されていません。',
       loadedMsg: (n, id) => `牌譜 ${id} (${n}局) の変換が完了しました`,
@@ -257,8 +301,8 @@
       },
     },
     en: {
-      pageTitle: 'HOLO PAIPU · HoloMahjong Replay → NAGA · Mortal · Gokujan · Miai Converter',
-      subtitle: 'HoloMahjong (Holo-Jan) Replay → NAGA · Mortal · Gokujan · Miai Converter',
+      pageTitle: 'HOLO PAIPU · HoloMahjong Replay → NAGA · Mortal · Gokujan · Miai · Epsilon Converter',
+      subtitle: 'HoloMahjong (Holo-Jan) Replay → NAGA · Mortal · Gokujan · Miai · Epsilon Converter',
       inputLabel: 'Paste Replay ID',
       inputPlaceholder: 'Example: 3f3e6b17-d8d9-4f14-b6d9-75e44a9eb55e@1',
       fetchBtn: 'Load',
@@ -267,6 +311,7 @@
       orDivider: 'or',
       dropTitle: 'Open or Drop local .rec file',
       dropSub: 'Decoded locally in your browser; nothing is uploaded.',
+      dlEpsilon: 'Epsilon (.mjson)',
       dlTenhou: 'Tenhou/6 JSON',
       dlMjai: 'MJAI (.mjson)',
       dlRaw: 'Raw JSON',
@@ -277,7 +322,8 @@
       quickOpenGokujan: 'Copy All & Open Gokujan',
       quickOpenMiai: 'Copy All & Open Miai',
       quickOpenTenhou6: 'Open in Tenhou/6 Viewer',
-      sanmaNotice: 'Converted as a 3-player (Sanma) replay. Compatible with Gokujan, Tenhou/6 Viewer, and mjai-reviewer3p (mortal-sanma). (NAGA, Mortal Web, and Miai support 4-player only.)',
+      quickDlEpsilon: 'Save for Epsilon (.mjson)',
+      sanmaNotice: 'Converted as a 3-player (Sanma) replay. Compatible with Epsilon AI Reviewer (.mjson), Gokujan, Tenhou/6 Viewer, and mjai-reviewer3p (mortal-sanma). (NAGA, Mortal Web, and Miai support 4-player only.)',
       playersHint: 'Click any player card to set your POV and target player index (0–3).',
       playersHintSanma: 'Click any player card to set your POV and target player index (0–2).',
       roundsTitle: 'Select Rounds',
@@ -288,14 +334,15 @@
       anonLabel: 'Anonymize (A–D)',
       anonLabelSanma: 'Anonymize (A–C)',
       batchWarning: 'NAGA custom analysis accepts up to 30 rounds per submission. Please split larger batches.',
-      nagaSanmaWarning: 'NAGA supports 4-player only. Use these per-round URLs for the Tenhou/5 viewer, or use Gokujan / MJAI (mjai-reviewer3p) for 3P AI analysis.',
+      nagaSanmaWarning: 'NAGA supports 4-player only. Use these per-round URLs for the Tenhou/5 viewer, or use Epsilon (.mjson) / Gokujan / MJAI (mjai-reviewer3p) for 3P AI analysis.',
       tabNaga: 'NAGA (Per-round URLs)',
-      tabMortal: 'Mortal · Gokujan · Miai (tenhou.net/6)',
+      tabMortal: 'Mortal · Gokujan · Miai · Epsilon',
       mortalFmtUrl: 'tenhou.net/6 Viewer URL',
       mortalFmtTenhou: 'tenhou.net/6 JSON (Mortal · Gokujan · Miai)',
+      mortalFmtEpsilon: 'Epsilon (.mjson)',
       mortalFmtMjai: 'MJAI JSONL (.mjson)',
-      mortalPartialWarn: 'For accurate placement/All-Last evaluation, submit the full game.',
-      mortalEastNotice: '4-player East-only replay. Automatically converted to South round ONLY for Mortal (NAGA, Gokujan, and Miai keep the original East format). ⚠️ Round-wind (East/South) judgment is distorted; hands won with prevalent wind or colliding round numbers stay in their original round to prevent errors.',
+      mortalPartialWarn: 'For accurate placement/All-Last evaluation and continuity, submit the full game.',
+      mortalEastNotice: '4-player East-only replay. Automatically converted to South round ONLY for Mortal (NAGA, Gokujan, and Miai keep the original East format; Epsilon appends a synthetic closing round). ⚠️ Round-wind (East/South) judgment is distorted; hands won with prevalent wind or colliding round numbers stay in their original round to prevent errors.',
       mortalEastToggleLabel: 'Apply East→South conversion for Mortal',
       mortalEastWarnDetail: 'Mortal expects Hanchan (South) logs, so East rounds are shifted to South rounds. Round-wind (East/South) judgment will be distorted; hands won with prevalent wind or colliding round numbers stay unchanged to prevent errors. (Gokujan & Miai buttons always copy the original East log.)',
       mortalEastStats: (shifted, rw, col, total) => {
@@ -304,12 +351,26 @@
         if (col > 0) parts.push(`Collision kept ${col}`);
         return parts.join(' · ');
       },
+      epsilonAdjustSummary: stats => {
+        if (!stats || typeof stats !== 'object') return '';
+        const parts = [];
+        if (stats.kiriageCount > 0) parts.push(`Kiriage Mangan adjusted (${stats.kiriageCount})`);
+        if (stats.doubleYakumanCount > 0) parts.push(`Double Yakuman normalized (${stats.doubleYakumanCount})`);
+        if (stats.fourKansHealedCount > 0) parts.push(`4-Kan abort rinshan padded (${stats.fourKansHealedCount})`);
+        if (stats.nagashiAdjustedCount > 0) parts.push(`Nagashi Mangan adjusted (${stats.nagashiAdjustedCount})`);
+        if (stats.tripleRonConvertedCount > 0) parts.push(`Triple Ron converted to abort (${stats.tripleRonConvertedCount})`);
+        if (stats.bridgeRoundCount > 0) parts.push(`Bridge rounds (${stats.bridgeRoundCount})`);
+        if (stats.closingRoundAppended) parts.push('Synthetic closing round appended');
+        return parts.length ? `Epsilon compatibility adjustments: ${parts.join(' · ')}` : '';
+      },
       copyCli: 'Copy CLI',
       exportTitleNaga: 'NAGA Submission URLs',
       exportTitleNagaSanma: 'Tenhou/5 Per-Round Viewer URLs (3P Sanma)',
       exportTitleMortalUrl: 'Tenhou/6 Web Viewer URL (with ?tw)',
       exportTitleMortalJson: 'Mortal · Gokujan · Miai tenhou.net/6 JSON',
       exportTitleMortalJsonSanma: 'Gokujan · 3P Sanma tenhou.net/6 JSON (PF3)',
+      exportTitleMortalEpsilon: 'Epsilon AI Reviewer MJAI (.mjson)',
+      exportTitleMortalEpsilonSanma: 'Epsilon AI Reviewer 3P Sanma MJAI (.mjson)',
       exportTitleMortalMjai: 'MJAI JSONL Event Stream (.mjson)',
       copyOpenNaga: 'Copy & Open NAGA',
       copyOpenMortal: 'Copy & Open Mortal',
@@ -323,6 +384,7 @@
       copyBtnMjai: 'Copy MJAI',
       dlTxt: 'Save TXT',
       dlMortalJson: 'Save JSON',
+      dlEpsilonFile: 'Save .epsilon.mjson',
       dlMjson: 'Save .mjson',
       footerNote: 'Unofficial fan tool. Decoding runs in-browser with no account data or cookies stored.',
       sourceLink: 'Source Code (GitHub)',
@@ -340,14 +402,18 @@
       copiedMortalEastOpen: (seat, wind, name) => `Copied East→South converted JSON and opened Mortal! Select Target player = ${seat} (${wind} · ${name}). (Round-wind distortion applies.)`,
       copiedGokujanOpen: (seat, wind, name) => `Copied tenhou.net/6 JSON and opened Gokujan! Paste and select perspective = ${wind} (#${seat} · ${name}).`,
       copiedMiaiOpen: (seat, wind, name) => `Copied tenhou.net/6 JSON and opened Miai (riichi.miai.moe)! Paste and select ${wind} (#${seat} · ${name}).`,
+      downloadedEpsilon: (lines, adj) => `Saved .epsilon.mjson (${lines} lines). Open it via "Choose a game record file" in Epsilon AI Reviewer.${adj ? ` (${adj})` : ''}`,
+      copiedEpsilon: lines => `Copied Epsilon AI Reviewer MJAI JSONL (${lines} lines).`,
       copiedMjai: lines => `Copied MJAI JSONL (${lines} lines).`,
       copiedMjaiOpen: lines => `Copied MJAI JSONL (${lines} lines) and opened mjai-reviewer.`,
-      copiedCli: 'Copied mjai-reviewer CLI command.',
+      copiedCli: 'Copied CLI command.',
       mortalGuideUrl: (seat, wind, name) => `Direct Tenhou/6 web viewer URL (POV: ${wind} #${seat} · ${name}). For AI reviews, use "tenhou.net/6 JSON".`,
       mortalGuideTenhou: (seat, wind, name) => `Raw tenhou.net/6 JSON for Mortal, Gokujan, and Miai. Pick Target Player "${seat}" (${wind} · ${name}) once after pasting.`,
       mortalGuideTenhouSanma: (seat, wind, name) => `3-player Sanma (PF3, kita f44) tenhou.net/6 JSON for Gokujan (gokujan.com). Select perspective "${seat}" (${wind} · ${name}) after pasting.`,
+      mortalGuideEpsilon: lines => `Epsilon AI Reviewer MJAI JSONL (${lines} events). Includes player names and auto-reconciles Kiriage Mangan (4h30f/3h60f) and East-only closing rules for Tenhou validation. Save and load via "Choose a game record file" in Epsilon.`,
+      mortalGuideEpsilonSanma: lines => `Epsilon AI Reviewer 3P Sanma (TENHOU_3P) MJAI JSONL (${lines} events, 3-seat arrays, kita, kan-dora order, and Kiriage Mangan auto-adjusted). Save and load via "Choose a game record file" in Epsilon.`,
       mortalGuideMjai: (lines) => `Standard MJAI JSONL (${lines} events, compatible with Equim-chan/mjai-reviewer & local Mortal engines).`,
-      mortalGuideMjaiSanma: (lines) => `3-player MJAI JSONL (${lines} events, includes nukidora; compatible with mjai-reviewer3p & mortal-sanma).`,
+      mortalGuideMjaiSanma: (lines) => `3-player MJAI JSONL (${lines} events, includes nukidora; compatible with mjai-reviewer3p & mortal-sanma). (For Epsilon AI Reviewer, use "Epsilon (.mjson)".)`,
       copyFallback: 'Auto-copy unavailable here. Select all in the box below and copy manually.',
       emptySelection: 'No rounds selected.',
       loadedMsg: (n, id) => `Converted replay ${id} (${n} rounds)`,
@@ -396,9 +462,10 @@
   const state = {
     lang: detectInitialLang(),
     mode: 'naga',        // 'naga' | 'mortal'
-    mortalFmt: 'tenhou', // 'tenhou' | 'url' | 'mjai'
+    mortalFmt: 'tenhou', // 'tenhou' | 'url' | 'epsilon' | 'mjai'
     rawRecord: null,
     tenhou: null,
+    roundMeta: null,
     playerCount: 4,
     players: [],
     finalScores: null,
@@ -429,6 +496,7 @@
     quickGokujanBtn: $('quick-gokujan-btn'),
     quickMiaiBtn: $('quick-miai-btn'),
     quickTenhou6Btn: $('quick-tenhou6-btn'),
+    quickEpsilonBtn: $('quick-epsilon-btn'),
     mortalEastQuickNotice: $('mortal-east-quick-notice'),
     quickFeedback: $('quick-feedback'),
     ruleBadge: $('rule-badge'),
@@ -444,6 +512,7 @@
     mortalPanel: $('mortal-panel'),
     mortalSeatBar: $('mortal-seat-bar'),
     mortalPartialWarn: $('mortal-partial-warn'),
+    epsilonAdjustBox: $('epsilon-adjust-box'),
     mortalEastBox: $('mortal-east-box'),
     mortalEastToggle: $('mortal-east-toggle'),
     mortalEastStats: $('mortal-east-stats'),
@@ -458,6 +527,7 @@
     copyBtn: $('copy-btn'),
     dlExportBtn: $('dl-export-btn'),
     copyFeedback: $('copy-feedback'),
+    dlEpsilonBtn: $('dl-epsilon-btn'),
     dlTenhouBtn: $('dl-tenhou-btn'),
     dlMjaiBtn: $('dl-mjai-btn'),
     dlRawBtn: $('dl-raw-btn'),
@@ -509,7 +579,13 @@
       return entry(fb.seat, wind, fb.name);
     }
     if (fb.count !== undefined) return entry(fb.count);
-    if (fb.lines !== undefined) return entry(fb.lines);
+    if (fb.lines !== undefined) {
+      if (fb.stats !== undefined) {
+        const adjText = t('epsilonAdjustSummary')(fb.stats);
+        return entry(fb.lines, adjText);
+      }
+      return entry(fb.lines);
+    }
     return entry();
   }
 
@@ -607,6 +683,7 @@
     const playerCount = converted.playerCount || converted.players.length || 4;
     state.rawRecord = rawRecord;
     state.tenhou = converted.tenhou;
+    state.roundMeta = Array.isArray(converted.roundMeta) ? converted.roundMeta : null;
     state.playerCount = playerCount;
     state.players = converted.players;
     state.finalScores = converted.finalScores;
@@ -767,7 +844,16 @@
   }
 
   function shouldApplyMortalEastInExport() {
-    return isMortalEastReplay() && state.mortalEastToSouth && state.mode === 'mortal' && state.mortalFmt !== 'url';
+    return isMortalEastReplay() && state.mortalEastToSouth && state.mode === 'mortal' && state.mortalFmt !== 'url' && state.mortalFmt !== 'epsilon';
+  }
+
+  function buildEpsilonExport(selectedIndices = null) {
+    const res = HoloPaipu.convertTenhouToEpsilonMjai(state.tenhou, selectedIndices, {
+      anonymous: state.anonymous,
+      roundMeta: state.roundMeta,
+    });
+    const text = res.events.map(evt => JSON.stringify(evt)).join('\n');
+    return { text, lines: res.events.length, stats: res.stats };
   }
 
   function currentExportText() {
@@ -777,6 +863,9 @@
         .filter(r => state.selected.has(r.index))
         .map(r => (state.anonymous ? r.anonymousUrl : r.url))
         .join('\n');
+    }
+    if (state.mortalFmt === 'epsilon') {
+      return buildEpsilonExport(state.selected).text;
     }
     const eastOpts = { eastToSouth: shouldApplyMortalEastInExport() };
     if (state.mortalFmt === 'mjai') {
@@ -833,6 +922,11 @@
       el.copyOpenBtn.textContent = isSanma ? t('copyOpenGokujan') : t('copyOpenMortal');
       el.copyBtn.textContent = t('copyBtnJson');
       el.dlExportBtn.textContent = t('dlMortalJson');
+    } else if (state.mortalFmt === 'epsilon') {
+      el.exportTitle.textContent = isSanma ? t('exportTitleMortalEpsilonSanma') : t('exportTitleMortalEpsilon');
+      el.copyOpenBtn.classList.add('hidden');
+      el.copyBtn.textContent = t('copyBtnMjai');
+      el.dlExportBtn.textContent = t('dlEpsilonFile');
     } else {
       el.exportTitle.textContent = t('exportTitleMortalMjai');
       el.copyOpenBtn.classList.remove('hidden');
@@ -856,7 +950,17 @@
       el.batchWarning.classList.toggle('hidden', state.mode !== 'naga' || count <= 30);
     }
 
-    const text = currentExportText();
+    let text = '';
+    let epsilonStats = null;
+    if (state.tenhou && count > 0) {
+      if (state.mode === 'mortal' && state.mortalFmt === 'epsilon') {
+        const eps = buildEpsilonExport(state.selected);
+        text = eps.text;
+        epsilonStats = eps.stats;
+      } else {
+        text = currentExportText();
+      }
+    }
     el.outputUrls.value = text;
     el.copyBtn.disabled = count === 0;
     el.copyOpenBtn.disabled = count === 0;
@@ -868,6 +972,7 @@
     el.quickGokujanBtn.disabled = total === 0;
     el.quickMiaiBtn.disabled = total === 0;
     if (el.quickTenhou6Btn) el.quickTenhou6Btn.disabled = total === 0;
+    if (el.quickEpsilonBtn) el.quickEpsilonBtn.disabled = total === 0;
 
     if (state.tenhou) {
       el.quickMeta.textContent = t('quickMeta')(total, activeTargetSeat(), activeTargetWind(), activeTargetName());
@@ -876,7 +981,7 @@
     if (state.mode === 'mortal' && state.tenhou) {
       renderMortalSeatPicker();
       el.mortalPartialWarn.classList.toggle('hidden', count === 0 || count === total);
-      const showEastBox = isMortalEastReplay() && state.mortalFmt !== 'url';
+      const showEastBox = isMortalEastReplay() && state.mortalFmt !== 'url' && state.mortalFmt !== 'epsilon';
       if (el.mortalEastBox) el.mortalEastBox.classList.toggle('hidden', !showEastBox);
       if (showEastBox && el.mortalEastStats) {
         if (count > 0 && state.mortalEastToSouth) {
@@ -892,6 +997,13 @@
           el.mortalEastStats.textContent = '';
         }
       }
+      if (el.epsilonAdjustBox) {
+        const adjMsg = state.mortalFmt === 'epsilon' && epsilonStats
+          ? t('epsilonAdjustSummary')(epsilonStats)
+          : '';
+        el.epsilonAdjustBox.textContent = adjMsg;
+        el.epsilonAdjustBox.classList.toggle('hidden', !adjMsg);
+      }
       const seat = activeTargetSeat();
       const wind = activeTargetWind();
       const name = activeTargetName();
@@ -905,6 +1017,13 @@
           ? t('mortalGuideTenhouSanma')(seat, wind, name)
           : t('mortalGuideTenhou')(seat, wind, name);
         el.mortalCliCmd.textContent = `${reviewerBin} -e mortal -i ${state.tenhou.ref}.mortal.json -a ${seat}`;
+      } else if (state.mortalFmt === 'epsilon') {
+        const lineCount = text ? text.split('\n').length : 0;
+        el.mortalGuide.textContent = isSanma
+          ? t('mortalGuideEpsilonSanma')(lineCount)
+          : t('mortalGuideEpsilon')(lineCount);
+        const anonFlag = state.anonymous ? ' --anonymous' : '';
+        el.mortalCliCmd.textContent = `python3 -m holo_paipu ${state.tenhou.ref} --format epsilon${anonFlag} -o ${state.tenhou.ref}.epsilon.mjson`;
       } else {
         const lineCount = text ? text.split('\n').length : 0;
         el.mortalGuide.textContent = isSanma
@@ -1061,6 +1180,9 @@
           name,
         };
       }
+    } else if (state.mortalFmt === 'epsilon') {
+      const lines = text.split('\n').length;
+      feedbackObj = { key: 'copiedEpsilon', lines };
     } else {
       const lines = text.split('\n').length;
       targetUrl = MJAI_REVIEWER_REPO;
@@ -1234,11 +1356,28 @@
     });
   });
 
+  function handleDownloadEpsilon(selectedIndices = null) {
+    if (!state.tenhou || state.rounds.length === 0) {
+      setQuickFeedback({ key: 'emptySelection' });
+      return;
+    }
+    const { text, lines, stats } = buildEpsilonExport(selectedIndices);
+    downloadFile(
+      `${state.tenhou.ref}.epsilon.mjson`,
+      text + '\n',
+      'application/x-ndjson;charset=utf-8'
+    );
+    const fb = { key: 'downloadedEpsilon', lines, stats };
+    setQuickFeedback(fb);
+    setCopyFeedback(fb);
+  }
+
   el.quickNagaBtn.addEventListener('click', () => handleQuickCopyOpen('naga'));
   el.quickMortalBtn.addEventListener('click', () => handleQuickCopyOpen('mortal'));
   el.quickGokujanBtn.addEventListener('click', () => handleQuickCopyOpen('gokujan'));
   el.quickMiaiBtn.addEventListener('click', () => handleQuickCopyOpen('miai'));
   if (el.quickTenhou6Btn) el.quickTenhou6Btn.addEventListener('click', () => handleQuickCopyOpen('tenhou6'));
+  if (el.quickEpsilonBtn) el.quickEpsilonBtn.addEventListener('click', () => handleDownloadEpsilon(null));
   el.copyOpenBtn.addEventListener('click', () => handleCopy(true, 'default'));
   el.copyOpenGokujanBtn.addEventListener('click', () => handleCopy(true, 'gokujan'));
   el.copyOpenMiaiBtn.addEventListener('click', () => handleCopy(true, 'miai'));
@@ -1260,10 +1399,16 @@
       downloadFile(`${state.tenhou.ref}.tenhou6.url.txt`, text + '\n', 'text/plain;charset=utf-8');
     } else if (state.mortalFmt === 'tenhou') {
       downloadFile(`${state.tenhou.ref}.mortal.json`, text + '\n', 'application/json;charset=utf-8');
+    } else if (state.mortalFmt === 'epsilon') {
+      handleDownloadEpsilon(state.selected);
     } else {
       downloadFile(`${state.tenhou.ref}.mjson`, text + '\n', 'application/x-ndjson;charset=utf-8');
     }
   });
+
+  if (el.dlEpsilonBtn) {
+    el.dlEpsilonBtn.addEventListener('click', () => handleDownloadEpsilon(null));
+  }
 
   el.dlTenhouBtn.addEventListener('click', () => {
     if (!state.tenhou) return;

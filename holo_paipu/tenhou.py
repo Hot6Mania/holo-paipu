@@ -435,6 +435,7 @@ def convert_replay_to_tenhou(
         raise ConversionError("패보에서 국(Qipai) 데이터를 찾지 못했습니다.")
 
     tenhou_logs: list[list[Any]] = []
+    starting_total: int | None = None
     for round_events in rounds_raw:
         qipai = round_events[0][1]
         if not isinstance(qipai, dict):
@@ -447,8 +448,10 @@ def convert_replay_to_tenhou(
         lb = qipai.get("lizhibang")
         if isinstance(lb, list) and len(lb) > 2:
             carry_riichi = int(lb[2] or 0)
-        elif isinstance(lb, int):
-            carry_riichi = lb
+        elif isinstance(lb, list) and lb:
+            carry_riichi = int(lb[-1] or 0)
+        elif isinstance(lb, (int, float)):
+            carry_riichi = int(lb)
         else:
             carry_riichi = 0
 
@@ -468,6 +471,13 @@ def convert_replay_to_tenhou(
         if not isinstance(defen_raw, list) or len(defen_raw) < player_count:
             raise ConversionError(f"국 시작 점수(defen)가 {player_count}명 분이 아닙니다.")
         start_scores = unrotate(defen_raw, int)
+        score_sum = sum(start_scores[:player_count])
+        if starting_total is None:
+            starting_total = score_sum + carry_riichi * 1000
+        elif score_sum + carry_riichi * 1000 != starting_total:
+            rem = starting_total - score_sum
+            if rem >= 0 and rem % 1000 == 0:
+                carry_riichi = rem // 1000
 
         shoupai_raw = qipai.get("shoupai")
         if not isinstance(shoupai_raw, list) or len(shoupai_raw) < player_count:
@@ -640,3 +650,104 @@ def convert_replay_to_tenhou(
         "rule": rule,
         "log": tenhou_logs,
     }
+
+
+def extract_replay_round_meta(record: list[Any]) -> list[dict[str, Any]]:
+    """Extract per-round raw win/draw metadata (fu, han, manguantype, damanguan, tenpais).
+
+    Used by the Epsilon AI Reviewer MJAI converter to perform exact HoloMahjong -> Tenhou
+    scoring reconciliation (e.g. Kiriage Mangan 4han30fu/3han60fu and single-yaku Double Yakuman)
+    without altering the standard Tenhou/6 JSON schema.
+    """
+    if not isinstance(record, list) or len(record) < 6:
+        return []
+    _, player_count, _ = _extract_rule(record)
+    if player_count not in (3, 4):
+        return []
+
+    msg_logs_obj = record[5]
+    if isinstance(msg_logs_obj, dict):
+        messages = msg_logs_obj.get("messagelogs") or []
+    elif isinstance(msg_logs_obj, list) and len(msg_logs_obj) >= 2:
+        messages = msg_logs_obj[1] or []
+    else:
+        return []
+
+    rounds_raw: list[list[tuple[int, Any]]] = []
+    current_round: list[tuple[int, Any]] | None = None
+    for entry in messages:
+        if not isinstance(entry, list) or len(entry) != 2:
+            continue
+        tag, body = entry[0], entry[1]
+        if tag == 2:
+            current_round = [(tag, body)]
+            rounds_raw.append(current_round)
+        elif tag == 18:
+            current_round = None
+        elif current_round is not None:
+            current_round.append((tag, body))
+
+    meta_list: list[dict[str, Any]] = []
+    for round_events in rounds_raw:
+        qipai = round_events[0][1] if isinstance(round_events[0][1], dict) else {}
+        jushu = int(qipai.get("jushu") or 0)
+
+        def to_seat(menfeng: int) -> int:
+            return (menfeng + jushu) % player_count
+
+        hules_meta: list[dict[str, Any]] = []
+        pingju_meta: dict[str, Any] | None = None
+
+        for tag, body in round_events[1:]:
+            if tag == 9 and isinstance(body, dict):
+                hules_meta = []
+                for h in body.get("hules") or []:
+                    if not isinstance(h, dict):
+                        continue
+                    winner_mf = int(h["l"])
+                    winner_seat = to_seat(winner_mf)
+                    fz = h.get("fangzhongjia")
+                    is_tsumo = fz is None
+                    payer_seat = winner_seat if is_tsumo else to_seat(int(fz))
+                    liable_seat = winner_seat
+                    yakuman_yaku_count = 0
+                    for y in h.get("hupai") or []:
+                        if not isinstance(y, dict):
+                            continue
+                        if y.get("baojia") is not None and liable_seat == winner_seat:
+                            liable_seat = to_seat(int(y["baojia"]))
+                        fs = str(y.get("fanshu") or "").strip()
+                        if fs.startswith("*"):
+                            yakuman_yaku_count += 1
+                    hules_meta.append(
+                        {
+                            "winner_seat": winner_seat,
+                            "payer_seat": payer_seat,
+                            "liable_seat": liable_seat,
+                            "is_tsumo": is_tsumo,
+                            "is_dealer": winner_mf == 0,
+                            "fu": int(h.get("fu") or 0),
+                            "han": int(h.get("fanshu") or 0),
+                            "manguantype": int(h.get("manguantype") or 0),
+                            "damanguan": int(h.get("damanguan") or 0),
+                            "yakuman_yaku_count": yakuman_yaku_count,
+                            "defen": int(h.get("defen") or 0),
+                        }
+                    )
+            elif tag == 17 and isinstance(body, dict):
+                ptype = int(body.get("pingjutype") or 1)
+                fenpei_raw = body.get("fenpei") or [0] * player_count
+                deltas = [int(x) for x in fenpei_raw[:player_count]]
+                shoupai_end = (body.get("shoupai") or [""] * player_count)[:player_count]
+                tenpais = [False] * player_count
+                for mf in range(min(player_count, len(shoupai_end))):
+                    tenpais[to_seat(mf)] = bool(shoupai_end[mf])
+                pingju_meta = {
+                    "pingjutype": ptype,
+                    "tenpais": tenpais,
+                    "is_nagashi": (ptype not in _PINGJU_LABEL) and any(abs(v) >= 4000 for v in deltas),
+                }
+
+        meta_list.append({"hules": hules_meta, "pingju": pingju_meta})
+
+    return meta_list

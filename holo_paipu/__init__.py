@@ -10,7 +10,9 @@ from .mortal import (
     build_mortal_tenhou_doc,
     build_mortal_tenhou_url,
     convert_east_to_south_for_mortal,
+    convert_tenhou_to_epsilon_mjai,
     convert_tenhou_to_mjai,
+    format_epsilon_mjai_jsonl,
     format_mjai_jsonl,
     format_mortal_tenhou_json,
     is_four_player_east_game,
@@ -18,7 +20,7 @@ from .mortal import (
 )
 from .msgpack_lz4 import DecodeError, loads_msgpack_lz4
 from .naga import NagaRound, build_naga_rounds, build_naga_url, format_naga_urls
-from .tenhou import ConversionError, convert_replay_to_tenhou
+from .tenhou import ConversionError, convert_replay_to_tenhou, extract_replay_round_meta
 
 __all__ = [
     "ConversionError",
@@ -38,10 +40,13 @@ __all__ = [
     "build_naga_url",
     "convert_east_to_south_for_mortal",
     "convert_replay_to_tenhou",
+    "convert_tenhou_to_epsilon_mjai",
     "convert_tenhou_to_mjai",
     "decode_replay_bytes",
+    "extract_replay_round_meta",
     "fetch_replay",
     "fetch_replay_bytes",
+    "format_epsilon_mjai_jsonl",
     "format_mjai_jsonl",
     "format_mortal_tenhou_json",
     "format_naga_urls",
