@@ -15,12 +15,13 @@ const i18nMatch = appJs.match(/const I18N = (\{[\s\S]*?\n  \});/);
 assert.ok(i18nMatch, 'I18N object must be found in public/app.js');
 const I18N = vm.runInNewContext(`(${i18nMatch[1]})`);
 
-// 0. Static HTML defaults to Japanese
+// 0. Static HTML defaults to Japanese and exposes Traditional Chinese switcher button
 assert.match(indexHtml, /<html lang="ja">/);
 assert.match(indexHtml, /<button type="button" class="lang-btn active" data-lang="ja">日本語<\/button>/);
+assert.match(indexHtml, /<button type="button" class="lang-btn" data-lang="zh-TW">繁體中文<\/button>/);
 
-// 1. Key parity across ko, ja, en
-const langs = ['ko', 'ja', 'en'];
+// 1. Key parity across ko, ja, zh-TW, en
+const langs = ['ko', 'ja', 'zh-TW', 'en'];
 const baseKeys = Object.keys(I18N.ko).sort();
 const baseErrorKeys = Object.keys(I18N.ko.errors).sort();
 
@@ -49,8 +50,8 @@ for (const attr of ['data-i18n', 'data-i18n-placeholder']) {
   }
 }
 
-// 3. No Korean characters leak into ja or en strings or function outputs
-for (const lang of ['ja', 'en']) {
+// 3. No Korean characters leak into ja, zh-TW, or en strings or function outputs
+for (const lang of ['ja', 'zh-TW', 'en']) {
   for (const [k, v] of Object.entries(I18N[lang])) {
     if (typeof v === 'string') {
       assert.ok(!HANGUL_RE.test(v), `Korean leaked in I18N.${lang}.${k}: ${v}`);
@@ -144,7 +145,7 @@ function buildDomEnv({ browserLang = 'ko', search = '', savedLang = null, fetchI
   ];
   for (const id of idList) byId.set(id, createMockElement('div', { id }));
 
-  const langBtns = ['ja', 'ko', 'en'].map(l => createMockElement('button', { 'data-lang': l, class: 'lang-btn' }));
+  const langBtns = ['ja', 'ko', 'zh-TW', 'en'].map(l => createMockElement('button', { 'data-lang': l, class: 'lang-btn' }));
   const modeTabs = ['naga', 'mortal'].map(m => createMockElement('button', { 'data-mode': m, class: 'mode-tab' }));
   const submodeBtns = ['tenhou', 'url', 'epsilon', 'mjai'].map(f => createMockElement('button', { 'data-mortal-fmt': f, class: 'submode-btn' }));
 
@@ -282,8 +283,17 @@ function buildDomEnv({ browserLang = 'ko', search = '', savedLang = null, fetchI
   assert.ok(!HANGUL_RE.test(env.byId.get('quick-feedback').textContent));
   assert.equal(env.byId.get('game-title').textContent, 'ホロじゃん 四人南喰赤');
 
+  // Switch to Traditional Chinese: statusBox, feedback, gameTitle, rounds must ALL become zh-TW with ZERO Korean!
+  env.langBtns[2].click(); // zh-TW
+  assert.equal(env.document.documentElement.lang, 'zh-TW');
+  assert.match(env.byId.get('status-box').textContent, /轉換完成/);
+  assert.ok(!HANGUL_RE.test(env.byId.get('status-box').textContent));
+  assert.match(env.byId.get('quick-feedback').textContent, /南家/);
+  assert.ok(!HANGUL_RE.test(env.byId.get('quick-feedback').textContent));
+  assert.equal(env.byId.get('game-title').textContent, 'hololive 麻將 四人半莊戰');
+
   // Switch to English: ZERO Korean anywhere!
-  env.langBtns[2].click(); // en
+  env.langBtns[3].click(); // en
   assert.equal(env.document.documentElement.lang, 'en');
   assert.match(env.byId.get('status-box').textContent, /^Converted replay /);
   assert.ok(!HANGUL_RE.test(env.byId.get('status-box').textContent));
@@ -311,8 +321,13 @@ function buildDomEnv({ browserLang = 'ko', search = '', savedLang = null, fetchI
   assert.match(env.byId.get('status-box').textContent, /該当の牌譜IDが見つかりませんでした/);
   assert.ok(!HANGUL_RE.test(env.byId.get('status-box').textContent));
 
+  // Switching to Traditional Chinese re-translates the active error!
+  env.langBtns[2].click(); // zh-TW
+  assert.match(env.byId.get('status-box').textContent, /找不到該牌譜 ID/);
+  assert.ok(!HANGUL_RE.test(env.byId.get('status-box').textContent));
+
   // Switching to English re-translates the active error!
-  env.langBtns[2].click();
+  env.langBtns[3].click(); // en
   assert.match(env.byId.get('status-box').textContent, /Replay ID not found/);
   assert.ok(!HANGUL_RE.test(env.byId.get('status-box').textContent));
 }
@@ -325,11 +340,29 @@ function buildDomEnv({ browserLang = 'ko', search = '', savedLang = null, fetchI
   });
   assert.equal(envParam.document.documentElement.lang, 'ko');
 
+  const envParamZhTw = buildDomEnv({
+    search: '?lang=zh-TW',
+    fetchImpl: async () => { throw new Error('should not fetch'); },
+  });
+  assert.equal(envParamZhTw.document.documentElement.lang, 'zh-TW');
+
+  const envParamZhHant = buildDomEnv({
+    search: '?lang=zh-Hant',
+    fetchImpl: async () => { throw new Error('should not fetch'); },
+  });
+  assert.equal(envParamZhHant.document.documentElement.lang, 'zh-TW');
+
   const envSaved = buildDomEnv({
     savedLang: 'en',
     fetchImpl: async () => { throw new Error('should not fetch'); },
   });
   assert.equal(envSaved.document.documentElement.lang, 'en');
+
+  const envSavedZh = buildDomEnv({
+    savedLang: 'zh-TW',
+    fetchImpl: async () => { throw new Error('should not fetch'); },
+  });
+  assert.equal(envSavedZh.document.documentElement.lang, 'zh-TW');
 
   const env = buildDomEnv({
     browserLang: 'ko-KR',
@@ -345,7 +378,10 @@ function buildDomEnv({ browserLang = 'ko', search = '', savedLang = null, fetchI
   env.langBtns[1].click(); // ko
   assert.match(env.byId.get('status-box').textContent, /홀로마작 패보 ID/);
 
-  env.langBtns[2].click(); // en
+  env.langBtns[2].click(); // zh-TW
+  assert.match(env.byId.get('status-box').textContent, /找不到 hololive 麻將牌譜 ID/);
+
+  env.langBtns[3].click(); // en
   assert.match(env.byId.get('status-box').textContent, /Could not find a HoloMahjong Replay ID/);
 }
 
@@ -405,8 +441,15 @@ function buildDomEnv({ browserLang = 'ko', search = '', savedLang = null, fetchI
   assert.equal(env.byId.get('game-title').textContent, '홀로마작 3인 동풍전');
   assert.match(env.byId.get('anon-label').textContent, /A~C/);
 
-  // Switch to English: zero Korean leakage
+  // Switch to Traditional Chinese: zero Korean leakage
   env.langBtns[2].click();
+  assert.equal(env.byId.get('game-title').textContent, 'hololive 麻將 三人東風戰');
+  assert.match(env.byId.get('anon-label').textContent, /A～C/);
+  assert.ok(!HANGUL_RE.test(env.byId.get('mortal-guide').textContent));
+  assert.ok(!HANGUL_RE.test(env.byId.get('export-title').textContent));
+
+  // Switch to English: zero Korean leakage
+  env.langBtns[3].click();
   assert.equal(env.byId.get('game-title').textContent, 'HoloMahjong 3P Tonpuusen');
   assert.ok(!HANGUL_RE.test(env.byId.get('mortal-guide').textContent));
   assert.ok(!HANGUL_RE.test(env.byId.get('export-title').textContent));
@@ -518,13 +561,18 @@ function buildDomEnv({ browserLang = 'ko', search = '', savedLang = null, fetchI
   assert.match(env.byId.get('epsilon-adjust-box').textContent, /마무리 1국/);
   assert.match(env.byId.get('mortal-cli-cmd').textContent, /--format epsilon/);
 
-  // Click quick-epsilon-btn: sets downloadable feedback that live-translates across ko -> ja -> en
+  // Click quick-epsilon-btn: sets downloadable feedback that live-translates across ko -> ja -> zh-TW -> en
   env.byId.get('quick-epsilon-btn').click();
   assert.match(env.byId.get('quick-feedback').textContent, /\.epsilon\.mjson/);
   env.langBtns[0].click(); // ja
   assert.ok(!HANGUL_RE.test(env.byId.get('quick-feedback').textContent));
   assert.ok(!HANGUL_RE.test(env.byId.get('epsilon-adjust-box').textContent));
-  env.langBtns[2].click(); // en
+  env.langBtns[2].click(); // zh-TW
+  assert.match(env.byId.get('quick-feedback').textContent, /已儲存 Epsilon 專用/);
+  assert.match(env.byId.get('epsilon-adjust-box').textContent, /收尾 1 局/);
+  assert.ok(!HANGUL_RE.test(env.byId.get('quick-feedback').textContent));
+  assert.ok(!HANGUL_RE.test(env.byId.get('epsilon-adjust-box').textContent));
+  env.langBtns[3].click(); // en
   assert.ok(!HANGUL_RE.test(env.byId.get('quick-feedback').textContent));
   assert.ok(!HANGUL_RE.test(env.byId.get('epsilon-adjust-box').textContent));
 }

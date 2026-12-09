@@ -300,6 +300,148 @@
         REC_PARSE_FAILED: () => '.rec ファイルを解析できませんでした。',
       },
     },
+    'zh-TW': {
+      pageTitle: 'HOLO PAIPU · hololive 麻將牌譜 → NAGA・Mortal・Gokujan・Miai・Epsilon 轉換工具',
+      subtitle: 'hololive 麻將 (ホロじゃん) 牌譜 → NAGA・Mortal・Gokujan・Miai・Epsilon 轉換工具',
+      inputLabel: '貼上牌譜 ID',
+      inputPlaceholder: '範例：3f3e6b17-d8d9-4f14-b6d9-75e44a9eb55e@1',
+      fetchBtn: '載入',
+      loading: '正在載入牌譜...',
+      inputHint: '請直接貼上遊戲內「牌譜」→「複製 ID」取得的字串（UUID 或 UUID@座位編號）。無需登入即可轉換。',
+      orDivider: '或',
+      dropTitle: '開啟 / 拖放本機 .rec 檔案',
+      dropSub: '於瀏覽器內直接解碼，不會上傳至伺服器。',
+      dlEpsilon: 'Epsilon (.mjson)',
+      dlTenhou: 'Tenhou/6 JSON',
+      dlMjai: 'MJAI (.mjson)',
+      dlRaw: '原始 JSON',
+      quickTitle: '一鍵複製全局並開啟',
+      quickMeta: (total, seat, wind, name) => `共 ${total} 局 · 目標座位：${wind} (#${seat} · ${name})`,
+      quickOpenNaga: '複製全局並開啟 NAGA',
+      quickOpenMortal: '複製全局並開啟 Mortal',
+      quickOpenGokujan: '複製全局並開啟 Gokujan',
+      quickOpenMiai: '複製全局並開啟 Miai',
+      quickOpenTenhou6: '以 Tenhou/6 檢視器開啟',
+      quickDlEpsilon: '儲存 Epsilon (.mjson)',
+      sanmaNotice: '已轉換為三人麻將（三麻）牌譜。可用於 Epsilon AI Reviewer（.mjson）、Gokujan、Tenhou/6 檢視器及 mjai-reviewer3p（mortal-sanma）。（NAGA、Mortal Web、Miai 僅支援四人麻將）',
+      playersHint: '點擊玩家卡片即可切換視角（POV）與目標玩家編號（0～3）。',
+      playersHintSanma: '點擊玩家卡片即可切換視角（POV）與目標玩家編號（0～2）。',
+      roundsTitle: '選擇對局',
+      selAll: '全選',
+      selEast: '東場',
+      selSouth: '南場',
+      selNone: '清除',
+      anonLabel: '匿名化 (A～Dさん)',
+      anonLabelSanma: '匿名化 (A～Cさん)',
+      batchWarning: 'NAGA 自訂分析單次最多可提交 30 局，請分批提交 30 局以內。',
+      nagaSanmaWarning: 'NAGA 僅支援四人麻將，三人麻將 URL 僅供 Tenhou/5 單局檢視器使用。AI 分析請使用 Epsilon（.mjson）、Gokujan 或 MJAI（mjai-reviewer3p）。',
+      tabNaga: 'NAGA (單局 URL)',
+      tabMortal: 'Mortal・Gokujan・Miai・Epsilon',
+      mortalFmtUrl: 'tenhou.net/6 檢視器 URL',
+      mortalFmtTenhou: 'tenhou.net/6 JSON (Mortal・Gokujan・Miai)',
+      mortalFmtEpsilon: 'Epsilon (.mjson)',
+      mortalFmtMjai: 'MJAI JSONL (.mjson)',
+      mortalPartialWarn: 'Mortal、Gokujan、Miai、Epsilon 建議提交完整全局，才能準確分析順位條件與對局連續性。',
+      mortalEastNotice: '此為四人東風戰牌譜。僅在提交至 Mortal 時會自動將東場轉換為南場（NAGA、Gokujan、Miai 維持原始東風戰，Epsilon 則會自動補上結束用虛擬局）。⚠️ 場風牌（東／南）的判斷基準會產生偏差；以場風牌和了的局，以及轉換後局號重複的局，為避免錯誤將維持原場風。',
+      mortalEastToggleLabel: '套用 Mortal 專用東風→南場轉換',
+      mortalEastWarnDetail: '因 Mortal 為半莊戰模型，提交時會將東場轉換為南場。這會導致場風牌（東／南）的判斷基準產生偏差；以場風牌和了的局及轉換後局號重複的局，為防止錯誤將維持原場風。（Gokujan、Miai 按鈕一律複製原始東風戰牌譜。）',
+      mortalEastStats: (shifted, rw, col, total) => {
+        const parts = [`南場轉換 ${shifted}/${total} 局`];
+        if (rw > 0) parts.push(`保留場風 ${rw} 局`);
+        if (col > 0) parts.push(`保留重複 ${col} 局`);
+        return parts.join(' · ');
+      },
+      epsilonAdjustSummary: stats => {
+        if (!stats || typeof stats !== 'object') return '';
+        const parts = [];
+        if (stats.kiriageCount > 0) parts.push(`切上滿貫天鳳點數校正 ${stats.kiriageCount} 次`);
+        if (stats.doubleYakumanCount > 0) parts.push(`雙倍役滿正規化為單倍 ${stats.doubleYakumanCount} 次`);
+        if (stats.fourKansHealedCount > 0) parts.push(`四槓散了嶺上打牌補完 ${stats.fourKansHealedCount} 局`);
+        if (stats.nagashiAdjustedCount > 0) parts.push(`流局滿貫結算校正 ${stats.nagashiAdjustedCount} 局`);
+        if (stats.tripleRonConvertedCount > 0) parts.push(`三家和了轉中途流局 ${stats.tripleRonConvertedCount} 局`);
+        if (stats.bridgeRoundCount > 0) parts.push(`連莊橋接 ${stats.bridgeRoundCount} 局`);
+        if (stats.closingRoundAppended) parts.push('補上東風戰／提早結束用收尾 1 局');
+        return parts.length ? `已套用 Epsilon 相容性校正：${parts.join(' · ')}` : '';
+      },
+      copyCli: '複製 CLI',
+      exportTitleNaga: 'NAGA 提交用 URL',
+      exportTitleNagaSanma: 'Tenhou/5 單局檢視器 URL（三人麻將）',
+      exportTitleMortalUrl: 'Tenhou/6 網頁檢視器 URL（含 ?tw）',
+      exportTitleMortalJson: 'Mortal・Gokujan・Miai 提交用 tenhou.net/6 JSON',
+      exportTitleMortalJsonSanma: 'Gokujan・三人麻將用 tenhou.net/6 JSON (PF3)',
+      exportTitleMortalEpsilon: 'Epsilon AI Reviewer 專用 MJAI (.mjson)',
+      exportTitleMortalEpsilonSanma: 'Epsilon AI Reviewer 三人麻將專用 MJAI (.mjson)',
+      exportTitleMortalMjai: 'MJAI JSONL 事件紀錄 (.mjson)',
+      copyOpenNaga: '複製並開啟 NAGA',
+      copyOpenMortal: '複製並開啟 Mortal',
+      copyOpenGokujan: '複製並開啟 Gokujan',
+      copyOpenMiai: '複製並開啟 Miai',
+      copyOpenTenhou6: '開啟 Tenhou/6 檢視器',
+      copyOpenRepo: '複製並開啟 mjai-reviewer',
+      copyBtnNaga: '複製 URL',
+      copyBtnUrl: '複製 URL',
+      copyBtnJson: '複製 JSON',
+      copyBtnMjai: '複製 MJAI',
+      dlTxt: '儲存 TXT',
+      dlMortalJson: '儲存 JSON',
+      dlEpsilonFile: '儲存 .epsilon.mjson',
+      dlMjson: '儲存 .mjson',
+      footerNote: '非官方粉絲工具・所有解碼與轉換皆在瀏覽器內完成，不收集任何帳號資訊或 Cookie。',
+      sourceLink: '原始碼 (GitHub)',
+      seatLabel: ['東家', '南家', '西家', '北家'],
+      povTag: '視角',
+      honba: n => `${n}本場`,
+      riichi: n => `供託 ${n}`,
+      copiedNaga: n => `已複製 ${n} 局的 NAGA URL，請直接貼上至 NAGA 分析表單。`,
+      copiedNagaOpen: n => `已複製 ${n} 局的 NAGA URL 並開啟 NAGA，請直接貼上！`,
+      copiedMortalUrl: (seat, wind, name) => `已複製 Tenhou/6 檢視器 URL（tw=${seat} · ${wind} ${name}）。`,
+      copiedMortal: (seat, wind, name) => `已複製 tenhou.net/6 JSON。貼上至 Mortal、Gokujan 或 Miai 後，請選擇 ${wind} (#${seat} · ${name})。`,
+      copiedMortalEast: (seat, wind, name) => `已複製 Mortal 專用東風→南場轉換 JSON。貼上至 Mortal 後，請選擇 ${wind} (#${seat} · ${name})。（請注意場風牌判斷偏差）`,
+      copiedMortalSanma: (seat, wind, name) => `已複製三人麻將 tenhou.net/6 JSON。貼上至 Gokujan 等工具後，請選擇 ${wind} (#${seat} · ${name})。`,
+      copiedMortalOpen: (seat, wind, name) => `已複製 tenhou.net/6 JSON 並開啟 Mortal！貼上後請選擇 Target player = ${seat} (${wind} · ${name})。`,
+      copiedMortalEastOpen: (seat, wind, name) => `已複製東風→南場轉換 JSON 並開啟 Mortal！請選擇 Target player = ${seat} (${wind} · ${name})（請注意場風牌偏差）`,
+      copiedGokujanOpen: (seat, wind, name) => `已複製 tenhou.net/6 JSON 並開啟 Gokujan！貼上後請選擇視角 = ${wind} (#${seat} · ${name})。`,
+      copiedMiaiOpen: (seat, wind, name) => `已複製 tenhou.net/6 JSON 並開啟 Miai (riichi.miai.moe)！貼上後請選擇視角 = ${wind} (#${seat} · ${name})。`,
+      downloadedEpsilon: (lines, adj) => `已儲存 Epsilon 專用 .epsilon.mjson（共 ${lines} 行）。請在 Epsilon AI Reviewer 點選「Choose a game record file」開啟分析。${adj ? `（${adj}）` : ''}`,
+      copiedEpsilon: lines => `已複製 Epsilon AI Reviewer 專用 MJAI JSONL（共 ${lines} 行）。`,
+      copiedMjai: lines => `已複製 MJAI JSONL（共 ${lines} 行）。`,
+      copiedMjaiOpen: lines => `已複製 MJAI JSONL（共 ${lines} 行）並開啟 mjai-reviewer 頁面。`,
+      copiedCli: '已複製 CLI 指令。',
+      mortalGuideUrl: (seat, wind, name) => `可直接在天鳳網頁檢視器（tenhou.net/6）播放的連結（視角：${wind} #${seat} · ${name}）。進行 AI 分析請使用「tenhou.net/6 JSON」。`,
+      mortalGuideTenhou: (seat, wind, name) => `Mortal、Gokujan、Miai 共用的 tenhou.net/6 JSON。貼上後請選擇目標玩家「${seat}」（${wind} · ${name}）。`,
+      mortalGuideTenhouSanma: (seat, wind, name) => `三人麻將（PF3、含拔北寶牌 f44）的 tenhou.net/6 JSON。請貼上至 Gokujan (gokujan.com) 並選擇視角「${seat}」（${wind} · ${name}）。`,
+      mortalGuideEpsilon: lines => `Epsilon AI Reviewer 專用 MJAI JSONL（共 ${lines} 個事件）。會自動依天鳳規格校正玩家名稱、切上滿貫（4番30符／3番60符）與東風戰結束條件。儲存後請在 Epsilon 點選「Choose a game record file」開啟。`,
+      mortalGuideEpsilonSanma: lines => `Epsilon AI Reviewer 三人麻將（TENHOU_3P）專用 MJAI JSONL（共 ${lines} 個事件，自動校正 3 人陣列、kita、寶牌順序與切上滿貫）。儲存後請在 Epsilon 點選「Choose a game record file」開啟。`,
+      mortalGuideMjai: (lines) => `相容於 Equim-chan/mjai-reviewer (convlog) 規格的 MJAI JSONL（共 ${lines} 個事件），可直接用於本機 Mortal 或其他支援 MJAI 的分析工具。`,
+      mortalGuideMjaiSanma: (lines) => `三人麻將（含 nukidora）MJAI JSONL（共 ${lines} 個事件），可直接用於 mjai-reviewer3p／mortal-sanma 相容工具。（Epsilon AI Reviewer 請改用「Epsilon (.mjson)」。）`,
+      copyFallback: '此瀏覽器限制自動複製，請全選下方欄位內容後手動複製。',
+      emptySelection: '尚未選擇任何對局。',
+      loadedMsg: (n, id) => `牌譜 ${id}（共 ${n} 局）轉換完成`,
+      rankSuffix: r => `${r}位`,
+      gameTitleHanchan: 'hololive 麻將 四人半莊戰',
+      gameTitleTonpu: 'hololive 麻將 四人東風戰',
+      gameTitleSanmaHanchan: 'hololive 麻將 三人半莊戰',
+      gameTitleSanmaTonpu: 'hololive 麻將 三人東風戰',
+      errors: {
+        EMPTY_INPUT: () => '請輸入牌譜 ID。',
+        INVALID_INPUT: () => '請輸入有效的 hololive 麻將牌譜 ID。',
+        UUID_NOT_FOUND: () => '找不到 hololive 麻將牌譜 ID（範例：3f3e6b17-d8d9-4f14-b6d9-75e44a9eb55e@1）。',
+        INVALID_SEAT: () => '視角座位編號（@seat）必須介於 0～3 之間。',
+        INVALID_UUID: () => '無效的 hololive 麻將牌譜 UUID。',
+        REPLAY_NOT_FOUND: () => '找不到該牌譜 ID，請確認 ID 是否正確或已過期。',
+        PAYLOAD_TOO_LARGE: () => '牌譜檔案大小超出允許上限。',
+        UPSTREAM_ERROR: p => `牌譜伺服器錯誤 (HTTP ${p?.status ?? '?'})`,
+        UPSTREAM_UNREACHABLE: () => '無法連線至牌譜伺服器。',
+        EMPTY_REPLAY: () => '牌譜資料為空。',
+        INVALID_RECORD: () => '非有效的 hololive 麻將牌譜（.rec）格式。',
+        UNSUPPORTED_PLAYER_COUNT: p => `Tenhou/6 轉換僅支援三人或四人麻將（目前為 ${p?.count ?? '?'} 人麻將）。`,
+        INVALID_PLAYER_INFO: p => `${p?.expected ?? 4} 人麻將的玩家資訊不足（僅 ${p?.count ?? '?'} 人）。`,
+        NO_ROUNDS: () => '在牌譜中找不到任何對局資料。',
+        DECODE_FAILED: () => '無法解碼 .rec 牌譜資料，檔案可能已損毀。',
+        FETCH_FAILED: () => '無法載入牌譜。',
+        REC_PARSE_FAILED: () => '無法解析 .rec 檔案。',
+      },
+    },
     en: {
       pageTitle: 'HOLO PAIPU · HoloMahjong Replay → NAGA · Mortal · Gokujan · Miai · Epsilon Converter',
       subtitle: 'HoloMahjong (Holo-Jan) Replay → NAGA · Mortal · Gokujan · Miai · Epsilon Converter',
@@ -447,14 +589,26 @@
   const LANG_STORAGE_KEY = 'holo_paipu_lang';
   const DEFAULT_LANG = 'ja';
 
+  function normalizeLang(raw) {
+    if (!raw) return null;
+    const trimmed = String(raw).trim();
+    if (trimmed in I18N) return trimmed;
+    const lower = trimmed.toLowerCase();
+    if (lower in I18N) return lower;
+    if (lower === 'zh-tw' || lower === 'zh-hant' || lower === 'zh-hk' || lower === 'zh-mo' || lower === 'zh') {
+      return 'zh-TW';
+    }
+    return null;
+  }
+
   function detectInitialLang() {
     try {
-      const paramLang = new URLSearchParams(window.location.search).get('lang');
-      if (paramLang && paramLang in I18N) return paramLang;
+      const paramLang = normalizeLang(new URLSearchParams(window.location.search).get('lang'));
+      if (paramLang) return paramLang;
     } catch {}
     try {
-      const saved = window.localStorage.getItem(LANG_STORAGE_KEY);
-      if (saved && saved in I18N) return saved;
+      const saved = normalizeLang(window.localStorage.getItem(LANG_STORAGE_KEY));
+      if (saved) return saved;
     } catch {}
     return DEFAULT_LANG;
   }
@@ -787,7 +941,7 @@
 
       const labelWrap = document.createElement('div');
       labelWrap.className = 'round-label';
-      labelWrap.textContent = r.label || (state.lang === 'ko' ? r.labelKo : state.lang === 'en' ? r.labelEn : r.labelJa);
+      labelWrap.textContent = r.label || (state.lang === 'ko' ? r.labelKo : state.lang === 'en' ? r.labelEn : state.lang === 'zh-TW' ? (r.labelZhTw || r.labelJa) : r.labelJa);
       const extras = [];
       if (r.honba > 0) extras.push(t('honba')(r.honba));
       if (r.riichiSticks > 0) extras.push(t('riichi')(r.riichiSticks));

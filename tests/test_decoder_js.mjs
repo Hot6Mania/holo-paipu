@@ -79,7 +79,7 @@ assert.deepEqual(mjaiEvents[8].ura_markers, ['9p']);
 const mjaiJsonl = HoloPaipu.formatMjaiJsonl(synthTenhou);
 assert.equal(mjaiJsonl.split('\n').length, mjaiEvents.length);
 
-// 1.6. Localized buildNagaRounds checks (ko / ja / en)
+// 1.6. Localized buildNagaRounds checks (ko / ja / zh-TW / en)
 const synthMultiOutcome = {
   ...synthTenhou,
   log: [
@@ -92,26 +92,54 @@ const synthMultiOutcome = {
       [], [], [], [], [], [], [], [], [], [], [], [],
       ['流局', [1500, 1500, -1500, -1500]],
     ],
+    [
+      [5, 0, 0],
+      [25000, 25000, 25000, 25000],
+      [11],
+      [],
+      [], [], [], [], [], [], [], [], [], [], [], [],
+      ['和了', [12000, -4000, -4000, -4000], [0, 0, 0, '満貫4000点∀', '立直(1飜)']],
+    ],
+    [
+      [6, 0, 0],
+      [25000, 25000, 25000, 25000],
+      [11],
+      [],
+      [], [], [], [], [], [], [], [], [], [], [], [],
+      ['流し満貫', [8000, -4000, -2000, -2000]],
+    ],
   ],
 };
 const roundsKo = HoloPaipu.buildNagaRounds(synthMultiOutcome, 'ko');
 const roundsJa = HoloPaipu.buildNagaRounds(synthMultiOutcome, 'ja');
+const roundsZhTw = HoloPaipu.buildNagaRounds(synthMultiOutcome, 'zh-TW');
 const roundsEn = HoloPaipu.buildNagaRounds(synthMultiOutcome, 'en');
 
 assert.equal(roundsKo[0].label, '동1국');
 assert.equal(roundsKo[0].scoreSummary, 'P0 론 40부 2판 3900점');
 assert.equal(roundsKo[1].label, '남1국');
 assert.equal(roundsKo[1].scoreSummary, '유국');
+assert.equal(roundsKo[2].scoreSummary, 'P0 쯔모 만관 4000점 올');
 
 assert.equal(roundsJa[0].label, '東1局');
 assert.equal(roundsJa[0].scoreSummary, 'P0 ロン 40符2飜3900点');
 assert.equal(roundsJa[1].label, '南1局');
 assert.equal(roundsJa[1].scoreSummary, '流局');
+assert.equal(roundsJa[2].scoreSummary, 'P0 ツモ 満貫4000点∀');
+
+assert.equal(roundsZhTw[0].label, '東1局');
+assert.equal(roundsZhTw[0].scoreSummary, 'P0 榮和 40符2番 3900點');
+assert.equal(roundsZhTw[1].label, '南1局');
+assert.equal(roundsZhTw[1].scoreSummary, '流局');
+assert.equal(roundsZhTw[2].label, '南2局');
+assert.equal(roundsZhTw[2].scoreSummary, 'P0 自摸 滿貫 4000點 ALL');
+assert.equal(roundsZhTw[3].scoreSummary, '流局滿貫');
 
 assert.equal(roundsEn[0].label, 'East 1');
 assert.equal(roundsEn[0].scoreSummary, 'P0 Ron 40 fu 2 han 3900');
 assert.equal(roundsEn[1].label, 'South 1');
 assert.equal(roundsEn[1].scoreSummary, 'Exhaustive Draw');
+assert.equal(roundsEn[2].scoreSummary, 'P0 Tsumo Mangan 4000 all');
 
 // 1.65. Double-wind (ダブ東/ダブ南/ダブ西/ダブ北) expansion to Tenhou/NAGA format
 {

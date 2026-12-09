@@ -20,23 +20,23 @@
   const WINDS_EN = ['East', 'South', 'West', 'North'];
   const WINDS_MJAI = ['E', 'S', 'W', 'N'];
   const OUTCOME_I18N = {
-    '流局': { ko: '유국', ja: '流局', en: 'Exhaustive Draw' },
-    '全員聴牌': { ko: '전원 텐파이', ja: '全員聴牌', en: 'All Tenpai' },
-    '全員不聴': { ko: '전원 노텐', ja: '全員不聴', en: 'All Noten' },
-    '流し満貫': { ko: '유국만관', ja: '流し満貫', en: 'Nagashi Mangan' },
-    '四風連打': { ko: '사풍연타', ja: '四風連打', en: 'Four Winds Abort' },
-    '九種九牌': { ko: '구종구패', ja: '九種九牌', en: 'Nine Terminals Abort' },
-    '四家立直': { ko: '사가리치', ja: '四家立直', en: 'Four Riichi Abort' },
-    '四槓散了': { ko: '사깡산료', ja: '四槓散了', en: 'Four Kans Abort' },
-    '三家和了': { ko: '삼가화료', ja: '三家和了', en: 'Triple Ron Abort' },
-    '不明': { ko: '알 수 없음', ja: '不明', en: 'Unknown' },
+    '流局': { ko: '유국', ja: '流局', 'zh-TW': '流局', en: 'Exhaustive Draw' },
+    '全員聴牌': { ko: '전원 텐파이', ja: '全員聴牌', 'zh-TW': '全員聽牌', en: 'All Tenpai' },
+    '全員不聴': { ko: '전원 노텐', ja: '全員不聴', 'zh-TW': '全員不聽', en: 'All Noten' },
+    '流し満貫': { ko: '유국만관', ja: '流し満貫', 'zh-TW': '流局滿貫', en: 'Nagashi Mangan' },
+    '四風連打': { ko: '사풍연타', ja: '四風連打', 'zh-TW': '四風連打', en: 'Four Winds Abort' },
+    '九種九牌': { ko: '구종구패', ja: '九種九牌', 'zh-TW': '九種九牌', en: 'Nine Terminals Abort' },
+    '四家立直': { ko: '사가리치', ja: '四家立直', 'zh-TW': '四家立直', en: 'Four Riichi Abort' },
+    '四槓散了': { ko: '사깡산료', ja: '四槓散了', 'zh-TW': '四槓散了', en: 'Four Kans Abort' },
+    '三家和了': { ko: '삼가화료', ja: '三家和了', 'zh-TW': '三家和了', en: 'Triple Ron Abort' },
+    '不明': { ko: '알 수 없음', ja: '不明', 'zh-TW': '未知', en: 'Unknown' },
   };
   const TIER_I18N = {
-    '満貫': { ko: '만관', en: 'Mangan' },
-    '跳満': { ko: '하네만', en: 'Haneman' },
-    '倍満': { ko: '배만', en: 'Baiman' },
-    '三倍満': { ko: '삼배만', en: 'Sanbaiman' },
-    '役満': { ko: '역만', en: 'Yakuman' },
+    '満貫': { ko: '만관', 'zh-TW': '滿貫', en: 'Mangan' },
+    '跳満': { ko: '하네만', 'zh-TW': '跳滿', en: 'Haneman' },
+    '倍満': { ko: '배만', 'zh-TW': '倍滿', en: 'Baiman' },
+    '三倍満': { ko: '삼배만', 'zh-TW': '三倍滿', en: 'Sanbaiman' },
+    '役満': { ko: '역만', 'zh-TW': '役滿', en: 'Yakuman' },
   };
 
   function makeError(code, message, params = null) {
@@ -56,6 +56,11 @@
         if (raw.endsWith('点')) return `${raw.slice(0, -1)}점`;
         return raw;
       }
+      if (lang === 'zh-TW') {
+        if (raw.endsWith('点∀')) return `${raw.slice(0, -2)}點 ALL`;
+        if (raw.endsWith('点')) return `${raw.slice(0, -1)}點`;
+        return raw;
+      }
       if (raw.endsWith('点∀')) return `${raw.slice(0, -2)} all`;
       if (raw.endsWith('点')) return raw.slice(0, -1);
       return raw;
@@ -64,9 +69,9 @@
     const fuHanMatch = text.match(/^(\d+)符(\d+)飜(.+)$/);
     if (fuHanMatch) {
       const [, fu, han, pts] = fuHanMatch;
-      return lang === 'ko'
-        ? `${fu}부 ${han}판 ${formatPoints(pts)}`
-        : `${fu} fu ${han} han ${formatPoints(pts)}`;
+      if (lang === 'ko') return `${fu}부 ${han}판 ${formatPoints(pts)}`;
+      if (lang === 'zh-TW') return `${fu}符${han}番 ${formatPoints(pts)}`;
+      return `${fu} fu ${han} han ${formatPoints(pts)}`;
     }
 
     for (const [tierJa, labels] of Object.entries(TIER_I18N)) {
@@ -919,8 +924,15 @@
       const kyoku = (roundNo % 4) + 1;
       const labelKo = `${WINDS_KO[windIdx]}${kyoku}국`;
       const labelJa = `${WINDS_JA[windIdx]}${kyoku}局`;
+      const labelZhTw = `${WINDS_JA[windIdx]}${kyoku}局`;
       const labelEn = `${WINDS_EN[windIdx]} ${kyoku}`;
-      const label = lang === 'ko' ? labelKo : lang === 'en' ? labelEn : labelJa;
+      const label = lang === 'ko'
+        ? labelKo
+        : lang === 'en'
+          ? labelEn
+          : lang === 'zh-TW'
+            ? labelZhTw
+            : labelJa;
       const outcome = r[16] || ['不明'];
       const kind = String(outcome[0] || '不明');
       const deltas = [0, 0, 0, 0];
@@ -939,8 +951,8 @@
             const payer = Number(dt[1]);
             const wName = names[w] || `P${w + 1}`;
             const way = w === payer
-              ? (lang === 'ja' ? 'ツモ' : lang === 'en' ? 'Tsumo' : '쯔모')
-              : (lang === 'ja' ? 'ロン' : lang === 'en' ? 'Ron' : '론');
+              ? (lang === 'ja' ? 'ツモ' : lang === 'zh-TW' ? '自摸' : lang === 'en' ? 'Tsumo' : '쯔모')
+              : (lang === 'ja' ? 'ロン' : lang === 'zh-TW' ? '榮和' : lang === 'en' ? 'Ron' : '론');
             const scoreLabel = formatScoreDescForLang(dt[3], lang);
             parts.push(`${wName} ${way} ${scoreLabel}`);
           }
@@ -958,6 +970,7 @@
         label,
         labelKo,
         labelJa,
+        labelZhTw,
         labelEn,
         outcome: kind,
         scoreSummary: summary,
