@@ -39,9 +39,9 @@
       quickOpenMiai: '전체국 복사 후 Miai 열기',
       quickOpenTenhou6: 'Tenhou/6 뷰어로 열기',
       quickDlEpsilon: 'Epsilon (.mjson) 저장',
-      sanmaNotice: '3인 마작(산마) 패보로 변환되었습니다. Epsilon AI Reviewer(.mjson) · Gokujan · Tenhou/6 뷰어 · mjai-reviewer3p(mortal-sanma)에서 사용할 수 있습니다. (NAGA · Mortal Web · Miai는 4인 마작 전용)',
+      sanmaNotice: '3인 마작(산마) 패보로 변환되었습니다. Epsilon AI Reviewer(.mjson) · Gokujan · Miai · Tenhou/6 뷰어 · mjai-reviewer3p(mortal-sanma)에서 사용할 수 있습니다. (NAGA · Mortal Web은 4인 마작 전용)',
       playersHint: '플레이어 카드를 클릭하면 시점(POV) 및 Mortal · Gokujan · Miai 대상 플레이어 번호(0~3)를 변경할 수 있습니다.',
-      playersHintSanma: '플레이어 카드를 클릭하면 시점(POV) 및 Gokujan · Tenhou/6 대상 플레이어 번호(0~2)를 변경할 수 있습니다.',
+      playersHintSanma: '플레이어 카드를 클릭하면 시점(POV) 및 Gokujan · Miai · Tenhou/6 대상 플레이어 번호(0~2)를 변경할 수 있습니다.',
       roundsTitle: '국 선택',
       selAll: '전체',
       selEast: '동장',
@@ -50,7 +50,7 @@
       anonLabel: '익명화 (A~Dさん)',
       anonLabelSanma: '익명화 (A~Cさん)',
       batchWarning: 'NAGA 커스텀 분석은 한 번에 최대 30국까지 제출할 수 있습니다. 30국 이하로 나누어 제출해 주세요.',
-      nagaSanmaWarning: 'NAGA는 4인 마작 전용이므로 3인 마작 URL은 Tenhou/5 국별 뷰어 용도로만 사용하세요. AI 분석은 Epsilon(.mjson) · Gokujan · MJAI(mjai-reviewer3p)를 이용해 주세요.',
+      nagaSanmaWarning: 'NAGA는 4인 마작 전용이므로 3인 마작 URL은 Tenhou/5 국별 뷰어 용도로만 사용하세요. AI 분석은 Epsilon(.mjson) · Gokujan · Miai · MJAI(mjai-reviewer3p)를 이용해 주세요.',
       tabNaga: 'NAGA (국별 URL)',
       tabMortal: 'Mortal · Gokujan · Miai · Epsilon',
       mortalFmtUrl: 'tenhou.net/6 뷰어 URL',
@@ -84,7 +84,7 @@
       exportTitleNagaSanma: 'Tenhou/5 국별 뷰어 URL (3인 마작)',
       exportTitleMortalUrl: 'Tenhou/6 웹 뷰어 URL (?tw 포함)',
       exportTitleMortalJson: 'Mortal · Gokujan · Miai 제출용 tenhou.net/6 JSON',
-      exportTitleMortalJsonSanma: 'Gokujan · 3인 마작 tenhou.net/6 JSON (PF3)',
+      exportTitleMortalJsonSanma: 'Gokujan · Miai · 3인 마작 tenhou.net/6 JSON (PF3)',
       exportTitleMortalEpsilon: 'Epsilon AI Reviewer용 MJAI (.mjson)',
       exportTitleMortalEpsilonSanma: 'Epsilon AI Reviewer용 3인 마작 MJAI (.mjson)',
       exportTitleMortalMjai: 'MJAI JSONL 이벤트 로그 (.mjson)',
@@ -113,7 +113,7 @@
       copiedMortalUrl: (seat, wind, name) => `Tenhou/6 뷰어 URL(tw=${seat} · ${wind} ${name})을 복사했습니다.`,
       copiedMortal: (seat, wind, name) => `tenhou.net/6 JSON을 복사했습니다. Mortal · Gokujan · Miai에 붙여넣고 ${wind} (#${seat} · ${name})를 선택하세요.`,
       copiedMortalEast: (seat, wind, name) => `Mortal용 동풍전→남장 변환 JSON을 복사했습니다. Mortal에 붙여넣고 ${wind} (#${seat} · ${name})를 선택하세요. (장풍패 판단 왜곡 주의)`,
-      copiedMortalSanma: (seat, wind, name) => `3인 마작 tenhou.net/6 JSON을 복사했습니다. Gokujan 등에 붙여넣고 ${wind} (#${seat} · ${name})를 선택하세요.`,
+      copiedMortalSanma: (seat, wind, name) => `3인 마작 tenhou.net/6 JSON을 복사했습니다. Gokujan · Miai 등에 붙여넣고 ${wind} (#${seat} · ${name})를 선택하세요.`,
       copiedMortalOpen: (seat, wind, name) => `tenhou.net/6 JSON을 복사하고 Mortal(mjai.ekyu.moe)을 열었습니다! 붙여넣기 후 Target player = ${seat} (${wind} · ${name})를 선택하세요.`,
       copiedMortalEastOpen: (seat, wind, name) => `동풍전→남장 변환 JSON을 복사하고 Mortal(mjai.ekyu.moe)을 열었습니다! Target player = ${seat} (${wind} · ${name}) 선택 · 장풍패(東/南) 왜곡 주의`,
       copiedGokujanOpen: (seat, wind, name) => `tenhou.net/6 JSON을 복사하고 Gokujan(gokujan.com)을 열었습니다! 붙여넣기 후 관점 = ${wind} (#${seat} · ${name})를 선택하세요.`,
@@ -125,7 +125,7 @@
       copiedCli: 'CLI 명령어를 복사했습니다.',
       mortalGuideUrl: (seat, wind, name) => `천봉 웹 뷰어(tenhou.net/6)에서 바로 재생하는 링크입니다 (시점: ${wind} #${seat} · ${name}). Mortal/Gokujan/Miai 분석은 "tenhou.net/6 JSON"을 사용하세요.`,
       mortalGuideTenhou: (seat, wind, name) => `Mortal(mjai.ekyu.moe) · Gokujan(gokujan.com) · Miai(riichi.miai.moe) 공용 tenhou.net/6 JSON입니다. 붙여넣기 후 대상 플레이어 "${seat}" (${wind} · ${name})를 선택하세요.`,
-      mortalGuideTenhouSanma: (seat, wind, name) => `3인 마작(PF3 · 북빼기 f44 포함) tenhou.net/6 JSON입니다. Gokujan(gokujan.com)에 붙여넣고 관점 "${seat}" (${wind} · ${name})를 선택하세요.`,
+      mortalGuideTenhouSanma: (seat, wind, name) => `3인 마작(PF3 · 북빼기 f44 포함) tenhou.net/6 JSON입니다. Gokujan(gokujan.com) · Miai(riichi.miai.moe)에 붙여넣고 관점 "${seat}" (${wind} · ${name})를 선택하세요.`,
       mortalGuideEpsilon: lines => `Epsilon AI Reviewer 전용 MJAI JSONL (${lines}개 이벤트)입니다. 플레이어 이름·절상 만관(4판 30부/3판 60부)·동풍전 종료 조건 등을 천봉 규격에 맞게 자동 보정합니다. 저장 후 Epsilon의 [Choose a game record file]에서 여세요.`,
       mortalGuideEpsilonSanma: lines => `Epsilon AI Reviewer 3인 마작(TENHOU_3P) 전용 MJAI JSONL (${lines}개 이벤트, 3인 배열·kita·도라 순서·절상 만관 자동 보정)입니다. 저장 후 Epsilon의 [Choose a game record file]에서 여세요.`,
       mortalGuideMjai: (lines) => `Equim-chan/mjai-reviewer (convlog) 규격 MJAI JSONL (${lines}개 이벤트)입니다. 로컬 Mortal / MJAI 호환 분석 도구에 바로 사용할 수 있습니다.`,
@@ -181,7 +181,7 @@
       quickOpenMiai: '全局コピーしてMiaiを開く',
       quickOpenTenhou6: 'Tenhou/6ビューアで開く',
       quickDlEpsilon: 'Epsilon (.mjson) を保存',
-      sanmaNotice: '三人麻雀（三麻）牌譜として変換しました。Epsilon AI Reviewer（.mjson）・Gokujan・Tenhou/6ビューア・mjai-reviewer3p（mortal-sanma）で利用できます（NAGA・Mortal Web・Miaiは四人麻雀専用）。',
+      sanmaNotice: '三人麻雀（三麻）牌譜として変換しました。Epsilon AI Reviewer（.mjson）・Gokujan・Miai・Tenhou/6ビューア・mjai-reviewer3p（mortal-sanma）で利用できます（NAGA・Mortal Webは四人麻雀専用）。',
       playersHint: 'プレイヤーカードをクリックすると視点(POV)と対象プレイヤー番号(0〜3)を切り替えられます。',
       playersHintSanma: 'プレイヤーカードをクリックすると視点(POV)と対象プレイヤー番号(0〜2)を切り替えられます。',
       roundsTitle: '局を選択',
@@ -192,7 +192,7 @@
       anonLabel: '匿名化 (A〜Dさん)',
       anonLabelSanma: '匿名化 (A〜Cさん)',
       batchWarning: 'NAGAカスタム解析は一度に最大30局までです。30局以下に分けて提出してください。',
-      nagaSanmaWarning: 'NAGAは四人麻雀専用のため、三人麻雀のURLはTenhou/5局別ビューア用としてご利用ください。AI解析にはEpsilon（.mjson）・Gokujan・MJAI（mjai-reviewer3p）をご利用ください。',
+      nagaSanmaWarning: 'NAGAは四人麻雀専用のため、三人麻雀のURLはTenhou/5局別ビューア用としてご利用ください。AI解析にはEpsilon（.mjson）・Gokujan・Miai・MJAI（mjai-reviewer3p）をご利用ください。',
       tabNaga: 'NAGA (局別URL)',
       tabMortal: 'Mortal・Gokujan・Miai・Epsilon',
       mortalFmtUrl: 'tenhou.net/6 ビューアURL',
@@ -226,7 +226,7 @@
       exportTitleNagaSanma: 'Tenhou/5 局別ビューア URL（三人麻雀）',
       exportTitleMortalUrl: 'Tenhou/6 ビューアURL (?tw付き)',
       exportTitleMortalJson: 'Mortal・Gokujan・Miai 提出用 tenhou.net/6 JSON',
-      exportTitleMortalJsonSanma: 'Gokujan・三人麻雀用 tenhou.net/6 JSON (PF3)',
+      exportTitleMortalJsonSanma: 'Gokujan・Miai・三人麻雀用 tenhou.net/6 JSON (PF3)',
       exportTitleMortalEpsilon: 'Epsilon AI Reviewer 用 MJAI (.mjson)',
       exportTitleMortalEpsilonSanma: 'Epsilon AI Reviewer 用 三麻 MJAI (.mjson)',
       exportTitleMortalMjai: 'MJAI JSONL イベントログ (.mjson)',
@@ -255,7 +255,7 @@
       copiedMortalUrl: (seat, wind, name) => `Tenhou/6ビューアURL(tw=${seat} · ${wind} ${name})をコピーしました。`,
       copiedMortal: (seat, wind, name) => `tenhou.net/6 JSONをコピーしました。Mortal・Gokujan・Miaiに貼り付け、${wind} (#${seat} · ${name})を選択してください。`,
       copiedMortalEast: (seat, wind, name) => `Mortal用 東風→南場変換JSONをコピーしました。Mortalに貼り付け、${wind} (#${seat} · ${name})を選択してください。（場風牌の判断歪みに注意）`,
-      copiedMortalSanma: (seat, wind, name) => `三人麻雀用 tenhou.net/6 JSONをコピーしました。Gokujan等に貼り付け、${wind} (#${seat} · ${name})を選択してください。`,
+      copiedMortalSanma: (seat, wind, name) => `三人麻雀用 tenhou.net/6 JSONをコピーしました。Gokujan・Miai等に貼り付け、${wind} (#${seat} · ${name})を選択してください。`,
       copiedMortalOpen: (seat, wind, name) => `tenhou.net/6 JSONをコピーしてMortalを開きました！貼り付け後、Target player = ${seat} (${wind} · ${name})を選択してください。`,
       copiedMortalEastOpen: (seat, wind, name) => `東風→南場変換JSONをコピーしてMortalを開きました！Target player = ${seat} (${wind} · ${name}) を選択（場風牌の歪みに注意）`,
       copiedGokujanOpen: (seat, wind, name) => `tenhou.net/6 JSONをコピーしてGokujanを開きました！貼り付け後、視点 = ${wind} (#${seat} · ${name})を選択してください。`,
@@ -267,7 +267,7 @@
       copiedCli: 'CLIコマンドをコピーしました。',
       mortalGuideUrl: (seat, wind, name) => `天鳳Webビューア(tenhou.net/6)で直接開くURLです（視点: ${wind} #${seat} · ${name}）。AI解析には「tenhou.net/6 JSON」を使用してください。`,
       mortalGuideTenhou: (seat, wind, name) => `Mortal・Gokujan・Miai 共通の tenhou.net/6 JSONです。貼り付け後に視点「${seat}」(${wind} · ${name})を選択してください。`,
-      mortalGuideTenhouSanma: (seat, wind, name) => `三人麻雀（PF3・抜きドラ f44 対応）の tenhou.net/6 JSONです。Gokujan (gokujan.com) に貼り付け、視点「${seat}」(${wind} · ${name})を選択してください。`,
+      mortalGuideTenhouSanma: (seat, wind, name) => `三人麻雀（PF3・抜きドラ f44 対応）の tenhou.net/6 JSONです。Gokujan (gokujan.com)・Miai (riichi.miai.moe) に貼り付け、視点「${seat}」(${wind} · ${name})を選択してください。`,
       mortalGuideEpsilon: lines => `Epsilon AI Reviewer 専用 MJAI JSONL (${lines}イベント)です。プレイヤー名・切り上げ満貫（4翻30符/3翻60符）・東風戦終了条件などを天鳳仕様に合わせて自動補正します。保存後、Epsilonの「Choose a game record file」から開いてください。`,
       mortalGuideEpsilonSanma: lines => `Epsilon AI Reviewer 三人麻雀（TENHOU_3P）専用 MJAI JSONL (${lines}イベント・3人配列・kita・ドラ順・切り上げ満貫を自動補正)です。保存後、Epsilonの「Choose a game record file」から開いてください。`,
       mortalGuideMjai: (lines) => `Equim-chan/mjai-reviewer (convlog) 互換のMJAI JSONL (${lines}イベント)です。ローカルのMortalやMJAI対応ツールにそのまま渡せます。`,
@@ -323,7 +323,7 @@
       quickOpenMiai: '複製全局並開啟 Miai',
       quickOpenTenhou6: '以 Tenhou/6 檢視器開啟',
       quickDlEpsilon: '儲存 Epsilon (.mjson)',
-      sanmaNotice: '已轉換為三人麻將（三麻）牌譜。可用於 Epsilon AI Reviewer（.mjson）、Gokujan、Tenhou/6 檢視器及 mjai-reviewer3p（mortal-sanma）。（NAGA、Mortal Web、Miai 僅支援四人麻將）',
+      sanmaNotice: '已轉換為三人麻將（三麻）牌譜。可用於 Epsilon AI Reviewer（.mjson）、Gokujan、Miai、Tenhou/6 檢視器及 mjai-reviewer3p（mortal-sanma）。（NAGA、Mortal Web 僅支援四人麻將）',
       playersHint: '點擊玩家卡片即可切換視角（POV）與目標玩家編號（0～3）。',
       playersHintSanma: '點擊玩家卡片即可切換視角（POV）與目標玩家編號（0～2）。',
       roundsTitle: '選擇對局',
@@ -334,7 +334,7 @@
       anonLabel: '匿名化 (A～Dさん)',
       anonLabelSanma: '匿名化 (A～Cさん)',
       batchWarning: 'NAGA 自訂分析單次最多可提交 30 局，請分批提交 30 局以內。',
-      nagaSanmaWarning: 'NAGA 僅支援四人麻將，三人麻將 URL 僅供 Tenhou/5 單局檢視器使用。AI 分析請使用 Epsilon（.mjson）、Gokujan 或 MJAI（mjai-reviewer3p）。',
+      nagaSanmaWarning: 'NAGA 僅支援四人麻將，三人麻將 URL 僅供 Tenhou/5 單局檢視器使用。AI 分析請使用 Epsilon（.mjson）、Gokujan、Miai 或 MJAI（mjai-reviewer3p）。',
       tabNaga: 'NAGA (單局 URL)',
       tabMortal: 'Mortal・Gokujan・Miai・Epsilon',
       mortalFmtUrl: 'tenhou.net/6 檢視器 URL',
@@ -368,7 +368,7 @@
       exportTitleNagaSanma: 'Tenhou/5 單局檢視器 URL（三人麻將）',
       exportTitleMortalUrl: 'Tenhou/6 網頁檢視器 URL（含 ?tw）',
       exportTitleMortalJson: 'Mortal・Gokujan・Miai 提交用 tenhou.net/6 JSON',
-      exportTitleMortalJsonSanma: 'Gokujan・三人麻將用 tenhou.net/6 JSON (PF3)',
+      exportTitleMortalJsonSanma: 'Gokujan・Miai・三人麻將用 tenhou.net/6 JSON (PF3)',
       exportTitleMortalEpsilon: 'Epsilon AI Reviewer 專用 MJAI (.mjson)',
       exportTitleMortalEpsilonSanma: 'Epsilon AI Reviewer 三人麻將專用 MJAI (.mjson)',
       exportTitleMortalMjai: 'MJAI JSONL 事件紀錄 (.mjson)',
@@ -397,7 +397,7 @@
       copiedMortalUrl: (seat, wind, name) => `已複製 Tenhou/6 檢視器 URL（tw=${seat} · ${wind} ${name}）。`,
       copiedMortal: (seat, wind, name) => `已複製 tenhou.net/6 JSON。貼上至 Mortal、Gokujan 或 Miai 後，請選擇 ${wind} (#${seat} · ${name})。`,
       copiedMortalEast: (seat, wind, name) => `已複製 Mortal 專用東風→南場轉換 JSON。貼上至 Mortal 後，請選擇 ${wind} (#${seat} · ${name})。（請注意場風牌判斷偏差）`,
-      copiedMortalSanma: (seat, wind, name) => `已複製三人麻將 tenhou.net/6 JSON。貼上至 Gokujan 等工具後，請選擇 ${wind} (#${seat} · ${name})。`,
+      copiedMortalSanma: (seat, wind, name) => `已複製三人麻將 tenhou.net/6 JSON。貼上至 Gokujan、Miai 等工具後，請選擇 ${wind} (#${seat} · ${name})。`,
       copiedMortalOpen: (seat, wind, name) => `已複製 tenhou.net/6 JSON 並開啟 Mortal！貼上後請選擇 Target player = ${seat} (${wind} · ${name})。`,
       copiedMortalEastOpen: (seat, wind, name) => `已複製東風→南場轉換 JSON 並開啟 Mortal！請選擇 Target player = ${seat} (${wind} · ${name})（請注意場風牌偏差）`,
       copiedGokujanOpen: (seat, wind, name) => `已複製 tenhou.net/6 JSON 並開啟 Gokujan！貼上後請選擇視角 = ${wind} (#${seat} · ${name})。`,
@@ -409,7 +409,7 @@
       copiedCli: '已複製 CLI 指令。',
       mortalGuideUrl: (seat, wind, name) => `可直接在天鳳網頁檢視器（tenhou.net/6）播放的連結（視角：${wind} #${seat} · ${name}）。進行 AI 分析請使用「tenhou.net/6 JSON」。`,
       mortalGuideTenhou: (seat, wind, name) => `Mortal、Gokujan、Miai 共用的 tenhou.net/6 JSON。貼上後請選擇目標玩家「${seat}」（${wind} · ${name}）。`,
-      mortalGuideTenhouSanma: (seat, wind, name) => `三人麻將（PF3、含拔北寶牌 f44）的 tenhou.net/6 JSON。請貼上至 Gokujan (gokujan.com) 並選擇視角「${seat}」（${wind} · ${name}）。`,
+      mortalGuideTenhouSanma: (seat, wind, name) => `三人麻將（PF3、含拔北寶牌 f44）的 tenhou.net/6 JSON。請貼上至 Gokujan (gokujan.com) 或 Miai (riichi.miai.moe) 並選擇視角「${seat}」（${wind} · ${name}）。`,
       mortalGuideEpsilon: lines => `Epsilon AI Reviewer 專用 MJAI JSONL（共 ${lines} 個事件）。會自動依天鳳規格校正玩家名稱、切上滿貫（4番30符／3番60符）與東風戰結束條件。儲存後請在 Epsilon 點選「Choose a game record file」開啟。`,
       mortalGuideEpsilonSanma: lines => `Epsilon AI Reviewer 三人麻將（TENHOU_3P）專用 MJAI JSONL（共 ${lines} 個事件，自動校正 3 人陣列、kita、寶牌順序與切上滿貫）。儲存後請在 Epsilon 點選「Choose a game record file」開啟。`,
       mortalGuideMjai: (lines) => `相容於 Equim-chan/mjai-reviewer (convlog) 規格的 MJAI JSONL（共 ${lines} 個事件），可直接用於本機 Mortal 或其他支援 MJAI 的分析工具。`,
@@ -465,7 +465,7 @@
       quickOpenMiai: 'Copy All & Open Miai',
       quickOpenTenhou6: 'Open in Tenhou/6 Viewer',
       quickDlEpsilon: 'Save for Epsilon (.mjson)',
-      sanmaNotice: 'Converted as a 3-player (Sanma) replay. Compatible with Epsilon AI Reviewer (.mjson), Gokujan, Tenhou/6 Viewer, and mjai-reviewer3p (mortal-sanma). (NAGA, Mortal Web, and Miai support 4-player only.)',
+      sanmaNotice: 'Converted as a 3-player (Sanma) replay. Compatible with Epsilon AI Reviewer (.mjson), Gokujan, Miai, Tenhou/6 Viewer, and mjai-reviewer3p (mortal-sanma). (NAGA and Mortal Web support 4-player only.)',
       playersHint: 'Click any player card to set your POV and target player index (0–3).',
       playersHintSanma: 'Click any player card to set your POV and target player index (0–2).',
       roundsTitle: 'Select Rounds',
@@ -476,7 +476,7 @@
       anonLabel: 'Anonymize (A–D)',
       anonLabelSanma: 'Anonymize (A–C)',
       batchWarning: 'NAGA custom analysis accepts up to 30 rounds per submission. Please split larger batches.',
-      nagaSanmaWarning: 'NAGA supports 4-player only. Use these per-round URLs for the Tenhou/5 viewer, or use Epsilon (.mjson) / Gokujan / MJAI (mjai-reviewer3p) for 3P AI analysis.',
+      nagaSanmaWarning: 'NAGA supports 4-player only. Use these per-round URLs for the Tenhou/5 viewer, or use Epsilon (.mjson) / Gokujan / Miai / MJAI (mjai-reviewer3p) for 3P AI analysis.',
       tabNaga: 'NAGA (Per-round URLs)',
       tabMortal: 'Mortal · Gokujan · Miai · Epsilon',
       mortalFmtUrl: 'tenhou.net/6 Viewer URL',
@@ -510,7 +510,7 @@
       exportTitleNagaSanma: 'Tenhou/5 Per-Round Viewer URLs (3P Sanma)',
       exportTitleMortalUrl: 'Tenhou/6 Web Viewer URL (with ?tw)',
       exportTitleMortalJson: 'Mortal · Gokujan · Miai tenhou.net/6 JSON',
-      exportTitleMortalJsonSanma: 'Gokujan · 3P Sanma tenhou.net/6 JSON (PF3)',
+      exportTitleMortalJsonSanma: 'Gokujan · Miai · 3P Sanma tenhou.net/6 JSON (PF3)',
       exportTitleMortalEpsilon: 'Epsilon AI Reviewer MJAI (.mjson)',
       exportTitleMortalEpsilonSanma: 'Epsilon AI Reviewer 3P Sanma MJAI (.mjson)',
       exportTitleMortalMjai: 'MJAI JSONL Event Stream (.mjson)',
@@ -539,7 +539,7 @@
       copiedMortalUrl: (seat, wind, name) => `Copied Tenhou/6 viewer URL (tw=${seat} · ${wind} ${name}).`,
       copiedMortal: (seat, wind, name) => `Copied tenhou.net/6 JSON. Paste into Mortal, Gokujan, or Miai and select ${wind} (#${seat} · ${name}).`,
       copiedMortalEast: (seat, wind, name) => `Copied East→South converted JSON for Mortal. Select ${wind} (#${seat} · ${name}). (Note: round-wind judgment is distorted.)`,
-      copiedMortalSanma: (seat, wind, name) => `Copied 3-player tenhou.net/6 JSON. Paste into Gokujan and select ${wind} (#${seat} · ${name}).`,
+      copiedMortalSanma: (seat, wind, name) => `Copied 3-player tenhou.net/6 JSON. Paste into Gokujan or Miai and select ${wind} (#${seat} · ${name}).`,
       copiedMortalOpen: (seat, wind, name) => `Copied tenhou.net/6 JSON and opened Mortal! Paste and select Target player = ${seat} (${wind} · ${name}).`,
       copiedMortalEastOpen: (seat, wind, name) => `Copied East→South converted JSON and opened Mortal! Select Target player = ${seat} (${wind} · ${name}). (Round-wind distortion applies.)`,
       copiedGokujanOpen: (seat, wind, name) => `Copied tenhou.net/6 JSON and opened Gokujan! Paste and select perspective = ${wind} (#${seat} · ${name}).`,
@@ -551,7 +551,7 @@
       copiedCli: 'Copied CLI command.',
       mortalGuideUrl: (seat, wind, name) => `Direct Tenhou/6 web viewer URL (POV: ${wind} #${seat} · ${name}). For AI reviews, use "tenhou.net/6 JSON".`,
       mortalGuideTenhou: (seat, wind, name) => `Raw tenhou.net/6 JSON for Mortal, Gokujan, and Miai. Pick Target Player "${seat}" (${wind} · ${name}) once after pasting.`,
-      mortalGuideTenhouSanma: (seat, wind, name) => `3-player Sanma (PF3, kita f44) tenhou.net/6 JSON for Gokujan (gokujan.com). Select perspective "${seat}" (${wind} · ${name}) after pasting.`,
+      mortalGuideTenhouSanma: (seat, wind, name) => `3-player Sanma (PF3, kita f44) tenhou.net/6 JSON for Gokujan (gokujan.com) and Miai (riichi.miai.moe). Select perspective "${seat}" (${wind} · ${name}) after pasting.`,
       mortalGuideEpsilon: lines => `Epsilon AI Reviewer MJAI JSONL (${lines} events). Includes player names and auto-reconciles Kiriage Mangan (4h30f/3h60f) and East-only closing rules for Tenhou validation. Save and load via "Choose a game record file" in Epsilon.`,
       mortalGuideEpsilonSanma: lines => `Epsilon AI Reviewer 3P Sanma (TENHOU_3P) MJAI JSONL (${lines} events, 3-seat arrays, kita, kan-dora order, and Kiriage Mangan auto-adjusted). Save and load via "Choose a game record file" in Epsilon.`,
       mortalGuideMjai: (lines) => `Standard MJAI JSONL (${lines} events, compatible with Equim-chan/mjai-reviewer & local Mortal engines).`,
@@ -1044,17 +1044,19 @@
     const isSanma = state.playerCount === 3;
     const isMortal = state.mode === 'mortal';
     const isEast4p = isMortalEastReplay();
-    const showTenhouExtras = isMortal && state.mortalFmt === 'tenhou' && !isSanma;
+    const isTenhouFmt = isMortal && state.mortalFmt === 'tenhou';
+    const showGokujanExtra = isTenhouFmt && !isSanma;
+    const showMiaiExtra = isTenhouFmt;
     if (el.sanmaNotice) el.sanmaNotice.classList.toggle('hidden', !isSanma);
     if (el.mortalEastQuickNotice) el.mortalEastQuickNotice.classList.toggle('hidden', !isEast4p);
     el.quickNagaBtn.classList.toggle('hidden', isSanma);
     el.quickMortalBtn.classList.toggle('hidden', isSanma);
-    el.quickMiaiBtn.classList.toggle('hidden', isSanma);
+    el.quickMiaiBtn.classList.remove('hidden');
     if (el.quickTenhou6Btn) el.quickTenhou6Btn.classList.toggle('hidden', !isSanma);
 
     el.mortalPanel.classList.toggle('hidden', !isMortal);
-    el.copyOpenGokujanBtn.classList.toggle('hidden', !showTenhouExtras);
-    el.copyOpenMiaiBtn.classList.toggle('hidden', !showTenhouExtras);
+    el.copyOpenGokujanBtn.classList.toggle('hidden', !showGokujanExtra);
+    el.copyOpenMiaiBtn.classList.toggle('hidden', !showMiaiExtra);
     el.copyOpenGokujanBtn.textContent = t('copyOpenGokujan');
     el.copyOpenMiaiBtn.textContent = t('copyOpenMiai');
 

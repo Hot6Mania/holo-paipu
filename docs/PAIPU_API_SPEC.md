@@ -243,7 +243,7 @@ https://<배포-도메인>/?id=3f3e6b17-d8d9-4f14-b6d9-75e44a9eb55e@1
 ### 8.2 Mortal · Gokujan 공용 `tenhou.net/6` JSON
 * 대상 서비스:
   * **4인 마작 (`PF4`)**: **Mortal** (`https://mjai.ekyu.moe/`), **Gokujan** (`https://gokujan.com/`), **Miai** (`https://riichi.miai.moe/`), **mjai-reviewer CLI**
-  * **3인 마작 (`PF3`)**: **Gokujan** (`https://gokujan.com/`), **Tenhou/6 뷰어** (`https://tenhou.net/6/`), **mjai-reviewer3p / mortal-sanma**
+  * **3인 마작 (`PF3`)**: **Gokujan** (`https://gokujan.com/`), **Miai** (`https://riichi.miai.moe/`), **Tenhou/6 뷰어** (`https://tenhou.net/6/`), **mjai-reviewer3p / mortal-sanma**
 * 최상위 구조:
   ```json
   {

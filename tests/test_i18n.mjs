@@ -160,13 +160,26 @@ function buildDomEnv({ browserLang = 'ko', search = '', savedLang = null, fetchI
 
   const storage = new Map();
   let lastCopied = '';
+  const openedUrls = [];
   if (savedLang) storage.set('holo_paipu_lang', savedLang);
+  class MockURL extends URL {
+    static createObjectURL() { return 'blob:mock'; }
+    static revokeObjectURL() {}
+  }
   const document = {
     documentElement: { lang: 'ja' },
     title: '',
     body: createMockElement('body'),
     getElementById: id => byId.get(id) || null,
-    createElement: tag => createMockElement(tag),
+    createElement: tag => {
+      const node = createMockElement(tag);
+      if (tag === 'a') {
+        node.click = () => {
+          if (node.href && !node.download) openedUrls.push(node.href);
+        };
+      }
+      return node;
+    },
     execCommand: () => true,
     querySelectorAll: sel => {
       if (sel === '[data-i18n]') return i18nNodes;
@@ -197,7 +210,7 @@ function buildDomEnv({ browserLang = 'ko', search = '', savedLang = null, fetchI
     Uint8Array,
     Event: class { constructor(type) { this.type = type; } },
     Blob,
-    URL: { createObjectURL: () => 'blob:mock', revokeObjectURL: () => {} },
+    URL: MockURL,
     setTimeout,
     HoloPaipu: {
       ...HoloPaipu,
@@ -240,7 +253,15 @@ function buildDomEnv({ browserLang = 'ko', search = '', savedLang = null, fetchI
   };
 
   vm.runInNewContext(appJs, sandbox);
-  return { byId, langBtns, modeTabs, submodeBtns, document, getLastCopied: () => lastCopied };
+  return {
+    byId,
+    langBtns,
+    modeTabs,
+    submodeBtns,
+    document,
+    getLastCopied: () => lastCopied,
+    getOpenedUrls: () => openedUrls,
+  };
 }
 
 // Scenario A: Default language is Japanese even on ko-KR browser; switching to ko/ja/en updates everything live
@@ -431,10 +452,28 @@ function buildDomEnv({ browserLang = 'ko', search = '', savedLang = null, fetchI
   assert.equal(env.byId.get('sanma-notice').classList.contains('hidden'), false);
   assert.equal(env.byId.get('quick-naga-btn').classList.contains('hidden'), true);
   assert.equal(env.byId.get('quick-mortal-btn').classList.contains('hidden'), true);
-  assert.equal(env.byId.get('quick-miai-btn').classList.contains('hidden'), true);
+  assert.equal(env.byId.get('quick-miai-btn').classList.contains('hidden'), false);
   assert.equal(env.byId.get('quick-gokujan-btn').classList.contains('hidden'), false);
   assert.equal(env.byId.get('quick-tenhou6-btn').classList.contains('hidden'), false);
+  assert.equal(env.byId.get('copy-open-gokujan-btn').classList.contains('hidden'), true);
+  assert.equal(env.byId.get('copy-open-miai-btn').classList.contains('hidden'), false);
   assert.match(env.byId.get('mortal-cli-cmd').textContent, /^mjai-reviewer3p /);
+
+  // Quick Miai & Export Miai both copy 3P PF3 JSON and open riichi.miai.moe
+  env.byId.get('quick-miai-btn').click();
+  await new Promise(r => setImmediate(r));
+  const sanmaMiaiQuick = JSON.parse(env.getLastCopied());
+  assert.equal(sanmaMiaiQuick.ratingc, 'PF3');
+  assert.equal(sanmaMiaiQuick.rule.disp, '三東喰赤');
+  assert.equal(env.getOpenedUrls().at(-1), 'https://riichi.miai.moe/');
+  assert.match(env.byId.get('quick-feedback').textContent, /Miai/);
+
+  env.byId.get('copy-open-miai-btn').click();
+  await new Promise(r => setImmediate(r));
+  const sanmaMiaiExport = JSON.parse(env.getLastCopied());
+  assert.equal(sanmaMiaiExport.ratingc, 'PF3');
+  assert.equal(env.getOpenedUrls().at(-1), 'https://riichi.miai.moe/');
+  assert.match(env.byId.get('copy-feedback').textContent, /Miai/);
 
   // Switch to Korean
   env.langBtns[1].click();

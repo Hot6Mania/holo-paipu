@@ -97,7 +97,7 @@ npx wrangler deploy
 * 내부 마작 로그: `kobalab/Majiang` 호환 이벤트 시퀀스 (`Qipai`, `Zimo`, `GangZimo`, `NukidoraZimo`, `Dapai`, `Fulou`, `Gang`, `Kaigang`, `Kita`, `Lizhi`, `Hules`, `Pingju`, `Jieju`)
 * 지원 규칙: **4인 마작(PF4)** 및 **3인 마작/산마(PF3, 북빼기 `f44` / MJAI `kita`·`nukidora`)** 모두 변환을 지원합니다.
   * 4인 마작: Epsilon AI Reviewer · NAGA · Mortal · Gokujan · Miai · Tenhou/6 뷰어 (NAGA 커스텀 분석은 회당 최대 30국 제한)
-  * 3인 마작: Epsilon AI Reviewer (`TENHOU_3P`, 3인 배열·`kita` 자동 변환) · Gokujan · Tenhou/6 뷰어 · `mjai-reviewer3p` / `mortal-sanma` (NAGA · Mortal Web · Miai는 4인 마작 전용)
+  * 3인 마작: Epsilon AI Reviewer (`TENHOU_3P`, 3인 배열·`kita` 자동 변환) · Gokujan · Miai · Tenhou/6 뷰어 · `mjai-reviewer3p` / `mortal-sanma` (NAGA · Mortal Web은 4인 마작 전용)
 
 ---
 
